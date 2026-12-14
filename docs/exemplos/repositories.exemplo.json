@@ -7,6 +7,7 @@
         "testDirs": ["test"],
         "e2eDirs": null,
         "componentDirs": null,
+        "schemaDirs": ["prisma"],
         "deliveryMayRepeat": false,
         "isolationScope": "tenant",
         "componentEntryPointOnlyReexports": false

@@ -40,6 +40,13 @@ test('campo que ficaria sem pasta nenhuma continua travando, e lista inválida t
   assert.deepEqual(invalida.vazios, ['testDirs']);
 });
 
+test('a pasta de esquema ausente é podada, e o campo que fica sem pasta nenhuma trava', () => {
+  const ausente = { campo: 'schemaDirs', dir: 'migrations', motivo: 'ausente' };
+  const poda = podarDeclaracao({ sourceDirs: ['src'], schemaDirs: ['prisma', 'migrations'] }, [ausente]);
+  assert.deepEqual(poda, { declaration: { sourceDirs: ['src'], schemaDirs: ['prisma'] }, vazios: [] });
+  assert.deepEqual(podarDeclaracao({ sourceDirs: ['src'], schemaDirs: ['migrations'] }, [ausente]).vazios, ['schemaDirs']);
+});
+
 test('entrada que não é texto não é podada: o campo segue travando com nome', () => {
   const poda = podarDeclaracao({ testDirs: ['src', 5] }, [{ campo: 'testDirs', dir: '', motivo: 'entrada inválida' }]);
   assert.deepEqual(poda.vazios, ['testDirs']);

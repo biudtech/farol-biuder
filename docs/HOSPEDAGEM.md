@@ -369,8 +369,8 @@ Os comandos são os do Docker; no orquestrador, o equivalente. `IMAGEM` é a ima
 ## Avaliação técnica
 
 Cada PR revisado de um repositório cadastrado passa pela avaliação técnica, com a ferramenta
-`eng-behaviour` no commit fixado em `lib/technical-review/tool.json` (hoje a 0.17.0, commit
-`18261fd451a7` do `biudtech/engineering-standards`, pasta `eng-behaviour/`). São duas peças, e as duas moram no volume, em `~/.farol`: a ferramenta, que é
+`eng-behaviour` no commit fixado em `lib/technical-review/tool.json` (hoje a 0.19.0, commit
+`a7d244fab6df` do `biudtech/engineering-standards`, pasta `eng-behaviour/`). São duas peças, e as duas moram no volume, em `~/.farol`: a ferramenta, que é
 código privado da BIUD e por isso não entra na imagem (o build não leva segredo), e o cadastro
 dos repositórios. Postas uma vez, sobrevivem a reinício e a troca de imagem: na prova, o
 `docker restart` e um container novo de uma imagem reconstruída, sobre o mesmo volume, acharam
@@ -403,7 +403,7 @@ O `setup.js` clona `https://github.com/biudtech/engineering-standards.git` com o
 e a credencial do `gh` (`credential.helper=!gh auth git-credential`, a mesma da busca das fontes
 de revisão), confere que o commit do pino existe, faz checkout dele, roda
 `pnpm install --frozen-lockfile` e `pnpm build`, e só então põe a pasta pronta em
-`~/.farol/toolchains/eng-behaviour@0.17.0`. O token não vai em argumento, em URL nem no log: o
+`~/.farol/toolchains/eng-behaviour@0.19.0`. O token não vai em argumento, em URL nem no log: o
 `git` o pede ao `gh` na hora, pela entrada padrão. O detalhe está em
 [`CONFIGURATION.md`](CONFIGURATION.md#avaliação-técnica-dos-prs-revisados).
 
@@ -461,15 +461,27 @@ motor lê:
   roda); lista vazia é recusada. O motor confere, antes da ferramenta, que cada pasta existe no
   commit com a caixa exata: a que falta fica de fora e vira ressalva, e o campo que fica sem
   pasta nenhuma trava a avaliação (`lib/technical-review/declaracao.js`).
+- `declaration.schemaDirs`: as pastas do esquema declarado do banco e das migrações (por exemplo
+  `["prisma"]`), com os mesmos três estados e a mesma conferência das outras pastas. É a única
+  que aceita arquivo que não é código: o que está sob ela conta como esquema, seja `.prisma`,
+  `.sql` ou a entidade escrita em código. `null` diz que o repositório não é dono de esquema.
+  Em repositório com `backend` nos `scopes`, o campo ausente deixa as duas regras de esquema sem
+  rodar em toda entrega com código, e a aprovação não sai limpa.
 - `declaration.deliveryMayRepeat`: booleano, se o transporte que o repositório consome admite
   entrega repetida (liga a regra de idempotência).
 - `declaration.isolationScope`: texto, o nome do escopo de isolamento (`tenant`, `conta`); a
   presença declara o repositório como de vários contextos.
 - `declaration.componentEntryPointOnlyReexports`: booleano, se o ponto de entrada de uma pasta de
   componente só reexporta.
+- `declaration.moduleEntryPointOnlyReexports`: booleano, a mesma pergunta para o ponto de entrada
+  de um módulo no código de produção.
+- `declaration.ormOnlyPersistence`: booleano, se a persistência passa só pelo ORM (liga a regra
+  que recusa SQL manual e a que pede a conta de comandos por operação de banco).
 - `baselines`: a dívida conhecida por regra, conferida pela ferramenta (`repositoryId`,
   `catalogVersion`, `rule`, `openedAt`, `initialFindings`, `currentFindings`,
-  `closureCondition` e `known`); `[]` quando não há (`lib/technical-review/debt.js`).
+  `closureCondition` e `known`); `[]` quando não há (`lib/technical-review/debt.js`). O
+  `catalogVersion` tem de ser igual à versão do pino: a ferramenta recusa a rodada do repositório
+  quando difere, e a falha sai sem a causa, como "A execução da verificação técnica não concluiu.".
 - `instrucaoDeProduto`: texto ou `null`, a instrução do projeto que vai à ferramenta e ao prompt
   da sessão de revisão (`lib/technical-review/worker.js`, `lib/technical-review/prompt.js`).
 
@@ -518,9 +530,9 @@ falha para todo repositório, e a publicação recusa o APPROVE com `technical_r
 e o cadastro do exemplo:
 
 ```json
-{ "ferramenta": "integra", "versao": "0.17.0", "commit": "18261fd451a7faf572fe66c6dc13a1af441588ee",
+{ "ferramenta": "integra", "versao": "0.19.0", "commit": "a7d244fab6df6545762106d62abc10480e4f7cd0",
   "cadastro": "legivel", "repositorios": 1, "pronta": true,
-  "detalhe": "ferramenta instalada e íntegra (eng-behaviour 0.17.0, commit 18261fd451a7); 1 repositório declarado" }
+  "detalhe": "ferramenta instalada e íntegra (eng-behaviour 0.19.0, commit a7d244fab6df); 1 repositório declarado" }
 ```
 
 `ferramenta` é `integra`, `ausente` ou `nao-comprovada` (a pasta existe, mas não é o checkout
@@ -537,7 +549,7 @@ hospedada ligada, a linha vai também ao stderr (o `docker logs`). Medido na pro
 do exemplo e sem a ferramenta:
 
 ```
-[farol] avaliação técnica: ferramenta ausente (eng-behaviour 0.17.0, commit 18261fd451a7 não instalada); 1 repositório declarado: a avaliação técnica dos repositórios declarados falha: nenhuma regra é avaliada, a sessão de revisão é orientada a não aprovar e nenhuma aprovação deles sai como limpa, até a ferramenta íntegra ser instalada. Instale no volume, dentro do container e como o usuário do motor: node lib/technical-review/setup.js (docs/HOSPEDAGEM.md).
+[farol] avaliação técnica: ferramenta ausente (eng-behaviour 0.19.0, commit a7d244fab6df não instalada); 1 repositório declarado: a avaliação técnica dos repositórios declarados falha: nenhuma regra é avaliada, a sessão de revisão é orientada a não aprovar e nenhuma aprovação deles sai como limpa, até a ferramenta íntegra ser instalada. Instale no volume, dentro do container e como o usuário do motor: node lib/technical-review/setup.js (docs/HOSPEDAGEM.md).
 ```
 
 O resumo do log no diagnóstico classifica a linha como "Avaliação técnica sem a ferramenta
@@ -553,6 +565,12 @@ novo, com o mesmo pré-requisito do `gh`. A pasta da versão anterior fica no vo
 de versão é guardada como `eng-behaviour@<versão>.incomplete-<id>` quando a nova fica pronta, e
 também sai à mão. Se o lock da ferramenta mudar de formato, o `pnpm` da imagem muda junto
 (`ARG PNPM_VERSION` e `test/imagem-do-motor.test.js`).
+
+O cadastro muda depois da instalação, nunca antes: a versão anterior recusa campo que ela não
+conhece, e a nova recusa baseline aberto na anterior. Com a ferramenta nova íntegra no
+`GET /api/doctor`, troque o `catalogVersion` de cada baseline para a versão do pino e declare os
+campos que a versão nova passou a pedir. Na troca para a 0.19.0, é o `schemaDirs` em cada
+repositório com `backend` nos `scopes`.
 
 ### Quando falta uma parte
 

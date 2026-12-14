@@ -120,6 +120,19 @@ test('null é resposta válida (o repositório não tem aquele material); só li
   assert.deepEqual((await pastasAusentes({ testDirs: [] }, repo)).map(a => a.motivo), ['lista inválida']);
 });
 
+// A ferramenta 0.19.0 confere schemaDirs contra o disco como os outros campos de pasta. Fora da
+// conferência do motor, a pasta de esquema que uma das linhas não tem derrubaria a avaliação
+// inteira com "a ferramenta não concluiu", o defeito de 27/10/2026 de novo.
+test('schemaDirs é conferido como os outros campos de pasta, e null segue válido', async () => {
+  const repo = path.join(root, 'repo-esquema');
+  fs.mkdirSync(path.join(repo, 'prisma'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'prisma', 'schema.prisma'), '');
+  assert.deepEqual(await pastasAusentes({ sourceDirs: ['prisma'], schemaDirs: ['prisma', 'migrations', 'prisma/schema.prisma'] }, repo),
+    [{ campo: 'schemaDirs', dir: 'migrations', motivo: 'ausente' }, { campo: 'schemaDirs', dir: 'prisma/schema.prisma', motivo: 'não é pasta' }]);
+  assert.deepEqual(await pastasAusentes({ sourceDirs: ['prisma'], schemaDirs: null }, repo), []);
+  assert.deepEqual((await pastasAusentes({ schemaDirs: [] }, repo)).map(a => [a.campo, a.motivo]), [['schemaDirs', 'lista inválida']]);
+});
+
 test('o card diz o motivo quando a pasta não está simplesmente ausente', () => {
   const report = { ...relatorio('f1'), missingDirs: [{ campo: 'testDirs', dir: 'src/Comp', motivo: 'outra caixa' }, { campo: 'e2eDirs', dir: '', motivo: 'invente' }] };
   const { message } = technicalSummary(report);
