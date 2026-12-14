@@ -1,6 +1,6 @@
 {
   "pacote": "eng-behaviour",
-  "commit": "18261fd451a755a3bb25b65ef703550ae7decc27",
+  "commit": "a7d244fab6df6545762106d62abc10480e4f7cd0",
   "origem": "https://github.com/biudtech/engineering-standards.git",
   "pasta": "eng-behaviour",
   "construcao": [
@@ -14,6 +14,6 @@
       "build"
     ]
   ],
-  "version": "0.17.0",
+  "version": "0.19.0",
   "buildStamp": "dist/.farol-construido-de"
 }
