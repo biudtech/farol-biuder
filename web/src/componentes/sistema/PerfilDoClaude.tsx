@@ -54,6 +54,9 @@ function textoDaCredencial(perfil: Perfil, pronto: boolean | undefined): string 
 export function textoDoLimite(limite: LimiteDoPerfil | undefined): string | null {
   if (!limite) return null;
   const quando = dataHora(limite.ate) || 'hora não informada';
+  if (limite.origem === 'credencial') {
+    return `Uma sessão teve o login recusado e o motor passou para o próximo perfil. Refazer login devolve este perfil na hora; sem isso, ele volta a ser tentado em ${quando}.`;
+  }
   if (limite.origem === 'uso') {
     return `Fila automática parada pelo uso do plano lido antes da sessão${limite.janela ? ` (janela ${limite.janela} em 100%)` : ''}: volta em ${quando}, sem abrir sessão até lá.`;
   }
@@ -100,6 +103,7 @@ function BarraDaJanela({ rotulo, pct, volta, desatualizado }: { rotulo: string; 
 }
 
 function estadoDoPerfil(perfil: Perfil, pronto: boolean | undefined, uso: UsoDoPlano | undefined, limite?: LimiteDoPerfil): { tom: Tom; texto: string } {
+  if (limite?.origem === 'credencial') return { tom: 'ruim', texto: 'Login recusado' };
   if (limite) return { tom: 'aviso', texto: 'No limite do plano' };
   if (perfil.kind === 'apikey') {
     if (perfil.temChave === true) return { tom: 'ok', texto: 'Chave presente' };
@@ -156,7 +160,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
             <BarraDaJanela key={i} rotulo={janela.nome} pct={janela.pct} volta={janela.volta} desatualizado={linha.desatualizado} />
           ))}
           {linha.semJanela ? <p className={ui.mini}>{linha.semJanela}</p> : null}
-          {linha.noLimite ? <p className={ui.mini}>No limite do plano: {linha.noLimite}.</p> : null}
+          {linha.noLimite ? <p className={ui.mini}>{limite?.origem === 'credencial' ? 'Login recusado, fora da escolha' : 'No limite do plano'}: {linha.noLimite}.</p> : null}
           <div className={estilos.peDoResumo}>
             <p className={estilos.validadeDoPainel}>
               <span className={estilos.nome}>Login</span>
@@ -172,7 +176,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
       <div id={idDoDetalhe} className={estilos.detalheDoPerfil} hidden={!aberto}>
         <dl className={estilos.pares}>
           <Par nome="Na ordem de uso">{padrao ? `${posicao}º, o perfil padrão: a sessão começa por ele` : `${posicao}º: entra quando os de cima estão no limite do plano`}</Par>
-          {parada ? <Par nome="Limite do plano">{parada}</Par> : null}
+          {parada ? <Par nome={limite?.origem === 'credencial' ? 'Login recusado' : 'Limite do plano'}>{parada}</Par> : null}
           <Par nome="Credencial">{textoDaCredencial(perfil, pronto)}</Par>
           {perfil.baseUrl ? <Par nome="Endereço para onde a chave vai">{perfil.baseUrl}</Par> : null}
         </dl>
