@@ -46,7 +46,10 @@ test('protocolo exige cobertura completa e não autoriza omissão genérica', ()
 test('agente pr-reviewer carrega as lições das aprovações de dezembro', () => {
   assert.match(agente, /Recorte de período confere o fuso nas duas pontas/, 'lição 11: fuso e viés oposto');
   assert.match(agente, /a correção não pode trocar o excesso pela falta/, 'lição 11: a outra borda');
-  assert.match(agente, /Campo de API externa só existe se a fonte provar/, 'lição 12: campo do provedor');
+  assert.match(agente, /Campo de API externa só existe se o repositório provar/, 'lição 12: campo do provedor');
+  // 16/12/2026, regra do dono: o Farol revisa código; a prova do campo fica dentro do repositório
+  assert.match(agente, /Não vá buscar documentação fora do repositório/, 'lição 12: sem pesquisa externa');
+  assert.doesNotMatch(agente, /na documentação do provedor/, 'lição 12: a documentação do provedor não é fonte');
   assert.match(agente, /Falha fechada se mede pela frequência do gatilho em produção/, 'lição 13: 503 que desliga a feature');
   assert.match(agente, /Pergunta de uma pessoa sobre o comportamento, aberta no head/, 'lição 14: pergunta aberta');
   assert.match(agente, /como o <login> apontou em `arquivo:linha`/, 'bloqueio já apontado por gente: crédito, sem repetir');
