@@ -560,7 +560,9 @@ O resumo do log no diagnóstico classifica a linha como "Avaliação técnica se
 A imagem nova traz o `tool.json` novo, e a ferramenta do volume deixa de valer. Versão nova
 muda a pasta (`eng-behaviour@<versão>`), e o diagnóstico passa a dizer `ausente`; o mesmo número
 de versão com outro commit passa a dizer `nao-comprovada`. Nos dois casos, rode a instalação de
-novo, com o mesmo pré-requisito do `gh`. A pasta da versão anterior fica no volume e sai à mão
+novo, com o mesmo pré-requisito do `gh`. Na hospedagem compartilhada sem Docker, o `autoatualizar.sh` faz isso
+sozinho (ver "A main no ar sozinha", em [Hospedagem compartilhada, sem
+Docker](#hospedagem-compartilhada-sem-docker)). A pasta da versão anterior fica no volume e sai à mão
 (`docker exec farol rm -rf ~/.farol/toolchains/eng-behaviour@<versão antiga>`); a do mesmo número
 de versão é guardada como `eng-behaviour@<versão>.incomplete-<id>` quando a nova fica pronta, e
 também sai à mão. Se o lock da ferramenta mudar de formato, o `pnpm` da imagem muda junto
@@ -980,18 +982,29 @@ no limite de threads da hospedagem compartilhada. A rotina divide o trabalho:
    reinicia o motor e o front pelo script que os mantém de pé (`FAROL_INICIAR`). Sem o artefato
    (CI rodando, CI vermelho ou commit anterior ao job), sai e tenta na rodada seguinte, com uma
    linha só no log por commit.
-3. **Revisão em curso é preservada enquanto der.** Com uma sessão do Claude aberta pelo motor, a
+3. **A ferramenta da avaliação técnica acompanha o pino.** O `tool.json` vem com o commit, e a
+   pasta da versão fixada só existe depois do `setup.js` ([Atualizar quando o pino
+   mudar](#atualizar-quando-o-pino-mudar)). Com o cadastro de repositórios presente, cada rodada
+   confere se o pino no ar é o da última instalação que deu certo (`<base>/run/ferramenta.instalada`)
+   e, se não for, roda `node lib/technical-review/setup.js` no clone, com o `HOME` do motor. O pino
+   que chega com uma troca de versão é instalado na rodada seguinte (uns 4 minutos depois), para a
+   rodada da troca não passar do tempo da trava. A instalação é atômica e não interrompe a revisão
+   em curso. Falha anota `ERRO` no log uma vez por pino, guarda a saída em
+   `<base>/log/ferramenta.log` e tenta o mesmo pino de novo a cada hora
+   (`<base>/run/ferramenta.espera` guarda o pino que falhou; um pino diferente não espera). Medido em 14/12/2026, antes disto: o pino subiu para a 0.19.0,
+   a `main` entrou no ar sozinha e a avaliação técnica ficou ausente por dois dias.
+4. **Revisão em curso é preservada enquanto der.** Com uma sessão do Claude aberta pelo motor, a
    troca fica para a rodada seguinte, até 60 minutos para o mesmo commit
    (`FAROL_ATUALIZAR_ESPERA_MAX_MIN`): com a fila cheia sempre haveria sessão aberta, e a versão
    nova nunca entraria. Passada a espera, a troca sai (com uma linha no log), e a retomada durável
    do motor continua a revisão interrompida depois da subida.
-4. **A volta é sozinha.** Depois de reiniciar, o motor e o front precisam estar de pé e o motor
+5. **A volta é sozinha.** Depois de reiniciar, o motor e o front precisam estar de pé e o motor
    precisa responder `/api/health` pelo socket (`FAROL_MOTOR_SOCKET`) em até um minuto. Se não,
    o clone volta ao commit anterior, o `.next` anterior volta, as dependências são refeitas
    quando mudaram, e o commit recusado entra em `<base>/run/autoatualizar.recusados`, para não
    ser tentado de novo: o próximo commit da `main` é.
-5. **Onde olhar.** `<base>/log/autoatualizar.log` ganha linha quando a versão muda, quando um
-   commit passa a esperar o CI e quando algo falha (linha com `ERRO`). `<base>/run/autoatualizar.marca`
+6. **Onde olhar.** `<base>/log/autoatualizar.log` ganha linha quando a versão muda, quando um
+   commit passa a esperar o CI, quando a ferramenta fica pronta e quando algo falha (linha com `ERRO`). `<base>/run/autoatualizar.marca`
    é a última conferência. Commit que não descende do que está no ar (história reescrita) para a
    rotina com `ERRO` até alguém trocar à mão.
 

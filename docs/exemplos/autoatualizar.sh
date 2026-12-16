@@ -27,9 +27,19 @@
 # dependências), o commit recusado vai para run/autoatualizar.recusados e não é tentado de novo:
 # o próximo commit da main é.
 #
+# A ferramenta da avaliação técnica acompanha o código: o pino dela (lib/technical-review/tool.json)
+# vem com o commit, e a pasta da versão fixada só existe depois do setup.js. Com o cadastro de
+# repositórios presente no HOME do motor, cada rodada confere se o pino no ar é o da última
+# instalação que deu certo (run/ferramenta.instalada) e, se não for, roda o setup.js no clone, com
+# o HOME do motor. O pino que chega com uma troca de versão é instalado na rodada seguinte, para a
+# rodada da troca não passar do tempo da trava. A instalação é atômica e não toca na revisão em
+# curso. Se falhar, o mesmo pino só é tentado de novo depois de uma hora (run/ferramenta.espera
+# guarda qual pino falhou; pino diferente não espera), o ERRO sai uma vez por pino e a saída do
+# setup.js vai para log/ferramenta.log.
+#
 # O log só ganha linha quando a versão muda, quando um commit espera o pacote do CI pela
-# primeira vez ou quando algo falha (linha com ERRO). run/autoatualizar.marca é a hora da última
-# conferência.
+# primeira vez, quando a ferramenta fica pronta ou quando algo falha (linha com ERRO).
+# run/autoatualizar.marca é a hora da última conferência.
 set -u
 BASE="${FAROL_BASE:?defina FAROL_BASE com a pasta base da hospedagem}"
 DADOS="${FAROL_DADOS:-$BASE/dados}"
@@ -45,6 +55,8 @@ MARCA="$BASE/run/autoatualizar.marca"
 TRAVA="$BASE/run/autoatualizar.trava"
 RECUSADOS="$BASE/run/autoatualizar.recusados"
 AVISADO="$BASE/run/autoatualizar.esperando"
+FERRAMENTA_OK="$BASE/run/ferramenta.instalada"
+FERRAMENTA_ESPERA="$BASE/run/ferramenta.espera"
 
 [ -n "${FAROL_NODE_BIN:-}" ] && PATH="$FAROL_NODE_BIN:$PATH"
 export PATH="$BASE/bin:$PATH"
@@ -54,6 +66,28 @@ GIT="git -C $APP -c pack.threads=1 -c index.threads=1"
 
 anotar() { echo "$(date -Iseconds) $*" >>"$LOG"; }
 curto() { echo "$1" | cut -c1-8; }
+
+# instala a ferramenta do pino que está no clone, quando ele ainda não foi instalado (ver o topo)
+ferramenta() {
+  [ -f "$DADOS/.farol/technical-review/repositories.json" ] || return 0
+  PINO="$(cksum 2>/dev/null <"$APP/lib/technical-review/tool.json")" || return 0
+  [ "$(cat "$FERRAMENTA_OK" 2>/dev/null)" = "$PINO" ] && return 0
+  FALHOU_ANTES=0
+  if [ "$(cat "$FERRAMENTA_ESPERA" 2>/dev/null)" = "$PINO" ]; then
+    [ -z "$(find "$FERRAMENTA_ESPERA" -mmin +60 2>/dev/null)" ] && return 0
+    FALHOU_ANTES=1
+  fi
+  VERSAO="eng-behaviour $(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$APP/lib/technical-review/tool.json")"
+  if (cd "$APP" && HOME="$DADOS" timeout 900 node lib/technical-review/setup.js >>"$BASE/log/ferramenta.log" 2>&1); then
+    echo "$PINO" >"$FERRAMENTA_OK"
+    rm -f "$FERRAMENTA_ESPERA"
+    anotar "ferramenta da avaliação técnica pronta ($VERSAO)"
+  else
+    echo "$PINO" >"$FERRAMENTA_ESPERA"
+    [ "$FALHOU_ANTES" = 1 ] \
+      || anotar "ERRO a ferramenta da avaliação técnica ($VERSAO) não instalou (log/ferramenta.log); nova tentativa a cada hora"
+  fi
+}
 
 if [ "${1:-}" != "--agora" ] && [ -f "$MARCA" ] && [ -z "$(find "$MARCA" -mmin +"$INTERVALO_MIN" 2>/dev/null)" ]; then
   exit 0
@@ -71,6 +105,7 @@ touch "$MARCA"
 $GIT fetch -q origin main 2>/dev/null || { anotar "ERRO git fetch falhou"; exit 1; }
 ATUAL="$($GIT rev-parse HEAD)"
 NOVO="$($GIT rev-parse origin/main)"
+ferramenta
 [ "$ATUAL" = "$NOVO" ] && exit 0
 grep -qx "$NOVO" "$RECUSADOS" 2>/dev/null && exit 0
 if ! $GIT merge-base --is-ancestor "$ATUAL" "$NOVO"; then
