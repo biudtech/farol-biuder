@@ -7,6 +7,61 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.1.0 (16/12/2026)
+
+Redesenho das telas no cartão único, uma fila mais limpa com o painel "De fora da fila", troca de
+perfil do Claude no limite do plano, sync revisado só no que é novo e publicação automática da
+`main` na hospedagem compartilhada.
+
+### Revisor
+
+- **De fora da fila:** PR que o motor não vai revisar agora sai da contagem e vai para um painel
+  próprio, com o motivo de cada um (estacionado, outra conta, decisão de gente no head, pedido
+  retirado, regra por organização ou autor, ignorado) e quando volta. O acionamento manual continua
+  valendo (#54, #56).
+- **Sync sem atrito:** PR de sincronização com diff vazio que só alinha a história é aprovado sem
+  sessão, com a árvore do head igual à da base como prova (#58). No sync com conteúdo, os arquivos
+  idênticos à origem são herdados e a sessão lê só o que o sync trouxe de novo; o sync com head de
+  trabalho passa a ser reconhecido (#79).
+- **Mérito, não produto:** o código é julgado pelo mérito em qualquer repositório. Falta de
+  declaração técnica ou de card deixa de virar motivo, e o Farol não questiona decisão de produto.
+  O Time ganha o papel "Dono do produto" (#63).
+- **Defesa técnica:** todo bloqueio leva o porquê técnico, e a regra da avaliação técnica não sai
+  como convenção do repositório (#67, #68).
+- **Segunda análise:** review dispensado por outra pessoa no mesmo commit recebe nova revisão (#75).
+- **Avaliação técnica:** a ferramenta vem do `engineering-standards` e sobe para a 0.19.0, que
+  avalia esquema de banco; o motor grava o repositório do alvo em cada avaliação (#71, #72, #80).
+
+### Plano do Claude
+
+- **Troca de perfil sozinho** quando um perfil chega ao limite do plano (#52).
+- **Uso conferido antes da sessão:** o motor confere o plano antes de abrir a sessão e pôr a label
+  (#64).
+- **Sistema mostra o uso e a validade do login** de cada perfil numa lista só (#65, #66).
+
+### Telas
+
+- **Cartão único** no Radar, no Histórico e no Time, com a porcentagem da revisão inteira e as
+  etapas (#51, #56, #57).
+- **Consumo** com filtros por perfil e autor, custo por modelo, gatilho, sessões detalhadas,
+  exportação em CSV e a seção "Revisões que não publicaram" (#55, #61, #78).
+- **Sistema por assunto:** Claude, Jira, regras, sessões e diagnóstico pela tela (#62).
+- **Espaçamento único e notificações que somem sozinhas** (#63). O tema claro aparece como padrão
+  também para quem tinha o escuro gravado (#50).
+
+### Operação
+
+- **A `main` entra no ar sozinha** na hospedagem compartilhada: o CI gera o pacote do front e o
+  `autoatualizar.sh` troca, espera a revisão em curso e volta ao commit anterior se o motor não
+  subir (#69, #70, #77).
+- **Consumo confiável:** autor e card gravados na linha do diário, revisão sem resultado marcada
+  como erro e backup diário do registro (#76).
+- **Correções do motor:** HTTP 500 na postagem arma o reenvio (#53), a reconciliação conta o PR em
+  preparação como revisão em curso (#59), o patch do SSE leva a hora do motor e o teste não trava
+  mais o CI (#60), e a sessão morta por sinal volta para a fila (#74).
+- **Auditoria do front sem exceção:** as dependências de desenvolvimento subiram e a exceção do
+  `picomatch` saiu (#81).
+
 ## 3.0.0 (18/11/2026)
 
 O Farol virou um motor de revisão: uma instância, uma conta revisora, só Linux, `node server.js`,
