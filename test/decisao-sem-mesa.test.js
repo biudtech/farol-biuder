@@ -497,6 +497,28 @@ test('texto todo barrado: nada sai, e o card diz que foi a postagem (infra)', as
   assert.ok((d.reasons || []).some((r) => r.kind === 'infra' && /falha ao postar o APPROVE/.test(r.text)), textos(d).join(' | '));
 });
 
+// 16/12/2026: a linha genérica da parte do card saiu do pedido de mudanças quando a sessão o
+// explica no próprio texto. Se a trava de linguagem barra esse texto inteiro, o pedido ficaria sem
+// corpo (o GitHub exige) e o defeito confirmado nunca sairia: volta a seção do motor.
+test('pedido de mudanças pela parte do card com o texto da sessão todo barrado: sai a seção do motor', async () => {
+  const e = motor();
+  await revisar(e, 32, { extra: {
+    ...criteriaFixture('request_changes'), verdict: 'request_changes', decision: 'request_changes',
+    card: 'CARD-1', cardMet: false, cardParteDestePr: false,
+    findings: [{ severity: 'blocking', causa: 'card', title: 'Critério do card', summary: 'A coleta não pagina.', evidence: 'fixture.js:1',
+      criteria: { key: 'card-coleta', criterion: 'A coleta lê todas as páginas', source: 'CARD-1', scope: 'Este diff' } }],
+    payloads: {
+      approve: { event: 'APPROVE', body: 'Leitura completa.' },
+      request_changes: { event: 'REQUEST_CHANGES', body: 'Esta revisão foi gerada pelo Farol.' },
+      comment: { event: 'COMMENT', body: 'Leitura completa.' },
+    },
+  } });
+  assert.deepEqual(envios.map((p) => p.event), ['REQUEST_CHANGES']);
+  assert.match(envios[0].body, /a parte do card que cabe a este PR ainda não foi entregue/);
+  assert.doesNotMatch(envios[0].body, /Farol/);
+  assert.equal(resolvida(e, 32).status, 'auto_rejected');
+});
+
 // ---------------------------------------------------------------- resultado incompleto
 
 // Resultado incompleto entra na recuperação durável do PR #253 (recuperacao-prova.js), quando a

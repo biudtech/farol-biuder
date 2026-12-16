@@ -39,3 +39,16 @@ test('protocolo exige cobertura completa e não autoriza omissão genérica', ()
   assert.match(prompt, /cruza `reviewed` com a lista real/);
   assert.match(agente, /engine reconcilia a herança/);
 });
+
+// Levantamento de 07 a 14/12/2026: três aprovações deixaram defeito chegar à produção (fuso no
+// recorte, campo da Meta que não existe, falha fechada que zerou a coleta), uma pergunta de gente
+// sobre o mesmo fuso ficou sem resposta, e sete de treze bloqueios repetiam uma pessoa.
+test('agente pr-reviewer carrega as lições das aprovações de dezembro', () => {
+  assert.match(agente, /Recorte de período confere o fuso nas duas pontas/, 'lição 11: fuso e viés oposto');
+  assert.match(agente, /a correção não pode trocar o excesso pela falta/, 'lição 11: a outra borda');
+  assert.match(agente, /Campo de API externa só existe se a fonte provar/, 'lição 12: campo do provedor');
+  assert.match(agente, /Falha fechada se mede pela frequência do gatilho em produção/, 'lição 13: 503 que desliga a feature');
+  assert.match(agente, /Pergunta de uma pessoa sobre o comportamento, aberta no head/, 'lição 14: pergunta aberta');
+  assert.match(agente, /como o <login> apontou em `arquivo:linha`/, 'bloqueio já apontado por gente: crédito, sem repetir');
+  assert.match(agente, /sem dizer que a aprovação anterior errou/, 'reprovar o que já estava no head aprovado diz isso');
+});
