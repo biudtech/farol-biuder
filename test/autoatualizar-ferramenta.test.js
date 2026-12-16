@@ -3,7 +3,8 @@
 // da versão nova só existe depois do setup.js: em 14/12/2026 o pino subiu para a 0.19.0, a main
 // entrou no ar sozinha e a avaliação técnica ficou "ausente" por dois dias, sem nenhuma regra
 // avaliada. Estes casos rodam o script de verdade, com a main já no ar, e um `node` de mentira
-// que só anota a chamada do setup.js.
+// que só anota a chamada do setup.js. O pino que chega com uma troca de versão passa por este
+// mesmo caminho na rodada seguinte à troca, que aqui é simulada trocando o tool.json do clone.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,6 +81,7 @@ test('pino já instalado não roda o setup.js de novo', { skip: PULA }, () => {
   rodar(caso);
   rodar(caso);
   assert.equal(chamadasDe(caso).length, 1);
+  assert.equal(logDe(caso).trim().split('\n').length, 1, 'uma linha no log, não uma por rodada');
 });
 
 test('pino novo no ar roda o setup.js outra vez', { skip: PULA }, () => {
@@ -99,10 +101,36 @@ test('setup.js que falha anota ERRO e espera uma hora antes de tentar de novo', 
   rodar(caso);
   assert.equal(chamadasDe(caso).length, 1, 'dentro da hora não tenta de novo');
   envelhecer(path.join(caso.base, 'run', 'ferramenta.espera'));
-  fs.writeFileSync(path.join(caso.base, 'saida'), '0');
   rodar(caso);
   assert.equal(chamadasDe(caso).length, 2, 'passada a hora, tenta de novo');
+  assert.equal(logDe(caso).match(/ERRO/g).length, 1, 'o ERRO sai uma vez por pino');
+  envelhecer(path.join(caso.base, 'run', 'ferramenta.espera'));
+  fs.writeFileSync(path.join(caso.base, 'saida'), '0');
+  rodar(caso);
+  assert.equal(chamadasDe(caso).length, 3);
   assert.equal(fs.existsSync(path.join(caso.base, 'run', 'ferramenta.espera')), false);
+});
+
+test('a espera de uma hora vale só para o pino que falhou', { skip: PULA }, () => {
+  const caso = montar();
+  fs.writeFileSync(path.join(caso.base, 'saida'), '2');
+  rodar(caso);
+  fs.writeFileSync(path.join(caso.app, 'lib', 'technical-review', 'tool.json'), pino('0.20.0'));
+  fs.writeFileSync(path.join(caso.base, 'saida'), '0');
+  rodar(caso);
+  assert.equal(chamadasDe(caso).length, 2, 'o pino novo é tentado sem esperar a hora');
+  assert.match(logDe(caso), /pronta \(eng-behaviour 0\.20\.0\)/);
+});
+
+test('sem o tool.json no clone, nada roda e nada sai no stderr', { skip: PULA }, () => {
+  const caso = montar();
+  fs.rmSync(path.join(caso.app, 'lib', 'technical-review', 'tool.json'));
+  const r = spawnSync('/bin/sh', [SCRIPT, '--agora'], {
+    env: envGitLimpo({ FAROL_BASE: caso.base, FAROL_DADOS: path.join(caso.base, 'dados') }), encoding: 'utf8',
+  });
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, '');
+  assert.deepEqual(chamadasDe(caso), []);
 });
 
 test('sem o cadastro de repositórios, a ferramenta não é instalada', { skip: PULA }, () => {

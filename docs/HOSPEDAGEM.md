@@ -561,7 +561,8 @@ A imagem nova traz o `tool.json` novo, e a ferramenta do volume deixa de valer. 
 muda a pasta (`eng-behaviour@<versão>`), e o diagnóstico passa a dizer `ausente`; o mesmo número
 de versão com outro commit passa a dizer `nao-comprovada`. Nos dois casos, rode a instalação de
 novo, com o mesmo pré-requisito do `gh`. Na hospedagem compartilhada sem Docker, o `autoatualizar.sh` faz isso
-sozinho ([A main no ar sozinha](#hospedagem-compartilhada-sem-docker)). A pasta da versão anterior fica no volume e sai à mão
+sozinho (ver "A main no ar sozinha", em [Hospedagem compartilhada, sem
+Docker](#hospedagem-compartilhada-sem-docker)). A pasta da versão anterior fica no volume e sai à mão
 (`docker exec farol rm -rf ~/.farol/toolchains/eng-behaviour@<versão antiga>`); a do mesmo número
 de versão é guardada como `eng-behaviour@<versão>.incomplete-<id>` quando a nova fica pronta, e
 também sai à mão. Se o lock da ferramenta mudar de formato, o `pnpm` da imagem muda junto
@@ -985,11 +986,12 @@ no limite de threads da hospedagem compartilhada. A rotina divide o trabalho:
    pasta da versão fixada só existe depois do `setup.js` ([Atualizar quando o pino
    mudar](#atualizar-quando-o-pino-mudar)). Com o cadastro de repositórios presente, cada rodada
    confere se o pino no ar é o da última instalação que deu certo (`<base>/run/ferramenta.instalada`)
-   e, se não for, roda `node lib/technical-review/setup.js` no clone, com o `HOME` do motor: logo
-   depois da troca de versão e, para o pino que já estava no ar, na rodada seguinte. A instalação
-   é atômica e não interrompe a revisão em curso. Falha anota `ERRO` no log, guarda a saída em
-   `<base>/log/ferramenta.log` e espera uma hora antes da próxima tentativa
-   (`<base>/run/ferramenta.espera`). Medido em 14/12/2026, antes disto: o pino subiu para a 0.19.0,
+   e, se não for, roda `node lib/technical-review/setup.js` no clone, com o `HOME` do motor. O pino
+   que chega com uma troca de versão é instalado na rodada seguinte (uns 4 minutos depois), para a
+   rodada da troca não passar do tempo da trava. A instalação é atômica e não interrompe a revisão
+   em curso. Falha anota `ERRO` no log uma vez por pino, guarda a saída em
+   `<base>/log/ferramenta.log` e tenta o mesmo pino de novo a cada hora
+   (`<base>/run/ferramenta.espera` guarda o pino que falhou; um pino diferente não espera). Medido em 14/12/2026, antes disto: o pino subiu para a 0.19.0,
    a `main` entrou no ar sozinha e a avaliação técnica ficou ausente por dois dias.
 4. **Revisão em curso é preservada enquanto der.** Com uma sessão do Claude aberta pelo motor, a
    troca fica para a rodada seguinte, até 60 minutos para o mesmo commit
