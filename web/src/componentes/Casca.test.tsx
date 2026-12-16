@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { App, EstadoDoApp } from '@/estado/app';
@@ -9,7 +9,8 @@ import type { Snapshot } from '@/contratos/snapshot';
 import { Casca } from './Casca';
 import { textoDaQueda } from './FaixaDeQueda';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/radar' }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/radar', useRouter: () => ({ push }) }));
 vi.mock('next/link', () => ({
   default: ({ href, children, ...resto }: { href: string; children: ReactNode }) => <a href={href} {...resto}>{children}</a>,
 }));
@@ -38,12 +39,25 @@ describe('casca', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('mostra as cinco abas, marca a atual e o Sair chama a sessão', () => {
+  it('o menu lateral tem as cinco abas, o tema e o Sair; marca a atual, navega e o Sair chama a sessão', () => {
     const { app, sair } = appFalso(false);
     render(<Casca app={app}><h1>Radar</h1></Casca>);
-    expect(screen.getAllByRole('link').filter((a) => a.closest('nav'))).toHaveLength(5);
-    expect(screen.getByRole('link', { name: 'Radar' }).getAttribute('aria-current')).toBe('page');
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    const menu = within(screen.getByRole('navigation', { name: 'Seções do Farol' }));
+    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Radar', 'Histórico', 'Time', 'Consumo', 'Sistema', 'Tema escuro', 'Sair']);
+    expect(menu.getByRole('button', { name: 'Radar' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(menu.getByRole('button', { name: 'Histórico' }));
+    expect(push).toHaveBeenCalledWith('/historico');
+    fireEvent.click(menu.getByRole('button', { name: 'Sair' }));
+    expect(sair).toHaveBeenCalledTimes(1);
+  });
+
+  it('no celular, a barra de baixo tem as cinco abas e o topo tem o Sair', () => {
+    const { app, sair } = appFalso(false);
+    render(<Casca app={app}><h1>Radar</h1></Casca>);
+    const barra = within(screen.getByRole('navigation', { name: 'Navegação principal' }));
+    expect(barra.getAllByRole('button')).toHaveLength(5);
+    expect(barra.getByRole('button', { name: 'Radar' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' }));
     expect(sair).toHaveBeenCalledTimes(1);
   });
 
@@ -52,10 +66,11 @@ describe('casca', () => {
     render(<Casca app={app}><h1>Radar</h1></Casca>);
     expect(screen.queryByText(/^Saindo:/)).toBeNull();
     act(() => { store.trocar({ saindo: true }); });
-    const botao = screen.getByRole('button', { name: 'Saindo…' }) as HTMLButtonElement;
-    expect(botao.disabled).toBe(true);
+    const [noMenu, noTopo] = screen.getAllByRole('button', { name: 'Saindo…' }) as HTMLButtonElement[];
+    expect(noMenu?.getAttribute('aria-disabled')).toBe('true');
+    expect(noTopo?.disabled).toBe(true);
     expect(screen.getByText('Saindo: pedindo ao motor que revogue a sessão deste navegador.').getAttribute('role')).toBe('status');
-    fireEvent.click(botao);
+    fireEvent.click(noMenu as HTMLButtonElement);
     expect(sair).not.toHaveBeenCalled();
   });
 
@@ -65,7 +80,7 @@ describe('casca', () => {
     expect(screen.queryByText('Sessão do login da frente')).toBeNull();
     act(() => { store.trocar({ viaPortao: true }); });
     expect(screen.getByText('Sessão do login da frente')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Seções do Farol' })).getByRole('button', { name: 'Sair' }));
     expect(sair).toHaveBeenCalledTimes(1);
     act(() => { store.trocar({ saindo: true }); });
     expect(screen.getByText('Saindo: encerrando o login da frente.').getAttribute('role')).toBe('status');

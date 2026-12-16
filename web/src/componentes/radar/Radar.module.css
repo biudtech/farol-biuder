@@ -256,4 +256,4 @@
 .cartoes { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
 
 /* a posição do PR na fila, no canto do cartão */
-.posicao { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.posicao { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

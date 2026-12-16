@@ -152,8 +152,8 @@ describe('tela Radar: carga, topo e estados', () => {
       queue: [pr('dono/repo#12'), pr('dono/outro#3')],
       emRetentativa: { 'dono/repo#12': { tentativas: 2, aPartirDe: null }, 'dono/outro#3': { tentativas: 1, aPartirDe: Date.UTC(2026, 10, 16, 18) } },
     }));
-    expect(screen.getByText('1º na fila: nova tentativa automática (2ª) quando abrir uma vaga.')).toBeTruthy();
-    expect(screen.getByText(/^2º na fila, esperando o limite do plano: tenta de novo a partir de /)).toBeTruthy();
+    expect(screen.getByText('Nova tentativa automática (2ª) quando abrir uma vaga.')).toBeTruthy();
+    expect(screen.getByText(/^Limite do plano: tenta de novo a partir de /)).toBeTruthy();
   });
 
   it('tudo em dia: o símbolo da BIUD, "Tudo revisado" e a fila vazia, sem as seções vazias', () => {

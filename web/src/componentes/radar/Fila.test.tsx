@@ -43,8 +43,8 @@ describe('seção Fila', () => {
     const [a, b] = cartoes();
     expect(a?.getAttribute('data-tom')).toBe('fila');
     expect(within(a as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Primeiro');
-    expect(within(a as HTMLElement).getByText('1º na fila: começa quando abrir uma vaga.')).toBeTruthy();
-    expect(within(b as HTMLElement).getByText('2º na fila: começa quando abrir uma vaga.')).toBeTruthy();
+    expect(a?.getAttribute('aria-label')).toBe('z/zeta#9: 1º na fila');
+    expect(b?.getAttribute('aria-label')).toBe('dono/repo#12: 2º na fila');
     expect(within(b as HTMLElement).getByText('ana')).toBeTruthy();
     expect(within(b as HTMLElement).getByText(/^atualizado em /)).toBeTruthy();
     // a fila não tem pílulas nem faixa de etapas: ainda não começou
@@ -95,9 +95,9 @@ describe('seção Fila', () => {
     expect(within(cartao).getByText('em conflito')).toBeTruthy();
     expect(screen.getByText('Revisão automática parada: falhou (timeout). Ela não relança sozinha.')).toBeTruthy();
     rerender(<Fila fila={[item()]} emEspera={[]} emConflito={{ 'dono/repo#12': {} }} vazio="" controle={controle} />);
-    expect(screen.getByText(/^1º na fila, em conflito com a base/)).toBeTruthy();
+    expect(screen.getByText('Em conflito com a base. Volta sozinho quando o conflito for resolvido.')).toBeTruthy();
     rerender(<Fila fila={[item()]} emEspera={[]} inicioAutomatico={{ 'dono/repo#12': false }} vazio="" controle={controle} />);
-    expect(screen.getByText('1º na fila: o motor não abre esta revisão sozinho, ela começa por Revisar agora.')).toBeTruthy();
+    expect(screen.getByText('Só começa por Revisar agora.')).toBeTruthy();
   });
 
   it('PR que o motor abre sozinho, sem parada nem conflito, não ganha nota', () => {

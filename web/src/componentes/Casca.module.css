@@ -1,72 +1,58 @@
+/* A casca no Design System 1.0. O menu lateral (MenuDesktop, a partir de 768 px) e a barra de
+   baixo (MenuMobile, abaixo disso) são do DS; aqui ficam o deslocamento do conteúdo pela largura
+   do menu (--biud-menu-desktop-width, do DS), a barra curta do topo no celular e a marca. */
 .pular {
   position: absolute;
   left: 8px;
   top: -48px;
-  z-index: 30;
+  z-index: 40;
   padding: var(--esp-2) var(--esp-3);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--borda-campo);
 }
 .pular:focus { top: 8px; }
 
-.topo {
+/* A marca: o logo da BIUD e "Farol" ao lado, alinhados pelo centro. */
+.marca { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; color: var(--text); text-decoration: none; padding: var(--esp-2) var(--esp-1); border-radius: 12px; }
+.marca:hover { color: var(--text); }
+.nome { font-size: 16px; font-weight: 600; line-height: 24px; }
+
+/* A barra do topo só existe no celular: a marca e, à direita, o tema e o Sair em ícone. */
+.topoMovel {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.topoDentro {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 0 var(--esp-cabecalho);
-  min-height: 72px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--esp-2) var(--esp-7);
+  justify-content: space-between;
+  gap: var(--esp-3);
+  min-height: 64px;
+  padding: 0 var(--esp-cabecalho);
+  background: var(--bg);
 }
-
-/* A marca com o respiro do desenho (19/11/2026): o logo, o divisor, "Farol" e a versão do motor
-   numa etiqueta ao lado, alinhados pela linha de base. */
-.marca { display: flex; align-items: center; gap: var(--esp-5); min-width: 0; padding-right: var(--esp-2); color: var(--text); text-decoration: none; }
-.marca:hover { color: var(--text); }
-.divisor { width: 1px; height: 28px; background: var(--divisor-marca); }
-.nomeEVersao { display: inline-flex; align-items: baseline; gap: var(--esp-3); }
-.nome { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; }
-.versao { padding: var(--esp-1) var(--esp-2); border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; }
-
-.abas { min-width: 0; }
-.abas ul {
-  display: flex;
-  gap: var(--esp-1);
-  margin: 0;
+.acoesMoveis { display: flex; align-items: center; gap: var(--esp-1); }
+.icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  list-style: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color .15s, transform .1s;
 }
+.icone:hover { background: var(--surface-2); }
+.icone:active { transform: scale(.96); }
+.icone:disabled { opacity: .4; cursor: default; }
+.icone svg { width: 20px; height: 20px; }
 
-.aba {
-  display: block;
-  padding: var(--esp-3) var(--esp-4);
-  border-radius: 10px;
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.aba:hover { color: var(--text); background: var(--surface-2); }
-.aba[aria-current="page"] {
-  color: var(--accent-texto);
-  background: var(--accent-soft);
-  font-weight: 700;
-}
-
-.acoes { margin-left: auto; display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
-.origemDaSessao { color: var(--muted); font-size: 13px; white-space: nowrap; }
-
+/* o botão de contorno que ainda vive fora do DS (troca de tema avulsa) */
 .botao {
   display: inline-flex;
   align-items: center;
@@ -78,11 +64,13 @@
   background: var(--surface);
   color: var(--text);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
-.botao:hover { background: var(--hover); }
-.botao:disabled { opacity: .6; cursor: default; }
+.botao:hover { background: var(--surface-2); }
+.botao:disabled { opacity: .4; cursor: default; }
+.botao svg { width: 18px; height: 18px; }
+
 .soLeitor {
   position: absolute;
   width: 1px;
@@ -91,29 +79,26 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.icone { width: 40px; padding: 0; }
-.icone svg { width: 18px; height: 18px; }
 
 .conteudo {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--esp-7) var(--esp-cabecalho) var(--esp-9);
+  min-height: 100dvh;
+  padding: var(--esp-6) var(--esp-4) calc(var(--esp-9) + var(--esp-8));
 }
 .conteudo:focus { outline: none; }
-.faixaDeQueda { max-width: 880px; margin: 0 auto var(--esp-6); }
 
-/* Janela estreita: marca e ações na primeira linha, as abas numa linha própria que rola. */
-@media (max-width: 860px) {
-  .topoDentro { padding: var(--esp-3) var(--esp-4); gap: var(--esp-2) var(--esp-4); }
-  .marca { flex: 1 1 auto; }
-  .acoes { gap: var(--esp-2); }
-  .abas {
-    order: 3;
-    flex: 1 0 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+/* O que a conexão e o login dizem só aparece quando há o que dizer (o indicador some conectado). */
+.estadoDaSessao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-3); max-width: 1120px; margin: 0 auto; }
+.estadoDaSessao:has(> :not(.soLeitor):not(:empty)) { margin-bottom: var(--esp-4); }
+.origemDaSessao { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.faixaDeQueda { max-width: 1120px; margin: 0 auto var(--esp-6); }
+
+@media (min-width: 768px) {
+  .topoMovel { display: none; }
+  .conteudo {
+    padding: var(--esp-7) var(--esp-7) var(--esp-9);
+    padding-left: calc(var(--biud-menu-desktop-width) + var(--esp-7));
   }
-  .abas::-webkit-scrollbar { display: none; }
-  .origemDaSessao { display: none; }
-  .conteudo { padding: var(--esp-5) var(--esp-4) var(--esp-8); }
+}
+@media (min-width: 1280px) {
+  .conteudo { padding-left: calc(var(--biud-menu-desktop-width) + var(--esp-8)); padding-right: var(--esp-8); }
 }

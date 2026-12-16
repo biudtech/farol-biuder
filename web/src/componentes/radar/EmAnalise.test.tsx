@@ -97,17 +97,17 @@ describe('seção Em análise: o cartão', () => {
     expect(within(faixa()).queryByText(/%$/)).toBeNull();
   });
 
-  it('lendo o card: a primeira etapa feita, e a pílula do card diz que lê os critérios', () => {
+  it('lendo o card: a primeira etapa feita, e nenhuma pílula enquanto nada foi lido', () => {
     montar(sessao({ progresso: progresso(2) }));
     expect(estados()).toEqual(['feita', 'agora', 'falta', 'falta', 'falta']);
     expect(within(faixa()).getByText('Lendo o card no Jira.')).toBeTruthy();
-    expect(pilulas()).toEqual(['–Checks obrigatóriosLidos no fim da revisão', '–CardLendo os critérios', '–ParecerEm análise']);
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
   });
 
   it('o card lido e o perfil do Claude: a pílula com a chave e o rótulo do perfil no contexto', () => {
     const { controle } = controleFalso();
     render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} perfis={[{ id: 'p2', label: 'biud-2' }]} />);
-    expect(pilulas()[1]).toBe('✓CardBT-3120 lido');
+    expect(pilulas()).toEqual(['✓CardBT-3120 lido']);
     expect(screen.getByText(/Claude: biud-2$/)).toBeTruthy();
   });
 
@@ -224,10 +224,10 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.queryByText(/Sem sinal/)).toBeNull();
   });
 
-  it('sem progresso, a faixa começa nas fontes, e as pílulas dizem o traço sem inventar', () => {
+  it('sem progresso, a faixa começa nas fontes, e sem pílula que só diria o traço', () => {
     montar(sessao());
     expect(estados()).toEqual(['agora', 'falta', 'falta', 'falta', 'falta']);
-    expect(pilulas()).toEqual(['\u2013Checks obrigatóriosLidos no fim da revisão', '\u2013CardAinda não lido', '\u2013ParecerEm análise']);
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
     expect(screen.queryByText(/costuma/)).toBeNull();
     expect(screen.queryByText(/faltam/)).toBeNull();
   });
@@ -288,7 +288,6 @@ describe('seção Em análise: a sessão que falhou', () => {
     expect(within(faixa()).getByText('nada foi publicado')).toBeTruthy();
     expect(within(faixa()).getByText('2 min 31 s')).toBeTruthy();
     expect(within(faixa()).queryByRole('progressbar')).toBeNull();
-    expect(pilulas()[2]).toBe('\u2013ParecerNada foi publicado');
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo PR #12 de dono/repo' }));
     expect(disparar).toHaveBeenCalledWith({ tipo: 'revisar', url: URL_DO_PR, falhou: true, alvo: 'dono/repo#12', nome: 'PR #12 de dono/repo' });
     // nenhuma notificação eterna: a falha some sozinha, sem botão de dispensar

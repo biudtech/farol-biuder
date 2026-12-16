@@ -1,8 +1,8 @@
-/* O cartão único de um PR (redesenho de 19/11/2026): cartão na superfície, raio 16, borda pela cor
-   do estado, sombra leve só no em análise. Só as variáveis de globals.css: texto de estado usa as
-   variáveis -texto, sobre a superfície ou sobre o fundo suave do estado (pares de
-   src/tema/contraste.test.ts). A borda mistura a cor do estado com a superfície, para ficar
-   leve nos dois temas. */
+/* O cartão único de um PR, no Design System 1.0: superfície branca, raio 24 e sombra fina no lugar
+   da borda. O estado não pinta a borda: ele está escrito no rodapé, nas pílulas e no nome do
+   cartão, e a cor fica só no ponto, no chip e na barra (cor só onde informa). A revisão que roda
+   ganha o anel da primária, o único destaque do Radar. Só as variáveis de globals.css: texto de
+   estado usa as variáveis -texto (pares de src/tema/contraste.test.ts). */
 
 .cartao {
   display: flex;
@@ -11,13 +11,10 @@
   min-width: 0;
   padding: var(--esp-cartao);
   background: var(--surface);
-  border: 1.5px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }
-.cartao[data-tom="rodando"] { border: 2px solid var(--accent); box-shadow: var(--shadow); }
-.cartao[data-tom="ok"] { border-color: color-mix(in srgb, var(--ok) 40%, var(--surface)); }
-.cartao[data-tom="falha"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
-.cartao[data-tom="aviso"] { border-color: color-mix(in srgb, var(--aviso) 55%, var(--surface)); }
+.cartao[data-tom="rodando"] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
 
 .cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); min-width: 0; }
@@ -32,8 +29,8 @@
   justify-content: center;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 600;
 }
 .avatar[data-pequeno="sim"] { flex-basis: 40px; width: 40px; height: 40px; font-size: 14px; }
 .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
@@ -43,20 +40,20 @@
   align-items: center;
   gap: var(--esp-1) var(--esp-2);
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--muted);
 }
-.chave { font-weight: 700; color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
-a.chave:hover { color: var(--link-hover); text-decoration: underline; }
+.chave { font-weight: 500; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+a.chave:hover { color: var(--link); }
 .quem { overflow-wrap: anywhere; }
 .meta { overflow-wrap: anywhere; }
-.meta::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
-.titulo { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty; }
-.cartao[data-tom="rodando"] .titulo { font-size: 17px; }
-.cartao[data-compacto="sim"] .titulo { font-size: 15px; }
+.quem::before, .meta::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
+.titulo { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
+.cartao[data-compacto="sim"] .titulo { font-size: 14px; line-height: 20px; }
 .botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
 .botaoLink { text-decoration: none; white-space: nowrap; }
-.botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); }
+.botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
 
 /* as pílulas: chips arredondados na cor do estado, com o texto do mesmo estado */
@@ -64,50 +61,51 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
 .pilula {
   display: inline-block;
   min-width: 0;
-  padding: var(--esp-2) var(--esp-3);
+  padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   overflow-wrap: anywhere;
 }
 .pilula[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
 .pilula[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
 .pilula[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
-.iconeDaPilula { margin-right: var(--esp-2); font-weight: 800; }
-.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 600; }
+.iconeDaPilula { margin-right: var(--esp-1); font-weight: 600; }
+.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; }
 .rotuloDaPilula::after { content: ":"; }
 
 /* a faixa: a barra única, as etapas e o rodapé */
-.faixa { display: flex; flex-direction: column; gap: var(--esp-4); }
+.faixa { display: flex; flex-direction: column; gap: var(--esp-3); }
 .percentual { display: flex; align-items: center; gap: var(--esp-4); }
 .numero {
-  min-width: 92px;
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.8px;
-  color: var(--accent-texto);
+  min-width: 56px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
-.barra { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
+.barra { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .barra[data-indefinida="sim"] { height: 6px; }
-.barra svg { display: block; width: 100%; height: 10px; }
+.barra svg { display: block; width: 100%; height: 8px; }
 .cheio { fill: var(--accent); }
-.legenda { font-size: 12px; font-weight: 700; color: var(--muted); }
+.legenda { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
 .corre { position: absolute; top: 0; bottom: 0; left: -32%; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
 @keyframes correDaFaixa { 0% { left: -32%; } 100% { left: 100%; } }
 
-.etapas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
-.etapa { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 12px; font-weight: 600; color: var(--apagado); }
-.tracoDaEtapa { position: relative; display: block; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.etapa[data-estado="feita"] { color: var(--ok-texto); font-weight: 700; }
+/* As etapas são detalhe da barra: uma linha de pontos com o nome, sem segunda barra. */
+.etapas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0; padding: 0; list-style: none; }
+.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
+.tracoDaEtapa { position: relative; display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.etapa[data-estado="feita"] { color: var(--muted); }
 .etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); }
-.etapa[data-estado="agora"] { color: var(--accent-texto); font-weight: 800; }
+.etapa[data-estado="agora"] { color: var(--text); font-weight: 600; }
 .etapa[data-estado="agora"] .tracoDaEtapa { background: var(--accent); }
-.etapa[data-estado="erro"] { color: var(--danger-texto); font-weight: 800; }
+.etapa[data-estado="erro"] { color: var(--danger-texto); font-weight: 600; }
 .etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger); }
 .nomeDaEtapa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a etapa da vez pulsa no traço; com movimento reduzido fica parada */
@@ -120,9 +118,8 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--muted);
 }
 .textoDoRodape { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; color: var(--text); overflow-wrap: anywhere; }
@@ -151,6 +148,10 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
   .cartao { padding: var(--esp-4); }
   .cabeca { flex-wrap: wrap; }
   .botoes { flex-basis: 100%; justify-content: flex-start; }
-  .numero { min-width: 0; font-size: 28px; }
-  .etapa { font-size: 11px; }
+  .numero { min-width: 0; }
+  /* no celular cada pedaço da linha de contexto ganha a própria linha, sem o ponto que abriria
+     a linha quebrada; e o "Abrir no GitHub" sai, porque a chave do PR já é o link para lá */
+  .meta { flex-basis: 100%; }
+  .meta::before { content: none; }
+  .botaoLink { display: none; }
 }

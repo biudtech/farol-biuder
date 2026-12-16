@@ -4,13 +4,13 @@
 /* ---------- página ---------- */
 .pagina {
   width: 100%;
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--esp-secoes);
 }
-.paginaEstreita { max-width: 880px; }
+.paginaEstreita { max-width: 960px; }
 
 .cabecalho {
   display: flex;
@@ -20,15 +20,15 @@
   gap: var(--esp-4);
 }
 .cabecalhoTexto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
-.titulo { font-size: 32px; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; }
-.tituloMenor { font-size: 26px; line-height: 1.25; }
-.sub { font-size: 15px; color: var(--muted); }
+.titulo { font-size: 28px; font-weight: 600; line-height: 36px; text-wrap: balance; }
+.tituloMenor { font-size: 24px; line-height: 32px; }
+.sub { font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
 .cabecalhoAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); position: relative; }
 
 .secao { display: flex; flex-direction: column; gap: var(--esp-4); }
 .secaoCabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .secaoTituloEContagem { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; }
-.secaoTitulo { font-size: 18px; font-weight: 800; color: var(--text); }
+.secaoTitulo { font-size: 20px; font-weight: 600; line-height: 28px; color: var(--text); }
 .secaoContagem {
   display: inline-flex;
   align-items: center;
@@ -36,19 +36,21 @@
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 .secaoContagem[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
 .lista { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-.grupo { margin: var(--esp-2) 0 0; font-size: 12px; font-weight: 700; color: var(--apagado); }
+.grupo { margin: var(--esp-2) 0 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
 .grupo:first-child { margin-top: var(--esp-1); }
 
 /* ---------- a linha que abre ---------- */
 .linha {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-linha);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .resumo {
   list-style: none;
@@ -61,16 +63,17 @@
   min-width: 0;
 }
 .resumo::-webkit-details-marker { display: none; }
+.resumo { transition: background-color .15s; }
 .resumo:hover { background: var(--hover); }
 .resumo::after {
   content: "";
   margin-left: auto;
   width: 8px;
   height: 8px;
-  border-right: 2px solid var(--apagado);
-  border-bottom: 2px solid var(--apagado);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
   transform: rotate(45deg);
-  transition: transform .15s;
+  transition: transform .25s cubic-bezier(.32, .72, 0, 1);
   flex: none;
 }
 /* quem já empurra a meta para a direita fica com o espaço; a seta vem logo depois dela */
@@ -92,7 +95,8 @@
   gap: var(--esp-4);
   padding: var(--esp-3) var(--esp-5);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
+  box-shadow: 0 0 0 1px var(--border);
   border-radius: var(--radius-linha);
   color: inherit;
   text-decoration: none;
@@ -104,17 +108,18 @@
 .linhaLink:hover { background: var(--hover); color: inherit; }
 
 .t {
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.r { font-size: 12px; font-weight: 700; color: var(--apagado); white-space: nowrap; }
+.r { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--apagado); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .empurra { margin-left: auto; }
-.mini { font-size: 13px; color: var(--muted); }
-.texto { font-size: 14px; line-height: 1.55; }
+.mini { font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.texto { font-size: 14px; line-height: 20px; text-wrap: pretty; }
 .linhaDeValor { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-size: 14px; flex-wrap: wrap; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-cartoes); }
@@ -152,7 +157,9 @@
 .chip[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
 .chipPequeno { padding: var(--esp-meio) var(--esp-2); font-size: 12px; }
 
-/* ---------- botões e campos ---------- */
+/* ---------- botões e campos ----------
+   O Botao é o Button do DS. As classes abaixo são para o <a> e o <summary> que precisam da cara
+   de botão (Abrir no GitHub, Revisar um PR): cápsula de 40 px, contorno, como o outline do DS. */
 .botao {
   display: inline-flex;
   align-items: center;
@@ -161,25 +168,29 @@
   min-height: 40px;
   padding: 0 var(--esp-4);
   border-radius: var(--radius-botao);
-  border: 1px solid var(--borda-botao);
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color .15s, transform .1s;
 }
-.botao:hover { background: var(--hover); color: var(--text); }
-.botao:disabled { opacity: .6; cursor: default; }
-.primario { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+.botao:hover { background: var(--surface-2); color: var(--text); }
+.botao:active { transform: scale(.98); }
+.botao:disabled { opacity: .4; cursor: default; }
+.primario { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .primario:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.08); }
-.fantasma { border-color: transparent; background: transparent; color: var(--muted); }
+.fantasma { border-color: transparent; background: transparent; color: var(--text); }
 .fantasma:hover { background: var(--surface-2); color: var(--text); }
-.pequeno { min-height: 34px; padding: 0 var(--esp-3); font-size: 13px; }
+.pequeno, .botaoPequeno { padding: 0 var(--esp-3); }
 .link {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 20px;
   color: var(--link);
   text-decoration: none;
   background: none;
@@ -187,21 +198,24 @@
   padding: 0;
   cursor: pointer;
 }
-.link:hover { color: var(--link-hover); text-decoration: underline; }
+.link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 4px; }
 
-.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: 13px; font-weight: 700; color: var(--muted); }
+.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); }
 .campo {
   min-height: 44px;
   padding: 0 var(--esp-4);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   border: 1px solid var(--borda-campo);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   width: 100%;
   min-width: 0;
+  transition: border-color .15s, box-shadow .15s;
 }
-.campo:disabled { opacity: .7; }
+.campo:hover { border-color: var(--muted); }
+.campo:focus-visible { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px var(--accent-soft); }
+.campo:disabled { opacity: .4; }
 /* a seta nativa do select ignora o padding e cola na borda: a daqui fica à distância do texto.
    Desenhada com gradiente, porque a CSP não deixa estilo em linha nem imagem de fora */
 select.campo {
@@ -216,15 +230,36 @@ select.campo {
 }
 .marcador { display: flex; align-items: center; gap: var(--esp-3); font-size: 14px; }
 
+/* o chip escrito à mão (quem não usa o componente): mesmo desenho do Badge do DS */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--neutro-soft);
+  color: var(--neutro-texto);
+}
+.chip[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
+.chip[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
+.chip[data-tom="ruim"] { background: var(--danger-soft); color: var(--danger-texto); }
+.chip[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
+.chipPequeno { padding: var(--esp-meio) var(--esp-2); }
+
 /* ---------- caixas ---------- */
-.cartao { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--esp-cartao); }
+.cartao { background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: var(--radius); padding: var(--esp-cartao); }
 .vazio {
   margin: 0;
   padding: var(--esp-cartao);
   background: var(--surface);
-  border: 1px dashed var(--borda-campo);
+  border: 1px dashed var(--border);
   border-radius: var(--radius);
   font-size: 14px;
+  line-height: 20px;
   color: var(--muted);
 }
 .erro {
@@ -297,8 +332,8 @@ select.campo {
   background-size: 800px 100%;
   animation: brilho 1.4s linear infinite;
 }
-.esqueletoLinha { height: 52px; border-radius: var(--radius-linha); }
-.esqueletoBloco { height: 120px; border-radius: var(--radius); }
+.esqueletoLinha { display: block; height: 64px; border-radius: var(--radius-linha); }
+.esqueletoBloco { display: block; height: 120px; border-radius: var(--radius); }
 .esqueletos { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
 
 .barra { position: relative; height: 4px; border-radius: 999px; background: var(--borda-suave); overflow: hidden; }

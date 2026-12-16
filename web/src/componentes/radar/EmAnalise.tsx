@@ -12,7 +12,7 @@ import type { PerfilDoClaude } from '@/contratos/sistema';
 import { Botao, Secao, ui } from '@/componentes/ui';
 import {
   andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, pilulasDaFalha, pilulasDaSessao,
-  rotuloDoPerfil, SEM_SINAL_MS, tempoDecorrido, ultimoEvento,
+  rotuloDoPerfil, SEM_SINAL_MS, tempoDecorrido, ultimoEvento, type Pilula,
 } from '@/radar/cartao';
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr } from '@/radar/formato';
@@ -24,6 +24,12 @@ import estilos from './Radar.module.css';
 const POSTAGEM = 4;
 const CODIGO = 2;
 const CONFERENCIA = 3;
+
+// Enquanto a revisão roda, a pílula neutra só repete o óbvio ("Lidos no fim da revisão", "Em
+// análise"): fica na tela só a que traz informação, como o card já lido.
+export function pilulasQueInformam(pilulas: readonly Pilula[]): Pilula[] {
+  return pilulas.filter((p) => p.tom !== 'neutro');
+}
 
 interface PropsDaFaixaDaSessao {
   sessao: SessaoAtiva;
@@ -102,7 +108,7 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
           {chave ? <AbrirNoGitHub chave={chave} url={s.pr?.url} /> : null}
         </>
       )}
-      pilulas={pilulasDaSessao(etapa, s.card)}
+      pilulas={pilulasQueInformam(pilulasDaSessao(etapa, s.card))}
     >
       <FaixaDaSessao sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de} acao={acao} />
       {!s.cancelled && s.cancellable === false ? <p className={estilos.nota}>A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
@@ -132,7 +138,7 @@ export function CartaoDaFalha({ falha: f, iniciadaEm, controle }: PropsDaFalha) 
     <>
       {iniciadaEm !== undefined ? <BotaoOcupado texto="Revisando" de={de} chave={f.chave} /> : null}
       {iniciadaEm === undefined && f.url ? (
-        <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: f.url, falhou: true, alvo: f.chave, nome: de }, primario: true }]} controle={controle} />
+        <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: f.url, falhou: true, alvo: f.chave, nome: de } }]} controle={controle} />
       ) : null}
       <AbrirNoGitHub chave={f.chave} url={f.url} />
     </>
@@ -147,7 +153,7 @@ export function CartaoDaFalha({ falha: f, iniciadaEm, controle }: PropsDaFalha) 
       contexto=""
       estado={iniciadaEm !== undefined ? 'iniciando a revisão' : 'a sessão terminou sem resultado'}
       botoes={botoes}
-      pilulas={pilulasDaFalha(f.etapa)}
+      pilulas={pilulasQueInformam(pilulasDaFalha(f.etapa))}
     >
       {iniciadaEm !== undefined ? <FaixaIniciando desde={iniciadaEm} de={de} /> : (
         <Faixa andamento={andamento} de={de} tempo={tempo} />

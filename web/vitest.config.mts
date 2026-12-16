@@ -10,5 +10,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     maxWorkers: 4,
     restoreMocks: true,
+    // O dist do @biudtech/ui importa pastas (`./components`), o que o bundler do Next resolve e o
+    // Node puro não: o Vite processa o pacote no teste, como o Next faz no build.
+    server: { deps: { inline: ['@biudtech/ui'] } },
   },
 });

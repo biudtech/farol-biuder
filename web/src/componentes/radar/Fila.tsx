@@ -94,7 +94,7 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
           <>
             <AcoesDoItem
               pequeno
-              botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true }, primario: true }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
+              botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
               controle={controle}
             />
             <AbrirNoGitHub chave={pr.key} url={pr.url} />
@@ -110,27 +110,28 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
     );
   }
   const espera = { parada: parada ? textoDoEstacionado(parada) : undefined, conflito, manual, retentativa };
+  const texto = textoDaFila(posicao, espera);
+  // Uma linha só: a posição, o PR e as ações à direita. O rodapé aparece só quando há algo
+  // segurando o PR (seguir na vez dele é o normal, e a posição já diz isso).
   return (
     <Cartao
       {...comum}
       tom="fila"
+      compacto
       estado={`${posicao}º na fila`}
-      botoes={<span className={estilos.posicao} aria-hidden="true">{posicao}º</span>}
+      botoes={(
+        <>
+          <span className={estilos.posicao} aria-hidden="true">{posicao}º</span>
+          <AcoesDoItem
+            pequeno
+            botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url } }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
+            controle={controle}
+          />
+          <AbrirNoGitHub chave={pr.key} url={pr.url} />
+        </>
+      )}
     >
-      <FaixaDaFila
-        texto={textoDaFila(posicao, espera)}
-        ponto={tomDaFila(espera)}
-        acoes={(
-          <>
-            <AcoesDoItem
-              pequeno
-              botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url }, primario: true }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
-              controle={controle}
-            />
-            <AbrirNoGitHub chave={pr.key} url={pr.url} />
-          </>
-        )}
-      />
+      {texto ? <FaixaDaFila texto={texto} ponto={tomDaFila(espera)} /> : null}
     </Cartao>
   );
 }

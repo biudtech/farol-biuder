@@ -721,7 +721,7 @@ describe('Time: papel e competência', () => {
     // o botão ocupado diz o processo, com o spinner, e fica desabilitado
     const salvando = screen.getByRole('button', { name: 'Salvando…' }) as HTMLButtonElement;
     expect(salvando.disabled).toBe(true);
-    expect(salvando.querySelector('[data-tamanho="p"]')).toBeTruthy();
+    expect(salvando.querySelector('[data-slot="spinner"]')).toBeTruthy();
     const remover = screen.getByRole('button', { name: 'Remover @bruno do Time' }) as HTMLButtonElement;
     expect(remover.disabled).toBe(true);
     await act(async () => { soltar(corpo({ ok: true })); });
@@ -883,7 +883,7 @@ describe('Time: remover do Time', () => {
     await clicar(`${CONFIRMAR}: @bruno`);
     const removendo = screen.getByRole('button', { name: 'Removendo…' }) as HTMLButtonElement;
     expect(removendo.disabled).toBe(true);
-    expect(removendo.querySelector('[data-tamanho="p"]')).toBeTruthy();
+    expect(removendo.querySelector('[data-slot="spinner"]')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Salvar papel e competência de @bruno' }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { soltar(corpo({ ok: false, error: 'login inválido' })); });
     await assentar();
@@ -1225,7 +1225,7 @@ describe('Time: as ações do cartão', () => {
     montar();
     await assentar();
     const adicionar = screen.getByRole('button', { name: 'Adicionar pessoa' });
-    expect(adicionar.className).toMatch(/primario/);
+    expect(adicionar.getAttribute('data-variant')).toBe('primary');
     await clicar('Adicionar pessoa');
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
     expect(screen.getByLabelText(/Login do GitHub/)).toBeTruthy();

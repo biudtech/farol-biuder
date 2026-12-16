@@ -337,7 +337,8 @@ export function duracaoDaPostada(r: { stages?: { totalMs: number } }, detalhe: R
   return ms === undefined ? '' : tempoDecorrido(ms);
 }
 
-// O que segura um PR da fila, pelo que o motor diz: a parada, o conflito com a base, a
+// O que segura um PR da fila, pelo que o motor diz (sem repetir a posição, que o cartão mostra no
+// canto): a parada, o conflito com a base, a
 // retentativa automática (com `aPartirDe`, o reset do limite do plano) e o início que espera o
 // clique. Todos se resolvem sozinhos ou com o clique: o que não volta sozinho está em De fora.
 export interface EsperaDaFila {
@@ -348,17 +349,18 @@ export interface EsperaDaFila {
 }
 
 // O rodapé da fila: a posição e o que segura o PR, quando o motor diz.
-export function textoDaFila(posicao: number, o: EsperaDaFila, fuso?: string): string {
+export function textoDaFila(_posicao: number, o: EsperaDaFila, fuso?: string): string {
   if (o.parada) return o.parada;
-  if (o.conflito) return `${posicao}º na fila, em conflito com a base: volta sozinho quando o conflito for resolvido. Revisar agora não espera.`;
+  if (o.conflito) return 'Em conflito com a base. Volta sozinho quando o conflito for resolvido.';
   if (o.retentativa) {
     const quando = dataHora(o.retentativa.aPartirDe, fuso);
-    if (quando) return `${posicao}º na fila, esperando o limite do plano: tenta de novo a partir de ${quando}.`;
+    if (quando) return `Limite do plano: tenta de novo a partir de ${quando}.`;
     const n = o.retentativa.tentativas;
-    return `${posicao}º na fila: nova tentativa automática${n > 0 ? ` (${n}ª)` : ''} quando abrir uma vaga.`;
+    return `Nova tentativa automática${n > 0 ? ` (${n}ª)` : ''} quando abrir uma vaga.`;
   }
-  if (o.manual) return `${posicao}º na fila: o motor não abre esta revisão sozinho, ela começa por Revisar agora.`;
-  return `${posicao}º na fila: começa quando abrir uma vaga.`;
+  if (o.manual) return 'Só começa por Revisar agora.';
+  // seguir sozinho na vez dele é o normal da fila: a posição já está no canto, não há o que dizer
+  return '';
 }
 
 // A cor do ponto do rodapé da fila, que repete o texto: segue sozinho (ok), espera algo (aviso),

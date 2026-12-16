@@ -86,7 +86,7 @@ describe('seção Postadas hoje', () => {
   it('a faixa da postada: todas as etapas feitas, sem trilho, a duração das etapas e Ver resultado', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
     const faixa = screen.getByRole('group', { name: 'Andamento da revisão de PR #12 de dono/repo' });
-    expect(within(faixa).getAllByRole('listitem').map((li) => li.getAttribute('data-estado'))).toEqual(['feita', 'feita', 'feita', 'feita', 'feita']);
+    expect(within(faixa).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(faixa).queryByRole('progressbar')).toBeNull();
     expect(within(faixa).getByText('7 min 18 s')).toBeTruthy();
     expect(within(faixa).getByRole('link', { name: 'Ver resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=d1&pr=dono%2Frepo%2312');

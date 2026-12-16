@@ -1,7 +1,9 @@
-// As peças comuns das telas no desenho enxuto (o canvas aprovado pelo dono, 17/11/2026):
-// uma linha por item, o detalhe sob demanda, estado por bolinha e chip com texto e um
-// carregamento próprio para cada processo. Estilo só por classe: a CSP de produção recusa o
-// atributo style (src/proxy.ts).
+// As peças comuns das telas: uma linha por item, o detalhe sob demanda, estado por bolinha e chip
+// com texto e um carregamento próprio para cada processo. Botão, chip, spinner e esqueleto são os
+// do Design System 1.0 (@biudtech/ui); a página, a seção, a linha que abre, a bolinha e a barra
+// do topo não têm par no DS e ficam aqui, com os tokens dele. Estilo só por classe: a CSP de
+// produção recusa o atributo style escrito no HTML (src/proxy.ts).
+import { Badge, Button, Skeleton, Spinner as SpinnerDoDs } from '@biudtech/ui';
 import type { ReactNode, SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
@@ -122,8 +124,11 @@ export function Bolinha({ tom, rotulo }: { tom: Tom; rotulo?: string }) {
   );
 }
 
+// O tom do Farol no variant do Badge do DS.
+const VARIANTE_DO_TOM = { ok: 'success', aviso: 'warning', ruim: 'destructive', neutro: 'neutral', marca: 'info' } as const;
+
 export function Chip({ tom = 'neutro', pequeno, children }: { tom?: Tom; pequeno?: boolean; children: ReactNode }) {
-  return <span className={classes(estilos.chip, pequeno && estilos.chipPequeno)} data-tom={tom}>{children}</span>;
+  return <Badge variant={VARIANTE_DO_TOM[tom]} size={pequeno ? 'sm' : 'md'} data-tom={tom}>{children}</Badge>;
 }
 
 // ---------- carregamento ----------
@@ -132,9 +137,10 @@ export type TamanhoDoSpinner = 'p' | 'm' | 'g';
 
 // Pequeno dentro de chip e botão, médio em bloco, grande em página. Com rótulo vira região
 // de status; sem rótulo é decorativo (o texto ao lado diz o que acontece).
+const TAMANHO_NO_DS = { p: 'sm', m: 'md', g: 'lg' } as const;
+
 export function Spinner({ tamanho = 'm', rotulo }: { tamanho?: TamanhoDoSpinner; rotulo?: string }) {
-  if (rotulo) return <span className={estilos.spinner} data-tamanho={tamanho} role="status" aria-label={rotulo} />;
-  return <span className={estilos.spinner} data-tamanho={tamanho} aria-hidden="true" />;
+  return <SpinnerDoDs size={TAMANHO_NO_DS[tamanho]} label={rotulo ?? null} data-tamanho={tamanho} />;
 }
 
 // A página que ainda não tem nada: blocos no lugar do conteúdo, e a frase para o leitor.
@@ -142,9 +148,9 @@ export function Esqueleto({ texto, linhas = 4, bloco }: { texto: string; linhas?
   return (
     <div className={estilos.esqueletos} aria-busy="true">
       <p className={estilos.mini} role="status">{texto}</p>
-      {bloco ? <span className={classes(estilos.esqueleto, estilos.esqueletoBloco)} aria-hidden="true" /> : null}
+      {bloco ? <Skeleton className={estilos.esqueletoBloco} aria-hidden="true" /> : null}
       {Array.from({ length: linhas }, (_, i) => (
-        <span key={i} className={classes(estilos.esqueleto, estilos.esqueletoLinha)} aria-hidden="true" />
+        <Skeleton key={i} className={estilos.esqueletoLinha} aria-hidden="true" />
       ))}
     </div>
   );
@@ -174,17 +180,21 @@ interface PropsDoBotao {
   'aria-label'?: string;
 }
 
-// O botão do Farol. Com `ocupado`, mostra o spinner pequeno e o texto do processo.
+// O botão do Farol é o Button do DS: primário (a única ação cheia da tela), contorno (o padrão)
+// ou fantasma. Com `ocupado`, mostra o spinner e o texto do processo, e fica desabilitado.
 export function Botao({ children, ocupado, primario, fantasma, pequeno, disabled, type = 'button', onClick, className, ...aria }: PropsDoBotao) {
   return (
-    <button
+    <Button
       type={type}
-      className={classes(estilos.botao, primario && estilos.primario, fantasma && estilos.fantasma, pequeno && estilos.pequeno, className)}
-      disabled={disabled || Boolean(ocupado)}
+      variant={primario ? 'primary' : fantasma ? 'ghost' : 'outline'}
+      size="sm"
+      className={classes(pequeno && estilos.botaoPequeno, className)}
+      loading={Boolean(ocupado)}
+      disabled={disabled}
       onClick={onClick}
       {...aria}
     >
-      {ocupado ? <><Spinner tamanho="p" />{ocupado}</> : children}
-    </button>
+      {ocupado || children}
+    </Button>
   );
 }

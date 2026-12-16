@@ -166,6 +166,7 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
       <div className={estilos.cabeca}>
         <Avatar login={autor} pequeno={compacto} />
         <div className={estilos.corpo}>
+          <Titulo className={estilos.titulo}>{titulo}</Titulo>
           <div className={estilos.linhaDaChave}>
             {href ? (
               <a className={estilos.chave} href={href} target="_blank" rel="noreferrer noopener">
@@ -178,7 +179,6 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
             {marcas}
             <span className={ui.soLeitor}>{`, ${estado}`}</span>
           </div>
-          <Titulo className={estilos.titulo}>{titulo}</Titulo>
         </div>
         {botoes ? <div className={estilos.botoes}>{botoes}</div> : null}
       </div>
@@ -233,12 +233,14 @@ interface PropsDaFaixa {
 }
 
 // O andamento da revisão: a barra única, as cinco etapas como detalhe, e o rodapé com o que a
-// sessão faz agora, o tempo e a ação.
+// sessão faz agora, o tempo e a ação. A postada não repete as cinco etapas feitas: o rodapé já diz
+// que foi postada.
 export function Faixa({ andamento: a, de, tempo, acao }: PropsDaFaixa) {
   const etapas = etapasDaFaixa(a);
   return (
     <div className={estilos.faixa} role="group" aria-label={`Andamento da revisão de ${de}`}>
       <Barra andamento={a} de={de} />
+      {a.tipo === 'postada' ? null : (
       <ol className={estilos.etapas} aria-label="Etapas">
         {etapas.map((e) => (
           <li key={e.nome} className={estilos.etapa} data-estado={e.estado} aria-current={e.estado === 'agora' ? 'step' : undefined}>
@@ -246,7 +248,6 @@ export function Faixa({ andamento: a, de, tempo, acao }: PropsDaFaixa) {
               {e.estado === 'agora' ? <i className={estilos.giro} /> : null}
             </span>
             <span className={estilos.nomeDaEtapa}>
-              {e.estado === 'feita' ? <span aria-hidden="true">✓ </span> : null}
               {e.estado === 'erro' ? <span aria-hidden="true">! </span> : null}
               {e.nome}
             </span>
@@ -254,6 +255,7 @@ export function Faixa({ andamento: a, de, tempo, acao }: PropsDaFaixa) {
           </li>
         ))}
       </ol>
+      )}
       <Rodape tom={a.tom} texto={a.texto} arquivo={a.arquivo} tempo={tempo} apoio={a.apoio} acao={acao} />
     </div>
   );
@@ -276,13 +278,15 @@ interface PropsDoRodape {
 export function Rodape({ tom, texto, arquivo, tempo, apoio, acao, ponto }: PropsDoRodape) {
   return (
     <div className={estilos.rodape}>
-      <span className={estilos.textoDoRodape} data-tom={tom}>
-        {ponto ? <span className={estilos.ponto} data-tom={ponto} aria-hidden="true" /> : null}
-        <span>
-          {texto}
-          {arquivo ? <> · agora em <code className={estilos.arquivo}>{arquivo}</code></> : null}
+      {texto ? (
+        <span className={estilos.textoDoRodape} data-tom={tom}>
+          {ponto ? <span className={estilos.ponto} data-tom={ponto} aria-hidden="true" /> : null}
+          <span>
+            {texto}
+            {arquivo ? <> · agora em <code className={estilos.arquivo}>{arquivo}</code></> : null}
+          </span>
         </span>
-      </span>
+      ) : <span aria-hidden="true" />}
       {tempo || apoio || acao ? (
         <span className={estilos.ladoDoRodape}>
           {tempo || apoio ? (

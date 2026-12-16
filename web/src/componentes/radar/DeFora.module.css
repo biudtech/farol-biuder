@@ -164,3 +164,9 @@
   .lista { padding: var(--esp-4) var(--esp-4) var(--esp-6); }
   .peDoPainel { padding: 0 var(--esp-4) var(--esp-3); }
 }
+
+/* No celular o botão flutuante sai: a barra de baixo ocupa o canto, e a pílula ao lado do título
+   da Fila abre o mesmo painel. */
+@media (max-width: 767px) {
+  .flutuante { display: none; }
+}

@@ -123,12 +123,13 @@ describe('o cartão do Radar, sem React', () => {
     expect(andamentoDaSessao({ etapa: 2, agora: AGORA - desvioDoRelogio(AGORA - 60000, AGORA), outras: 0, ultimoEvento: AGORA - 70000 }).tipo).toBe('rodando');
   });
 
-  it('o rodapé da fila', () => {
-    expect(textoDaFila(1, {})).toBe('1º na fila: começa quando abrir uma vaga.');
+  it('o rodapé da fila diz só o que segura o PR, sem repetir a posição do canto', () => {
+    expect(textoDaFila(1, {})).toBe('');
     expect(textoDaFila(2, { parada: 'Parada.' })).toBe('Parada.');
-    expect(textoDaFila(3, { conflito: true })).toBe('3º na fila, em conflito com a base: volta sozinho quando o conflito for resolvido. Revisar agora não espera.');
-    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: AGORA } }, 'UTC')).toBe('1º na fila, esperando o limite do plano: tenta de novo a partir de 16/11, 14:32.');
-    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: null } })).toBe('1º na fila: nova tentativa automática (2ª) quando abrir uma vaga.');
+    expect(textoDaFila(3, { conflito: true })).toBe('Em conflito com a base. Volta sozinho quando o conflito for resolvido.');
+    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: AGORA } }, 'UTC')).toBe('Limite do plano: tenta de novo a partir de 16/11, 14:32.');
+    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: null } })).toBe('Nova tentativa automática (2ª) quando abrir uma vaga.');
+    expect(textoDaFila(1, { manual: true })).toBe('Só começa por Revisar agora.');
   });
 
   it('a cor do ponto da fila diz o mesmo que o texto', () => {

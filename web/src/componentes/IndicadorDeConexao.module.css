@@ -4,8 +4,9 @@
   gap: var(--esp-2);
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
   white-space: nowrap;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
