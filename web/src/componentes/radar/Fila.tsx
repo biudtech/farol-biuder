@@ -20,7 +20,7 @@ import { andamentoDaFalha, contextoDaFila, pilulasDaFalha, tempoDecorrido, texto
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr, textoDaEspera, textoDoEstacionado } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, FaixaDaFila } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, FaixaDaFila, Secundarias } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -74,11 +74,11 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
       {conflito ? <Chip pequeno tom="aviso">em conflito</Chip> : null}
     </>
   );
-  const comum = { chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, contexto: contextoDaFila(pr), marcas };
+  const comum = { chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, contexto: contextoDaFila(pr), marcas, linha: true };
 
   if (iniciadaEm !== undefined) {
     return (
-      <Cartao {...comum} tom="rodando" estado="iniciando a revisão" botoes={<><BotaoOcupado texto="Revisando" de={nome} chave={pr.key} /><AbrirNoGitHub chave={pr.key} url={pr.url} /></>}>
+      <Cartao {...comum} tom="rodando" estado="iniciando a revisão" botoes={<><BotaoOcupado texto="Revisando" de={nome} chave={pr.key} /><Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias></>}>
         <FaixaIniciando desde={iniciadaEm} de={nome} />
       </Cartao>
     );
@@ -97,7 +97,7 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
               botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
               controle={controle}
             />
-            <AbrirNoGitHub chave={pr.key} url={pr.url} />
+            <Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias>
           </>
         )}
       >
@@ -117,17 +117,18 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
     <Cartao
       {...comum}
       tom="fila"
-      compacto
       estado={`${posicao}º na fila`}
       botoes={(
         <>
+          <Secundarias>
+            <AbrirNoGitHub chave={pr.key} url={pr.url} />
+            <AcoesDoItem
+              pequeno
+              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url } }]}
+              controle={controle}
+            />
+          </Secundarias>
           <span className={estilos.posicao} aria-hidden="true">{posicao}º</span>
-          <AcoesDoItem
-            pequeno
-            botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url } }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
-            controle={controle}
-          />
-          <AbrirNoGitHub chave={pr.key} url={pr.url} />
         </>
       )}
     >
@@ -148,7 +149,7 @@ export const Fila = memo(function Fila({
   }
   return (
     <Secao titulo="Fila" extra={extra} contagem={{ n: fila.length + emEspera.length, rotulo: fila.length + emEspera.length === 1 ? 'PR na fila' : 'PRs na fila' }}>
-      <div className={estilos.cartoes}>
+      <div className={estilos.linhas}>
         {fila.map((pr, i) => (
           <CartaoDaFila
             key={pr.key}
@@ -170,6 +171,7 @@ export const Fila = memo(function Fila({
           return (
             <Cartao
               key={`espera:${pr.key}`}
+              linha
               tom="fila"
               chave={pr.key}
               url={pr.url}
@@ -178,7 +180,7 @@ export const Fila = memo(function Fila({
               contexto=""
               estado="esperando vaga de execução"
               marcas={<Chip pequeno tom="aviso">{vaga}</Chip>}
-              botoes={<AbrirNoGitHub chave={pr.key} url={pr.url} />}
+              botoes={<Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias>}
             >
               <FaixaDaFila texto={textoDaEspera(detalhe)} ponto="aviso" />
             </Cartao>

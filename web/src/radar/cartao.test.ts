@@ -51,10 +51,10 @@ describe('o cartão do Radar, sem React', () => {
     expect(andamentoDaSessao({ ...base, etapa: 1 }).texto).toBe('Lendo o card no Jira.');
     expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3, { percentual: 57.6, arquivosLidos: 1, arquivosTotais: 3, arquivoAtual: 'src/a.ts', restanteEstimadoMs: 180000 }) })).toMatchObject({
       texto: 'Lendo o código: 1 de 3 arquivos', arquivo: 'src/a.ts', apoio: '',
-      barra: { tipo: 'definida', pct: 58, texto: 'da revisão inteira · termina em cerca de 3 min' },
+      barra: { tipo: 'definida', pct: 58, texto: 'termina em cerca de 3 min' },
     });
-    expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3) })).toMatchObject({ texto: 'Lendo o código do PR.', barra: { tipo: 'definida', pct: 50, texto: 'da revisão inteira' } });
-    expect(andamentoDaSessao({ ...base, etapa: 3, progresso: progresso(4, { restanteEstimadoMs: 20000 }) }).barra).toMatchObject({ texto: 'da revisão inteira · termina em menos de 1 min' });
+    expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3) })).toMatchObject({ texto: 'Lendo o código do PR.', barra: { tipo: 'definida', pct: 50, texto: '' } });
+    expect(andamentoDaSessao({ ...base, etapa: 3, progresso: progresso(4, { restanteEstimadoMs: 20000 }) }).barra).toMatchObject({ texto: 'termina em menos de 1 min' });
     expect(andamentoDaSessao({ ...base, etapa: 4 })).toMatchObject({ texto: 'Postando a revisão no GitHub.', apoio: '' });
     expect(andamentoDaSessao({ ...base, etapa: 4, conta: 'rev' }).apoio).toBe('pela conta @rev');
     expect(andamentoIniciando()).toMatchObject({ tipo: 'iniciando', etapa: 0, texto: 'Iniciando a revisão.', barra: { tipo: 'indefinida' } });
@@ -107,12 +107,11 @@ describe('o cartão do Radar, sem React', () => {
   });
 
   it('linhas de contexto: só o que existe', () => {
-    expect(contextoDaSessao({}, 'UTC')).toBe('');
-    expect(contextoDaSessao({ startedAt: AGORA }, 'UTC')).toBe('começou às 14:32');
-    expect(contextoDaSessao({ arquivosPr: 1, pedido: { por: 'ana', em: '2026-11-16T14:03:00Z' }, startedAt: AGORA }, 'UTC')).toBe('1 arquivo · pedido por @ana às 14:03');
-    expect(contextoDaSessao({ startedAt: AGORA }, 'UTC', 'biud-2')).toBe('começou às 14:32 · Claude: biud-2');
+    expect(contextoDaSessao({})).toBe('');
+    expect(contextoDaSessao({ startedAt: AGORA })).toBe('');
+    expect(contextoDaSessao({ arquivosPr: 1, pedido: { por: 'ana', em: '2026-11-16T14:03:00Z' }, startedAt: AGORA })).toBe('1 arquivo · pedido por @ana');
     expect(contextoDaPostada({}, undefined, 'UTC')).toBe('');
-    expect(contextoDaPostada({ card: 'BT-1', resolvedAt: AGORA }, undefined, 'UTC')).toBe('card BT-1 · postado às 14:32');
+    expect(contextoDaPostada({ card: 'BT-1', resolvedAt: AGORA }, undefined, 'UTC')).toBe('postado às 14:32 · card BT-1');
   });
 
   it('o desvio do relógio: navegador menos motor, arredondado ao segundo', () => {

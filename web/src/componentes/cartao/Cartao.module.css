@@ -17,6 +17,30 @@
 .cartao[data-tom="rodando"] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
 
+/* A linha de uma lista: sem caixa própria. A superfície, o raio e o traço entre as linhas são da
+   lista (.linhas, em Radar.module.css); a linha só ganha o fundo do ponteiro. */
+.cartao[data-linha="sim"] {
+  gap: var(--esp-2);
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  transition: background-color .15s;
+}
+.cartao[data-linha="sim"]:hover { background: var(--hover); }
+.cartao[data-linha="sim"] .cabeca { align-items: center; }
+.cartao[data-linha="sim"] .avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: 12px; }
+.cartao[data-linha="sim"] .titulo { font-size: 14px; line-height: 20px; font-weight: 600; }
+.cartao[data-linha="sim"] .linhaDaChave { font-size: 12px; line-height: 16px; }
+.cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-4)); }
+
+/* As ações secundárias aparecem com o ponteiro ou o foco na linha (no computador). */
+.secundarias { display: inline-flex; align-items: center; gap: var(--esp-1); }
+@media (hover: hover) and (pointer: fine) {
+  .secundarias { opacity: 0; transition: opacity .15s; }
+  .cartao:hover .secundarias, .cartao:focus-within .secundarias { opacity: 1; }
+}
+
 .cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); min-width: 0; }
 .avatar {
   flex: 0 0 44px;
@@ -97,8 +121,19 @@ a.chave:hover { color: var(--link); }
 .corre { position: absolute; top: 0; bottom: 0; left: -32%; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
 @keyframes correDaFaixa { 0% { left: -32%; } 100% { left: 100%; } }
 
-/* As etapas são detalhe da barra: uma linha de pontos com o nome, sem segunda barra. */
-.etapas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0; padding: 0; list-style: none; }
+/* As etapas são detalhe da barra: o rodapé já diz o que a sessão faz agora, então a lista das cinco
+   fica para o leitor de tela (a barra é o que se vê). */
+.etapas {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
 .tracoDaEtapa { position: relative; display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .etapa[data-estado="feita"] { color: var(--muted); }
@@ -152,6 +187,12 @@ a.chave:hover { color: var(--link); }
   /* no celular cada pedaço da linha de contexto ganha a própria linha, sem o ponto que abriria
      a linha quebrada; e o "Abrir no GitHub" sai, porque a chave do PR já é o link para lá */
   .meta { flex-basis: 100%; }
-  .meta::before { content: none; }
+  .meta::before, .quem::before { content: none; }
   .botaoLink { display: none; }
+  /* a linha da lista: as ações descem para baixo do título, alinhadas com ele, e a data sai */
+  .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; align-items: flex-start; }
+  .cartao[data-linha="sim"] .botoes { flex-basis: 100%; justify-content: flex-start; padding-left: calc(var(--esp-7) + var(--esp-4)); }
+  .cartao[data-linha="sim"] .botoes:not(:has(button, a)) { display: none; }
+  .cartao[data-linha="sim"] .meta { display: none; }
+  .cartao[data-linha="sim"] .faixa { padding-left: 0; }
 }

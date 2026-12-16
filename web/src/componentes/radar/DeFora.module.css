@@ -1,47 +1,6 @@
-/* "De fora da fila": o botão flutuante, a pílula ao lado do título da Fila e o painel lateral.
+/* "De fora da fila": a pílula ao lado do título da Fila e o painel lateral.
    Só as variáveis de globals.css, nos dois temas. O fundo escurecido é a cor do bloco de código
    (escura nos dois temas) misturada com transparência. */
-
-/* ---------- o botão flutuante ---------- */
-.flutuante {
-  position: fixed;
-  right: 32px;
-  bottom: 32px;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
-  min-height: 56px;
-  padding: var(--esp-3) var(--esp-5) var(--esp-3) var(--esp-3);
-  border: 1px solid var(--divisor-marca);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  text-align: left;
-}
-.flutuante:hover { background: var(--hover); }
-.numeroDoFlutuante {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--text);
-  color: var(--surface);
-  font-size: 14px;
-  font-weight: 800;
-}
-.textoDoFlutuante { display: flex; flex-direction: column; line-height: 1.2; }
-.rotuloDoFlutuante { font-size: 14px; font-weight: 800; }
-.subDoFlutuante { font-size: 12px; font-weight: 600; color: var(--muted); }
-.seta { flex: none; color: var(--accent-texto); }
-
-/* o espaço no pé da tela para o botão não cobrir o último cartão */
-.respiro { height: 72px; }
 
 /* ---------- a pílula ao lado do título da Fila ---------- */
 .pilula {
@@ -156,17 +115,10 @@
 .tituloDoMotivo { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
 .detalheDoMotivo { font-size: 13px; overflow-wrap: anywhere; }
 
-/* Tela de celular: o botão flutuante encosta no canto, o painel ocupa a tela inteira. */
+/* Tela de celular: o painel ocupa a tela inteira. */
 @media (max-width: 760px) {
-  .flutuante { right: 16px; bottom: 16px; min-height: 48px; padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-2); }
-  .subDoFlutuante { font-size: 11px; }
   .cabecaDoPainel, .filtros { padding-left: var(--esp-4); padding-right: var(--esp-4); }
   .lista { padding: var(--esp-4) var(--esp-4) var(--esp-6); }
   .peDoPainel { padding: 0 var(--esp-4) var(--esp-3); }
 }
 
-/* No celular o botão flutuante sai: a barra de baixo ocupa o canto, e a pílula ao lado do título
-   da Fila abre o mesmo painel. */
-@media (max-width: 767px) {
-  .flutuante { display: none; }
-}

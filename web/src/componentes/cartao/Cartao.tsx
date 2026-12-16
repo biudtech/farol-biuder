@@ -155,13 +155,22 @@ interface PropsDoCartao {
   // o nível do título do PR: 3 no Radar (debaixo do título da seção), 4 no Histórico (debaixo do
   // título do dia)
   nivelDoTitulo?: 3 | 4;
+  // uma linha de uma lista (a Fila, as Postadas hoje): sem caixa própria, dentro da superfície da
+  // lista, como a lista de deploys de uma plataforma de deploy
+  linha?: boolean;
 }
 
-export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3 }: PropsDoCartao) {
+// As ações que não são a principal da linha (Ignorar, Abrir no GitHub): no computador aparecem
+// quando o ponteiro passa ou o foco chega na linha; em tela de toque ficam sempre à vista.
+export function Secundarias({ children }: { children: ReactNode }) {
+  return <span className={estilos.secundarias}>{children}</span>;
+}
+
+export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3, linha }: PropsDoCartao) {
   const href = linkDoPr(url);
   const Titulo = nivelDoTitulo === 4 ? 'h4' : 'h3';
   return (
-    <article className={estilos.cartao} data-tom={tom} data-compacto={compacto ? 'sim' : undefined} aria-label={`${chave}: ${estado}`}>
+    <article className={estilos.cartao} data-tom={tom} data-compacto={compacto ? 'sim' : undefined} data-linha={linha ? 'sim' : undefined} aria-label={`${chave}: ${estado}`}>
       {topo}
       <div className={estilos.cabeca}>
         <Avatar login={autor} pequeno={compacto} />
@@ -204,13 +213,13 @@ function Barra({ andamento: a, de }: { andamento: Andamento; de: string }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={a.barra.pct}
-            aria-valuetext={`${a.barra.pct}%, ${a.barra.texto}`}
+            aria-valuetext={a.barra.texto ? `${a.barra.pct}%, ${a.barra.texto}` : `${a.barra.pct}%`}
           >
             <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
               <rect className={estilos.cheio} x={0} y={0} width={a.barra.pct} height={10} />
             </svg>
           </span>
-          <span className={estilos.legenda}>{a.barra.texto}</span>
+          {a.barra.texto ? <span className={estilos.legenda}>{a.barra.texto}</span> : null}
         </div>
       </div>
     );

@@ -3,7 +3,6 @@
 // "De fora da fila" (redesenho de 19/11/2026): os PRs pedidos à conta que o motor não vai revisar
 // sozinho (`deFora`, lib/engine/de-fora.js). Eles não aparecem na Fila nem na contagem dela; aqui
 // ficam três peças que abrem o mesmo painel:
-// - o botão flutuante no canto do Radar, com o rótulo e o número;
 // - a pílula ao lado do título da Fila, com o número;
 // - o painel lateral: os filtros por motivo, um cartão por PR com o motivo em destaque (em frase,
 //   src/radar/de-fora.ts), quando volta à fila e "Revisar mesmo assim", que é o mesmo pedido do
@@ -56,22 +55,8 @@ interface PropsDoAbrir {
   aberto?: boolean;
 }
 
-// O botão flutuante: "De fora da fila", "Ver os PRs e o motivo de cada um" e o número.
-export function BotaoDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
-  if (n < 1) return null;
-  return (
-    <button type="button" className={estilos.flutuante} onClick={aoAbrir} aria-haspopup="dialog" aria-expanded={aberto ?? false}>
-      <span className={estilos.numeroDoFlutuante} aria-hidden="true">{n}</span>
-      <span className={estilos.textoDoFlutuante}>
-        <span className={estilos.rotuloDoFlutuante}>De fora da fila<span className={ui.soLeitor}>{`: ${quantos(n)}.`}</span></span>
-        <span className={estilos.subDoFlutuante}>Ver os PRs e o motivo de cada um</span>
-      </span>
-      <Seta />
-    </button>
-  );
-}
-
-// A pílula ao lado do título da Fila.
+// A pílula ao lado do título da Fila: é ela que abre o painel. (O botão flutuante do canto saiu no
+// redesenho do DS 1.0: cobria o conteúdo e repetia a pílula.)
 export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
   if (n < 1) return null;
   return (

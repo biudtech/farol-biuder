@@ -61,14 +61,12 @@ describe('datas', () => {
 });
 
 describe('frases', () => {
-  it('espera diz a posição, o motivo e as vagas quando o agendador mediu', () => {
-    expect(textoDaEspera({ posicao: 2, total: 3, motivo: 'limite-conta', ocupadas: 1, limite: 1 }))
-      .toBe('Na fila de execução, posição 2 de 3. Limite de revisões simultâneas da conta atingido (1/1).');
-    expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'aguardando-agendador' })).toMatch(/próxima passagem do agendador\.$/);
-    expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'novo-motivo' })).toMatch(/ainda não confirmado/);
-    expect(textoDaEspera(undefined)).toBe('Na fila de execução.');
-    expect(textoDaEspera({})).toBe('Na fila de execução. Motivo da espera ainda não confirmado pelo agendador.');
-    expect(textoDaEspera({ motivo: 'limite-global', posicao: 2 })).toBe('Na fila de execução. Limite total de revisões simultâneas atingido.');
+  it('espera diz só o motivo: a posição já está no chip "Esperando vaga"', () => {
+    expect(textoDaEspera({ posicao: 2, total: 3, motivo: 'limite-conta', ocupadas: 1, limite: 1 })).toBe('Todas as vagas da conta estão em uso.');
+    expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'aguardando-agendador' })).toBe('Começa na próxima passagem do agendador.');
+    expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'novo-motivo' })).toBe('Esperando uma vaga para começar.');
+    expect(textoDaEspera(undefined)).toBe('Esperando uma vaga para começar.');
+    expect(textoDaEspera({ motivo: 'limite-global', posicao: 2 })).toBe('Todas as vagas do Farol estão em uso.');
   });
 
   it('parada diz quando e por quê, com o motivo do motor só onde ele acrescenta', () => {

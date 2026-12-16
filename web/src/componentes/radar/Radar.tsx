@@ -19,8 +19,7 @@ import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import { CHECAR } from '@/radar/acoes';
 import { avisosDoMotor, chavesAusentes, fatiarFila, resumoDoTopo, textoDaChecagem, textoDaChecagemEmCurso, textoDaFilaVazia, textoDasPendencias, textoDoTudoEmDia } from '@/radar/fatias';
 import { AcoesDoItem } from './AcoesDoItem';
-import { BotaoDeFora, PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
-import estilosDeFora from './DeFora.module.css';
+import { PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
 import { EmAnalise } from './EmAnalise';
 import { Fila } from './Fila';
 import { Ignorados } from './Ignorados';
@@ -65,14 +64,13 @@ export function Radar({ app = appDoNavegador }: Props) {
   const emConflito = useApp((e) => e.snapshot?.esperaConflito, app);
   const deFora = useApp((e) => e.snapshot?.deFora, app);
   const emRetentativa = useApp((e) => e.snapshot?.emRetentativa, app);
-  const perfis = useApp((e) => e.snapshot?.config?.claudeProfiles, app);
   const recados = useApp((e) => e.recados, app);
   // a diferença entre o relógio do navegador e o do motor, medida a cada retrato
   const desvio = useDesvio(useApp((e) => e.snapshot?.agora, app));
 
   const { controle: controleDasAcoes, resultado, ignorados, regiao } = useAcoes(app.cliente);
   const idDoTudoEmDia = useId();
-  // o painel De fora da fila: aberto pelo botão flutuante ou pela pílula da Fila
+  // o painel De fora da fila: aberto pela pílula ao lado do título da Fila
   const painelDeFora = usePainelDeFora();
   const nDeFora = deFora?.length ?? 0;
   // a pílula vai à Fila, que é memo: o elemento só muda quando o número ou o estado do painel muda
@@ -180,7 +178,7 @@ export function Radar({ app = appDoNavegador }: Props) {
                 <h2 id={idDoTudoEmDia} className={estilos.tituloDoTudoEmDia}>Tudo revisado</h2>
                 <p className={ui.mini}>{fraseDoTudoEmDia}</p>
               </section>
-              {/* com PR de fora, a Fila vazia fica, com a pílula: o painel não depende só do botão flutuante */}
+              {/* com PR de fora, a Fila vazia fica, com a pílula: é por ela que o painel abre */}
               {nDeFora ? elementoDaFila : null}
             </>
           ) : (
@@ -192,15 +190,12 @@ export function Radar({ app = appDoNavegador }: Props) {
                 iniciadas={iniciadas}
                 desvio={desvio}
                 controle={controle}
-                perfis={perfis}
               />
               {elementoDaFila}
             </>
           )}
           <PostadasHoje resolvidas={decisoes?.resolved ?? NENHUM} cliente={app.cliente} controle={controle} iniciadas={iniciadas} />
           <Ignorados ignorados={ignoradosFora} controle={controle} />
-          {nDeFora ? <div className={estilosDeFora.respiro} aria-hidden="true" /> : null}
-          <BotaoDeFora n={nDeFora} aoAbrir={painelDeFora.abrir} aberto={painelDeFora.aberto} />
           <PainelDeFora
             itens={deFora ?? NENHUM}
             aberto={painelDeFora.aberto}

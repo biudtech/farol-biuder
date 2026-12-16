@@ -52,11 +52,11 @@ describe('seção Fila', () => {
     expect(within(b as HTMLElement).queryByRole('group')).toBeNull();
   });
 
-  it('Revisar agora, Ignorar e Abrir no GitHub no cabeçalho', () => {
+  it('Abrir no GitHub, Ignorar e Revisar agora na linha (com o ponteiro ou o foco, no computador)', () => {
     const { controle, disparar } = controleFalso();
     render(<Fila fila={[item()]} emEspera={[]} vazio="" controle={controle} />);
     const cartao = cartoes()[0] as HTMLElement;
-    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Revisar agora ${NOME}`, `Ignorar ${NOME}`]);
+    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Ignorar ${NOME}`, `Revisar agora ${NOME}`]);
     const link = within(cartao).getByRole('link', { name: /Abrir no GitHub: dono\/repo#12/ });
     expect(link.getAttribute('href')).toBe(URL_DO_PR);
     expect(link.getAttribute('rel')).toBe('noreferrer noopener');
@@ -106,12 +106,12 @@ describe('seção Fila', () => {
     expect(container.textContent).not.toMatch(/parada|sozinho|conflito/);
   });
 
-  it('PR que espera vaga de execução aparece sem botão, com a marca e o motivo no rodapé', () => {
+  it('PR que espera vaga de execução aparece sem botão, com a posição no chip e só o motivo embaixo', () => {
     const { controle } = controleFalso();
     const espera = { key: 'dono/repo#12', url: URL_DO_PR, title: 'Corrige o cálculo', author: 'ana' };
     render(<Fila fila={[]} emEspera={[espera]} detalhes={{ 'dono/repo#12': { posicao: 2, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 } }} vazio="vazio" controle={controle} />);
     expect(screen.getByText('Esperando vaga · 2º')).toBeTruthy();
-    expect(screen.getByText('Na fila de execução, posição 2 de 2. Limite total de revisões simultâneas atingido (2/2).')).toBeTruthy();
+    expect(screen.getByText('Todas as vagas do Farol estão em uso.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('vazio')).toBeNull();
   });

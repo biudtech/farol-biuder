@@ -6,7 +6,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PrDeFora } from '@/contratos/de-fora';
-import { BotaoDeFora, PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
+import { PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
 import { controleFalso, nomes } from './apoio-de-teste';
 import type { ControleDeAcoes } from './useAcoes';
 
@@ -27,7 +27,6 @@ function Tela({ itens, controle }: { itens: readonly PrDeFora[]; controle: Contr
     <>
       <PilulaDeFora n={itens.length} aoAbrir={painel.abrir} aberto={painel.aberto} />
       <p>conteúdo</p>
-      <BotaoDeFora n={itens.length} aoAbrir={painel.abrir} aberto={painel.aberto} />
       <PainelDeFora itens={itens} aberto={painel.aberto} aoFechar={painel.fechar} controle={controle} />
     </>
   );
@@ -41,7 +40,6 @@ function montar(itens: readonly PrDeFora[] = ITENS) {
   return { disparar, trocar };
 }
 
-const flutuante = () => screen.getByRole('button', { name: /^De fora da fila/ });
 const pilula = () => screen.getByRole('button', { name: /de fora da fila, ver os PRs/ });
 const painel = () => screen.getByRole('dialog', { name: 'De fora com justificativa' });
 
@@ -52,13 +50,10 @@ describe('De fora da fila: o botão e a pílula', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('o botão flutuante tem o rótulo do desenho e o número; a pílula, o número', () => {
+  it('a pílula tem o número e abre um diálogo', () => {
     montar();
-    expect(flutuante().textContent).toContain('De fora da fila');
-    expect(flutuante().textContent).toContain('Ver os PRs e o motivo de cada um');
-    expect(flutuante().textContent).toContain('3');
-    expect(flutuante().getAttribute('aria-haspopup')).toBe('dialog');
     expect(pilula().textContent).toContain('3');
+    expect(pilula().getAttribute('aria-haspopup')).toBe('dialog');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
@@ -66,14 +61,14 @@ describe('De fora da fila: o botão e a pílula', () => {
 describe('De fora da fila: o painel', () => {
   it('abre pelo botão, com o foco no fechar, e fecha no X devolvendo o foco ao botão', () => {
     montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     expect(painel().getAttribute('aria-modal')).toBe('true');
     const fechar = within(painel()).getByRole('button', { name: 'Fechar o painel e voltar à fila' });
     expect(document.activeElement).toBe(fechar);
-    expect(flutuante().getAttribute('aria-expanded')).toBe('true');
+    expect(pilula().getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(fechar);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(flutuante());
+    expect(document.activeElement).toBe(pilula());
   });
 
   it('fecha no Esc e devolve o foco a quem abriu (a pílula)', () => {
@@ -86,7 +81,7 @@ describe('De fora da fila: o painel', () => {
 
   it('prende o foco: Tab no último volta ao primeiro, e Shift+Tab no primeiro vai ao último', () => {
     montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const focaveis = [...painel().querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')];
     const primeiro = focaveis[0] as HTMLElement;
     const ultimo = focaveis[focaveis.length - 1] as HTMLElement;
@@ -99,13 +94,13 @@ describe('De fora da fila: o painel', () => {
 
   it('diz quantos PRs ficaram de fora e que o Revisar funciona em todos', () => {
     montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     expect(within(painel()).getByText('3 PRs que o Farol deixou de revisar sozinho. Não contam na fila. O Revisar continua funcionando em todos.')).toBeTruthy();
   });
 
   it('cada cartão abre com o motivo em destaque, o que aconteceu e quando volta', () => {
     montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const [primeiro, segundo] = within(painel()).getAllByRole('article');
     expect(within(primeiro as HTMLElement).getByText('bia aprovou este commit')).toBeTruthy();
     expect(within(primeiro as HTMLElement).getByText('bia aprovou o head 30438ba. O Farol não revisa por cima.')).toBeTruthy();
@@ -116,7 +111,7 @@ describe('De fora da fila: o painel', () => {
 
   it('os filtros por motivo, com a contagem; o escolhido fica pressionado e corta a lista', () => {
     montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const filtros = within(painel()).getByRole('group', { name: 'Filtrar por motivo' });
     expect(within(filtros).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos 3', 'Outra conta revisando 1', 'Revisado por gente 2']);
     expect(within(filtros).getByRole('button', { name: /^Todos/ }).getAttribute('aria-pressed')).toBe('true');
@@ -127,7 +122,7 @@ describe('De fora da fila: o painel', () => {
 
   it('Revisar mesmo assim manda o mesmo pedido do Revisar de hoje, pela URL do PR', () => {
     const { disparar } = montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const primeiro = within(painel()).getAllByRole('article')[0] as HTMLElement;
     expect(nomes(within(primeiro).getAllByRole('button'))).toEqual(['Revisar mesmo assim PR #12 de dono/repo']);
     fireEvent.click(within(primeiro).getByRole('button', { name: 'Revisar mesmo assim PR #12 de dono/repo' }));
@@ -137,7 +132,7 @@ describe('De fora da fila: o painel', () => {
   it('o ignorado tem Restaurar, o mesmo da seção Ignorados, além do Revisar mesmo assim', () => {
     const ignorado: PrDeFora = { key: 'dono/repo#20', url: 'https://github.com/dono/repo/pull/20', title: 'Ignorado', motivo: 'ignorado', detalhe: {} };
     const { disparar } = montar([ignorado]);
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const cartao = within(painel()).getByRole('article');
     expect(nomes(within(cartao).getAllByRole('button'))).toEqual(['Restaurar PR #20 de dono/repo', 'Revisar mesmo assim PR #20 de dono/repo']);
     fireEvent.click(within(cartao).getByRole('button', { name: 'Restaurar PR #20 de dono/repo' }));
@@ -156,7 +151,7 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
 
   it('o cartão com o foco saiu (o PR foi para a revisão): o foco vai ao cartão seguinte', () => {
     const { trocar } = montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     revisar(12).focus();
     trocar(ITENS.slice(1));
     const primeiro = within(painel()).getAllByRole('article')[0] as HTMLElement;
@@ -167,7 +162,7 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
 
   it('o último cartão saiu: o foco vai ao que ficou por último', () => {
     const { trocar } = montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     revisar(14).focus();
     trocar(ITENS.slice(0, 2));
     const cartoes = within(painel()).getAllByRole('article');
@@ -176,7 +171,7 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
 
   it('a lista esvaziou: o foco vai ao X', () => {
     const { trocar } = montar(ITENS.slice(0, 1));
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     revisar(12).focus();
     trocar([]);
     expect(document.activeElement).toBe(within(painel()).getByRole('button', { name: 'Fechar o painel e voltar à fila' }));
@@ -184,7 +179,7 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
 
   it('o foco fora dos cartões não muda quando a lista muda', () => {
     const { trocar } = montar();
-    fireEvent.click(flutuante());
+    fireEvent.click(pilula());
     const filtroTodos = within(painel()).getByRole('button', { name: /^Todos/ });
     revisar(12).focus();
     filtroTodos.focus();

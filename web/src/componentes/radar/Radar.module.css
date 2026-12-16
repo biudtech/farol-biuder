@@ -257,3 +257,15 @@
 
 /* a posição do PR na fila, no canto do cartão */
 .posicao { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A lista de linhas (Fila, Postadas hoje): uma superfície só, com o traço fino entre as linhas,
+   no lugar de um cartão por PR. */
+.linhas {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.linhas > * + * { border-top: 1px solid var(--borda-suave); }

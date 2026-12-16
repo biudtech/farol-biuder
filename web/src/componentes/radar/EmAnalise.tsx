@@ -1,23 +1,22 @@
 'use client';
 
 // A seção "Em análise": um cartão por sessão em curso (o cartão único, src/componentes/cartao). O
-// cabeçalho diz o PR, o autor e o contexto, com o perfil do Claude; as pílulas, o que já se sabe
+// cabeçalho diz o PR, o autor e o contexto; as pílulas, o que já se sabe
 // dos checks, do card (a chave `card` da sessão) e do parecer; a faixa, a porcentagem da revisão
 // inteira com a barra única, as etapas do motor (que nunca recuam), o tempo, o típico e o que a
 // sessão faz agora. Depois das sessões vêm as que sumiram sem resultado e cujo PR não está mais na fila
 // (com o PR na fila, a falha aparece no cartão da fila).
 import { memo, useState, type ReactNode } from 'react';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
-import type { PerfilDoClaude } from '@/contratos/sistema';
 import { Botao, Secao, ui } from '@/componentes/ui';
 import {
   andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, pilulasDaFalha, pilulasDaSessao,
-  rotuloDoPerfil, SEM_SINAL_MS, tempoDecorrido, ultimoEvento, type Pilula,
+  SEM_SINAL_MS, tempoDecorrido, ultimoEvento, type Pilula,
 } from '@/radar/cartao';
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, useAgora, usePassou } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, Secundarias, useAgora, usePassou } from '@/componentes/cartao/Cartao';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
 
@@ -63,14 +62,12 @@ interface PropsDaSessao {
   // a diferença entre o relógio do navegador e o do motor, em ms
   desvio: number;
   controle: ControleDeAcoes;
-  // o rótulo do perfil do Claude que a sessão usa, já lido de config.claudeProfiles
-  perfil?: string;
 }
 
 // Com memo: a linha nova do feed de uma sessão não redesenha as outras. O cabeçalho, o avatar e
 // as pílulas não têm relógio: só a faixa redesenha a cada segundo, e a borda do "sem sinal" vira
 // com um disparo só, na hora (usePassou).
-const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras, desvio, controle, perfil }: PropsDaSessao) {
+const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras, desvio, controle }: PropsDaSessao) {
   const chave = s.pr?.key ?? s.keys?.[0] ?? '';
   const de = chave ? nomeDoPr(chave) : (s.label ?? `Sessão ${s.id}`);
   const doMotor = etapaDoProgresso(s.progresso);
@@ -100,12 +97,12 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
       url={s.pr?.url}
       autor={s.pr?.author}
       titulo={s.pr?.title || de}
-      contexto={contextoDaSessao(s, undefined, perfil)}
+      contexto={contextoDaSessao(s)}
       estado={mudo ? 'em análise, sem sinal do modelo' : 'em análise'}
       botoes={(
         <>
           <BotaoOcupado texto={etapa >= POSTAGEM ? 'Postando' : 'Revisando'} de={de} chave={chave || undefined} />
-          {chave ? <AbrirNoGitHub chave={chave} url={s.pr?.url} /> : null}
+          {chave ? <Secundarias><AbrirNoGitHub chave={chave} url={s.pr?.url} /></Secundarias> : null}
         </>
       )}
       pilulas={pilulasQueInformam(pilulasDaSessao(etapa, s.card))}
@@ -173,14 +170,12 @@ interface Props {
   // a diferença entre o relógio do navegador e o do motor, em ms (0 sem medida)
   desvio?: number;
   controle: ControleDeAcoes;
-  // os perfis do Claude (config.claudeProfiles), para dizer o rótulo do perfil de cada sessão
-  perfis?: readonly PerfilDoClaude[];
 }
 
 const NENHUMA_FALHA: ReadonlyArray<Falha & { motivo: string }> = [];
 const NENHUMA_INICIADA: ReadonlyMap<string, number> = new Map<string, number>();
 
-export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENHUMA_FALHA, iniciadas = NENHUMA_INICIADA, desvio = 0, controle, perfis }: Props) {
+export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENHUMA_FALHA, iniciadas = NENHUMA_INICIADA, desvio = 0, controle }: Props) {
   const vazio = !sessoes.length && !falhas.length;
   return (
     <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, tom: 'marca', rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
@@ -194,7 +189,6 @@ export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENH
               outras={sessoes.length - 1}
               desvio={desvio}
               controle={controle}
-              perfil={rotuloDoPerfil(s.perfilId, perfis)}
             />
           ))}
           {falhas.map((f) => (

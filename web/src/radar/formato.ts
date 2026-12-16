@@ -101,17 +101,14 @@ export const ROTULO_DO_MOTIVO: Record<TipoDeMotivo, string> = {
 
 // Os motivos de espera que o agendador grava (esperaParaTela, lib/engine/headless-fila.js).
 const MOTIVO_DA_ESPERA: Record<string, string> = {
-  'aguardando-agendador': 'Aguardando a próxima passagem do agendador',
-  'limite-conta': 'Limite de revisões simultâneas da conta atingido',
-  'limite-global': 'Limite total de revisões simultâneas atingido',
+  'aguardando-agendador': 'Começa na próxima passagem do agendador',
+  'limite-conta': 'Todas as vagas da conta estão em uso',
+  'limite-global': 'Todas as vagas do Farol estão em uso',
 };
 
+// A posição já está no chip "Esperando vaga · Nº": aqui só o motivo.
 export function textoDaEspera(detalhe: DetalheDaEspera | undefined): string {
-  if (!detalhe) return 'Na fila de execução.';
-  const motivo = proprio(MOTIVO_DA_ESPERA, detalhe.motivo) ?? 'Motivo da espera ainda não confirmado pelo agendador';
-  const vagas = detalhe.ocupadas !== undefined && detalhe.limite !== undefined ? ` (${detalhe.ocupadas}/${detalhe.limite})` : '';
-  const posicao = detalhe.posicao !== undefined && detalhe.total !== undefined ? `, posição ${detalhe.posicao} de ${detalhe.total}` : '';
-  return `Na fila de execução${posicao}. ${motivo}${vagas}.`;
+  return `${(detalhe && proprio(MOTIVO_DA_ESPERA, detalhe.motivo)) ?? 'Esperando uma vaga para começar'}.`;
 }
 
 // Os tipos de parada que o motor grava (parkedParaUi, lib/engine/review.js). Tipo que este

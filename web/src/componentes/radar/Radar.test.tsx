@@ -84,7 +84,7 @@ describe('tela Radar: carga, topo e estados', () => {
     expect(sub()).toBe('1 em análise · 3 na fila');
   });
 
-  it('De fora da fila: o PR sai da Fila e da contagem, e o botão e a pílula abrem o painel com ele', () => {
+  it('De fora da fila: o PR sai da Fila e da contagem, e a pílula abre o painel com ele', () => {
     montar(estado({
       queue: [pr('dono/repo#12', { title: 'Fica na fila' }), pr('dono/fora#5', { title: 'Aprovado por gente' })],
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED' }] } }],
@@ -99,7 +99,6 @@ describe('tela Radar: carga, topo e estados', () => {
     fireEvent.keyDown(painel, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(pilula);
-    expect(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ })).toBeTruthy();
   });
 
   it('fila vazia com PR de fora: a Fila fica, vazia, com a pílula que abre o painel', () => {
@@ -118,7 +117,7 @@ describe('tela Radar: carga, topo e estados', () => {
     montar(estado({
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: {} }],
     }), { ok: false, falha: 'recusado', status: 409 });
-    fireEvent.click(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ }));
+    fireEvent.click(screen.getByRole('button', { name: /de fora da fila, ver os PRs/ }));
     const painel = screen.getByRole('dialog', { name: 'De fora com justificativa' });
     await act(async () => { fireEvent.click(within(painel).getByRole('button', { name: 'Revisar mesmo assim PR #5 de dono/fora' })); });
     const dentro = within(painel).getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
@@ -134,7 +133,7 @@ describe('tela Radar: carga, topo e estados', () => {
     montar(estado({
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: {} }],
     }));
-    fireEvent.click(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ }));
+    fireEvent.click(screen.getByRole('button', { name: /de fora da fila, ver os PRs/ }));
     const painel = screen.getByRole('dialog', { name: 'De fora com justificativa' });
     await act(async () => { fireEvent.click(within(painel).getByRole('button', { name: 'Revisar mesmo assim PR #5 de dono/fora' })); });
     const dentro = within(painel).getByRole('status', { name: 'Resultado da última ação e avisos do motor' });

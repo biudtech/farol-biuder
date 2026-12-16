@@ -148,7 +148,7 @@ const juntar = (...partes: string[]): string => partes.filter(Boolean).join(' ·
 export function andamentoDaSessao(s: SinaisDaSessao): Andamento {
   const { etapa, progresso: p } = s;
   const barra: Barra = p
-    ? { tipo: 'definida', pct: Math.round(p.percentual), texto: juntar('da revisão inteira', termina(p.restanteEstimadoMs)) }
+    ? { tipo: 'definida', pct: Math.round(p.percentual), texto: termina(p.restanteEstimadoMs) }
     : { tipo: 'indefinida' };
   const base = { tipo: 'rodando' as const, etapa, tom: 'rodando' as const, barra };
   if ((etapa === CODIGO || etapa === CONFERENCIA) && s.ultimoEvento !== undefined && s.agora - s.ultimoEvento > SEM_SINAL_MS) {
@@ -298,18 +298,12 @@ export function pilulasDaPostada(acao: string | undefined, card: string | undefi
 
 // ---------- a linha de contexto ----------
 
-function tamanho(t: Revisao['tamanhoDoPr']): string {
-  if (!t) return '';
-  const arquivos = `${t.arquivos} ${t.arquivos === 1 ? 'arquivo' : 'arquivos'}`;
-  return t.adicoes !== undefined && t.remocoes !== undefined ? `${arquivos}, +${t.adicoes} −${t.remocoes}` : arquivos;
-}
 
-// `perfil` é o rótulo do perfil do Claude que a sessão usa (perfilId lido em config.claudeProfiles).
-export function contextoDaSessao(s: { arquivosPr?: number; pedido?: { por: string; em: string }; startedAt?: number }, fuso?: string, perfil?: string): string {
+// O contexto da sessão em poucas palavras: o tamanho do PR e quem pediu. A hora do pedido e o
+// perfil do Claude ficam fora do Radar (o perfil está no Consumo e no Sistema).
+export function contextoDaSessao(s: { arquivosPr?: number; pedido?: { por: string; em: string }; startedAt?: number }): string {
   const arquivos = s.arquivosPr ? `${s.arquivosPr} ${s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}` : '';
-  const pedido = s.pedido ? horaCurta(s.pedido.em, fuso) : '';
-  const quando = pedido ? `pedido por @${s.pedido?.por} às ${pedido}` : (horaCurta(s.startedAt, fuso) ? `começou às ${horaCurta(s.startedAt, fuso)}` : '');
-  return juntar(arquivos, quando, perfil ? `Claude: ${perfil}` : '');
+  return juntar(arquivos, s.pedido?.por ? `pedido por @${s.pedido.por}` : '');
 }
 
 // O rótulo do perfil do Claude pelo id: o `label` do perfil em config.claudeProfiles, ou o próprio
@@ -328,7 +322,8 @@ export function contextoDaPostada(r: { card?: string; resolvedAt?: number }, det
   const rodada = rodadaDesta(detalhe)?.rodada;
   const card = r.card ?? detalhe?.card;
   const hora = horaCurta(r.resolvedAt, fuso);
-  return juntar(rodada ? `${rodada}ª rodada` : '', card ? `card ${card}` : '', tamanho(detalhe?.tamanhoDoPr), hora ? `postado às ${hora}` : '');
+  // a primeira rodada é o normal: só a partir da segunda ela vira informação
+  return juntar(hora ? `postado às ${hora}` : '', rodada && rodada > 1 ? `${rodada}ª rodada` : '', card ? `card ${card}` : '');
 }
 
 // A duração da revisão postada: a do diário quando ele sabe, senão a das etapas da sessão.
