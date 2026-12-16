@@ -4,7 +4,7 @@
   gap: var(--esp-2);
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--text-footnote);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;

@@ -13,6 +13,7 @@
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
+  animation: entra var(--dur-entrada) var(--curva-entrada) both;
 }
 .cartao[data-tom="rodando"] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
@@ -29,15 +30,15 @@
 }
 .cartao[data-linha="sim"]:hover { background: var(--hover); }
 .cartao[data-linha="sim"] .cabeca { align-items: center; }
-.cartao[data-linha="sim"] .avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: 12px; }
-.cartao[data-linha="sim"] .titulo { font-size: 14px; line-height: 20px; font-weight: 600; }
-.cartao[data-linha="sim"] .linhaDaChave { font-size: 12px; line-height: 16px; }
+.cartao[data-linha="sim"] .avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+.cartao[data-linha="sim"] .titulo { font-size: var(--text-subhead); line-height: 20px; font-weight: 600; }
+.cartao[data-linha="sim"] .linhaDaChave { font-size: var(--text-footnote); line-height: 16px; }
 .cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-4)); }
 
 /* As ações secundárias aparecem com o ponteiro ou o foco na linha (no computador). */
 .secundarias { display: inline-flex; align-items: center; gap: var(--esp-1); }
 @media (hover: hover) and (pointer: fine) {
-  .secundarias { opacity: 0; transition: opacity .15s; }
+  .secundarias { opacity: 0; transition: opacity var(--dur-rapida) var(--curva-entrada); }
   .cartao:hover .secundarias, .cartao:focus-within .secundarias { opacity: 1; }
 }
 
@@ -53,10 +54,10 @@
   justify-content: center;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   font-weight: 600;
 }
-.avatar[data-pequeno="sim"] { flex-basis: 40px; width: 40px; height: 40px; font-size: 14px; }
+.avatar[data-pequeno="sim"] { flex-basis: 40px; width: 40px; height: 40px; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
 .linhaDaChave {
   display: flex;
@@ -64,7 +65,7 @@
   align-items: center;
   gap: var(--esp-1) var(--esp-2);
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--text-subhead);
   line-height: 20px;
   color: var(--muted);
 }
@@ -73,8 +74,8 @@ a.chave:hover { color: var(--link); }
 .quem { overflow-wrap: anywhere; }
 .meta { overflow-wrap: anywhere; }
 .quem::before, .meta::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
-.titulo { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
-.cartao[data-compacto="sim"] .titulo { font-size: 14px; line-height: 20px; }
+.titulo { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 24px; color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
+.cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: 20px; }
 .botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
 .botaoLink { text-decoration: none; white-space: nowrap; }
 .botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
@@ -89,7 +90,7 @@ a.chave:hover { color: var(--link); }
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 12px;
+  font-size: var(--text-footnote);
   font-weight: 500;
   line-height: 16px;
   overflow-wrap: anywhere;
@@ -106,7 +107,7 @@ a.chave:hover { color: var(--link); }
 .percentual { display: flex; align-items: center; gap: var(--esp-4); }
 .numero {
   min-width: 56px;
-  font-size: 20px;
+  font-size: var(--text-title-3);
   font-weight: 600;
   line-height: 28px;
   color: var(--text);
@@ -116,10 +117,10 @@ a.chave:hover { color: var(--link); }
 .barra { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .barra[data-indefinida="sim"] { height: 6px; }
 .barra svg { display: block; width: 100%; height: 8px; }
-.cheio { fill: var(--accent); }
-.legenda { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
-.corre { position: absolute; top: 0; bottom: 0; left: -32%; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
-@keyframes correDaFaixa { 0% { left: -32%; } 100% { left: 100%; } }
+.cheio { fill: var(--accent); transition: width .6s linear; }
+.legenda { font-size: var(--text-footnote); font-weight: 400; line-height: 16px; color: var(--muted); }
+.corre { position: absolute; top: 0; bottom: 0; left: 0; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
+@keyframes correDaFaixa { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
 
 /* As etapas são detalhe da barra: o rodapé já diz o que a sessão faz agora, então a lista das cinco
    fica para o leitor de tela (a barra é o que se vê). */
@@ -134,7 +135,7 @@ a.chave:hover { color: var(--link); }
   padding: 0;
   list-style: none;
 }
-.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
+.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; font-size: var(--text-footnote); font-weight: 400; line-height: 16px; color: var(--muted); }
 .tracoDaEtapa { position: relative; display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .etapa[data-estado="feita"] { color: var(--muted); }
 .etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); }
@@ -153,7 +154,7 @@ a.chave:hover { color: var(--link); }
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  font-size: 14px;
+  font-size: var(--text-subhead);
   line-height: 20px;
   color: var(--muted);
 }
@@ -162,7 +163,7 @@ a.chave:hover { color: var(--link); }
 .textoDoRodape[data-tom="ok"] { color: var(--ok-texto); }
 .textoDoRodape[data-tom="falha"] { color: var(--danger-texto); }
 .textoDoRodape[data-tom="aviso"] { color: var(--aviso-texto); }
-.arquivo { font-size: 12px; }
+.arquivo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
 .ponto { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
 .ponto[data-tom="aviso"] { background: var(--aviso); }
 .ponto[data-tom="falha"] { background: var(--danger); }
@@ -174,7 +175,7 @@ a.chave:hover { color: var(--link); }
 @media (prefers-reduced-motion: reduce) {
   .giro, .corre { animation: none; }
   .giro { opacity: 0; }
-  .corre { left: 0; width: 100%; opacity: .45; }
+  .corre { width: 100%; opacity: .45; transform: none; }
 }
 
 /* Janela estreita: os botões descem para baixo do título, a porcentagem encolhe e as etapas ficam

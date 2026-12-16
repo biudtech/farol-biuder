@@ -12,7 +12,7 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
-  font-size: 12px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   opacity: 0.85;
 }
 
@@ -26,7 +26,7 @@
   border-radius: 999px;
   background: var(--aviso-soft);
   color: var(--aviso-texto);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .rotulo {

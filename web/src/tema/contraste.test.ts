@@ -182,7 +182,7 @@ describe('o CSS do Consumo', () => {
     expect(css).toMatch(/\.valorDoDia \{[^}]*color: var\(--muted\);/);
     expect(css).toMatch(/\.nomeClicavel \{[^}]*color: var\(--link\);/);
     expect(css).toContain('.nomeClicavel[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }');
-    expect(css).toContain('.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 800; }');
+    expect(css).toContain('.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 600; }');
     expect(css).toMatch(/\.tirar \{[^}]*background: var\(--text\);\s*color: var\(--surface\);/);
     expect(css).toMatch(/outline: 2px solid var\(--foco\);/);
     expect(css).toMatch(/\.rolagem \{[^}]*background: var\(--surface\);/);

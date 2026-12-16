@@ -13,8 +13,8 @@
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
 .pilula:hover { background: var(--hover); }
@@ -25,19 +25,20 @@
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  font-weight: 600;
 }
 
 /* ---------- o painel ---------- */
 .camada { position: fixed; inset: 0; z-index: 40; }
-.fundo { position: absolute; inset: 0; background: color-mix(in srgb, var(--codigo-fundo) 40%, transparent); }
+.fundo { position: absolute; inset: 0; background: color-mix(in srgb, var(--codigo-fundo) 40%, transparent); animation: aparece var(--dur-entrada) var(--curva-entrada) both; }
 .painel {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   width: min(560px, 100%);
+  animation: entraDaDireita var(--dur-entrada) var(--curva-entrada) both;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -52,8 +53,8 @@
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.tituloDoPainel { font-size: 20px; font-weight: 800; }
-.fraseDoPainel { margin-top: var(--esp-2); font-size: 14px; line-height: 1.45; color: var(--muted); }
+.tituloDoPainel { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
+.fraseDoPainel { margin-top: var(--esp-2); font-size: var(--text-subhead); line-height: 1.45; color: var(--muted); }
 .fechar {
   flex: 0 0 44px;
   width: 44px;
@@ -84,8 +85,8 @@
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
 .filtro:hover { background: var(--hover); }
@@ -112,13 +113,18 @@
 .motivo[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
 .iconeDoMotivo { flex: none; margin-top: 1px; }
 .textoDoMotivo { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
-.tituloDoMotivo { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
-.detalheDoMotivo { font-size: 13px; overflow-wrap: anywhere; }
+.tituloDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }
+.detalheDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); overflow-wrap: anywhere; }
 
 /* Tela de celular: o painel ocupa a tela inteira. */
 @media (max-width: 760px) {
   .cabecaDoPainel, .filtros { padding-left: var(--esp-4); padding-right: var(--esp-4); }
   .lista { padding: var(--esp-4) var(--esp-4) var(--esp-6); }
   .peDoPainel { padding: 0 var(--esp-4) var(--esp-3); }
+}
+
+@keyframes entraDaDireita {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
 }
 

@@ -36,29 +36,29 @@
 .cartaoDaPessoa { flex: 1; gap: var(--esp-4); padding: var(--esp-cartao); }
 .cabecaDaPessoa { display: flex; align-items: center; gap: var(--esp-4); min-width: 0; }
 .nomeDaPessoa { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
-.nome { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
-.login { font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.nome { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; overflow-wrap: anywhere; }
+.login { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
 .papel {
   flex: none;
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  font-weight: 600;
   white-space: nowrap;
 }
 .papel[data-sem-papel="sim"] { background: var(--aviso-soft); color: var(--aviso-texto); }
 
 .numerosDoCartao { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; }
 .caixa { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--esp-meio); padding: var(--esp-3) var(--esp-3); border-radius: 12px; background: var(--surface-2); min-width: 0; }
-.caixa dt { font-size: 12px; font-weight: 600; color: var(--muted); }
-.caixa dd { margin: 0; font-size: 20px; font-weight: 800; color: var(--text); }
+.caixa dt { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
+.caixa dd { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
 .caixa dd[data-tom="ok"] { color: var(--ok-texto); }
 .caixa dd[data-tom="falha"] { color: var(--danger-texto); }
 
-.aprendeu { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-.tituloDoAprendeu { font-size: 13px; font-weight: 800; }
+.aprendeu { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); overflow-wrap: anywhere; }
+.tituloDoAprendeu { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 
 .dominios { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
 .dominio {
@@ -66,8 +66,8 @@
   border-radius: 999px;
   border: 1px solid var(--borda-botao);
   color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  font-weight: 600;
 }
 
 .peDaPessoa {
@@ -91,10 +91,10 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-texto);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
 }
-.avatarGrande { width: 56px; height: 56px; font-size: 18px; }
+.avatarGrande { width: 56px; height: 56px; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); }
 
 /* "Sem papel", em âmbar (a classe dobrada vence o .r da linha, de outro módulo) */
 .semPapel.semPapel { color: var(--aviso-texto); }
@@ -107,7 +107,7 @@
   padding: var(--esp-8) var(--esp-5);
   text-align: center;
 }
-.tituloDoVazio { font-size: 18px; font-weight: 800; }
+.tituloDoVazio { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 .semResultado { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-3); }
 
 /* ---------- o dossiê ---------- */
@@ -116,7 +116,7 @@
 .cabecalho { display: flex; align-items: center; gap: var(--esp-4); min-width: 0; }
 .cabecalhoTexto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; }
 
-.observacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.observacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 
 .numeros { margin: 0; }
 .numero {
@@ -127,8 +127,8 @@
   border-radius: 12px;
   background: var(--surface-2);
 }
-.numero dt { font-size: 12px; font-weight: 700; color: var(--muted); }
-.numero dd { margin: 0; font-size: 22px; font-weight: 800; }
+.numero dt { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
+.numero dd { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; }
 
 .ultimas {
   display: flex;
@@ -137,13 +137,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
 }
 .ultima { display: flex; align-items: center; gap: var(--esp-3); }
 
 .pergunta { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDaPergunta { font-weight: 800; }
+.tituloDaPergunta { font-weight: 600; }
 
 .remover { display: flex; justify-content: flex-end; }
 

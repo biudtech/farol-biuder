@@ -73,6 +73,35 @@
   --esp-7: 32px;
   --esp-8: 48px;
   --esp-9: 64px;
+  /* A escala de texto do DS 1.0 (src/styles/design-tokens.css do @biudtech/ui), com os mesmos nomes
+     e valores. O CSS compilado do DS não expõe essas variáveis (o Tailwind embute os valores nas
+     classes biud:text-*), então elas são repetidas aqui; se o DS passar a expô-las, os nomes já
+     batem. Todo font-size dos CSS Modules sai daqui, sempre com o line-height do par. */
+  --text-footnote: 0.75rem;
+  --text-footnote--line-height: 1rem;
+  --text-subhead: 0.875rem;
+  --text-subhead--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-title-3: 1.25rem;
+  --text-title-3--line-height: 1.75rem;
+  --text-title-2: 1.5rem;
+  --text-title-2--line-height: 2rem;
+  --text-title-1: 1.75rem;
+  --text-title-1--line-height: 2.25rem;
+  --text-large-title: 2rem;
+  --text-large-title--line-height: 2.5rem;
+
+  /* Movimento, nos valores do DS 1.0: entrada que desacelera, saída mais curta, e a cascata de
+     30 ms entre itens de uma lista (no máximo 8; o resto entra junto). */
+  --dur-press: 100ms;
+  --dur-rapida: 150ms;
+  --dur-entrada: 250ms;
+  --dur-saida: 150ms;
+  --curva-entrada: cubic-bezier(0.23, 1, 0.32, 1);
+  --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+  --cascata: 30ms;
+
   /* os quatro espaços que precisam ser iguais em todas as telas */
   --esp-secoes: var(--esp-7);
   --esp-cartoes: var(--esp-3);
@@ -135,7 +164,8 @@ html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--fonte);
+  /* o texto de painel: Subhead do DS (14/20); quem precisa de outro tamanho declara o token */
+  font: var(--text-subhead)/var(--text-subhead--line-height) var(--fonte);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -163,6 +193,16 @@ h1, h2, h3, p { margin: 0; }
 }
 
 ::selection { background: var(--accent-soft); }
+
+/* A entrada comum: o bloco sobe 4 px enquanto aparece. Só transform e opacity. */
+@keyframes entra {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes aparece {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

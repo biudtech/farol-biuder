@@ -23,12 +23,12 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
 .periodo:hover:not(:disabled) { background: var(--hover); }
-.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 800; }
+.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
 .periodo:disabled { cursor: default; opacity: .6; }
 .periodo:focus-visible, .botaoDeBarra:focus-visible, .nomeClicavel:focus-visible, .abrir:focus-visible, .tirar:focus-visible {
   outline: 2px solid var(--foco);
@@ -49,18 +49,18 @@
 .campoDaBusca { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
 .campoDoFiltro { flex: 0 1 180px; min-width: 140px; display: flex; flex-direction: column; gap: var(--esp-2); }
 .outroPeriodo { flex: 1 1 100%; }
-.outroPeriodo > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 700; padding: var(--esp-1) 0; }
+.outroPeriodo > summary { cursor: pointer; color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; padding: var(--esp-1) 0; }
 .datas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--esp-3);
   padding-top: var(--esp-2);
 }
-.erroDoCampo { color: var(--danger-texto); font-size: 13px; font-weight: 600; }
+.erroDoCampo { color: var(--danger-texto); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 
 /* as pílulas dos filtros ativos, cada uma com o botão que a tira */
-.ativos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: 13px; }
-.filtrando { font-weight: 700; color: var(--muted); }
+.ativos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.filtrando { font-weight: 600; color: var(--muted); }
 .tirar {
   display: inline-flex;
   align-items: center;
@@ -72,8 +72,8 @@
   background: var(--text);
   color: var(--surface);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -99,20 +99,20 @@
   border-radius: var(--radius);
   min-width: 0;
 }
-.rotuloDoNumero { font-size: 13px; font-weight: 700; color: var(--muted); }
+.rotuloDoNumero { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
 .numero {
-  font-size: 30px;
-  font-weight: 800;
+  font-size: var(--text-title-1);
+  font-weight: 600;
   letter-spacing: -0.6px;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.notaDoNumero { font-size: 12px; font-weight: 600; color: var(--apagado); }
+.notaDoNumero { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--apagado); }
 
 /* ---------- blocos lado a lado ---------- */
 .bloco { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDoBloco { margin: 0; font-size: 18px; font-weight: 800; }
+.tituloDoBloco { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 .grade2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
@@ -128,7 +128,7 @@
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
 }
-.tituloDoPainel { margin: 0; font-size: 16px; font-weight: 800; }
+.tituloDoPainel { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
 
 /* ---------- o plano de cada perfil ---------- */
 .perfis {
@@ -141,9 +141,9 @@
 }
 .perfil[data-tom="marca"] { border-color: var(--accent); }
 .topoDoPerfil { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
-.nomeDoPerfil { margin: 0; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.nomeDoPerfil { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; overflow-wrap: anywhere; }
 .janela { display: flex; flex-direction: column; gap: var(--esp-2); }
-.textoDaJanela { display: flex; justify-content: space-between; gap: var(--esp-3); font-size: 13px; }
+.textoDaJanela { display: flex; justify-content: space-between; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .textoDaJanela span:last-child { color: var(--muted); text-align: right; }
 
 /* ---------- a barra horizontal (SVG) ---------- */
@@ -158,9 +158,9 @@
   grid-template-columns: minmax(0, 150px) minmax(60px, 1fr) auto;
   gap: var(--esp-3);
   align-items: center;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
-.nomeDaQuebra { font-weight: 700; overflow-wrap: anywhere; }
+.nomeDaQuebra { font-weight: 600; overflow-wrap: anywhere; }
 .valorDaQuebra { color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .valorDaQuebra b { color: var(--text); }
 .notaDaQuebra { grid-column: 1 / -1; margin-top: calc(-1 * var(--esp-2)); }
@@ -172,8 +172,8 @@
   background: transparent;
   color: var(--link);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -210,8 +210,8 @@
 .barraDoDia { fill: var(--accent); }
 .botaoDeBarra[aria-pressed="true"] .barraDoDia { fill: var(--text); }
 .botaoDeBarra[aria-pressed="true"] { outline: 2px solid var(--foco); outline-offset: 1px; }
-.valorDoDia { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.rotuloDoDia { font-size: 12px; font-weight: 700; white-space: nowrap; min-height: 16px; }
+.valorDoDia { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.rotuloDoDia { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; white-space: nowrap; min-height: 16px; }
 
 /* ---------- cada sessão ---------- */
 .topoDasSessoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
@@ -225,7 +225,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-align: left;
   cursor: pointer;
 }
@@ -239,8 +239,8 @@
   gap: var(--esp-5);
   padding: var(--esp-3) var(--esp-1) var(--esp-1);
 }
-.blocoDaSessao { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 13px; }
-.tituloDoBlocoDaSessao { margin: 0; font-size: 13px; font-weight: 800; }
+.blocoDaSessao { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.tituloDoBlocoDaSessao { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 .faixas { display: block; width: 100%; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
 .faixas svg { display: block; width: 100%; height: 100%; }
 .faixa[data-tipo="cacheRead"], .marca[data-tipo="cacheRead"] { fill: var(--neutro); background: var(--neutro); }
@@ -270,8 +270,8 @@
   margin: 0;
 }
 .par { min-width: 0; overflow-wrap: anywhere; }
-.par dt { color: var(--muted); font-size: 12px; font-weight: 600; }
-.par dd { margin: 0; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.par dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
+.par dd { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .linhas {
   display: flex;
@@ -279,7 +279,7 @@
   gap: var(--esp-1);
   margin: 0;
   padding-left: var(--esp-5);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -297,7 +297,7 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -305,7 +305,7 @@
   caption-side: top;
   padding: var(--esp-3) var(--esp-3);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   text-align: left;
   text-wrap: pretty;
 }
@@ -316,7 +316,7 @@
   vertical-align: middle;
   white-space: nowrap;
 }
-.tabela thead th { color: var(--muted); font-size: 12px; font-weight: 700; }
+.tabela thead th { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
 /* as colunas de texto ficam à esquerda */
 .tabela th:first-child, .tabela td:first-child, .tabela .esquerda { text-align: left; }
 /* as colunas de texto quebram linha, para a tabela de sessões caber no cartão sem rolar */
@@ -332,13 +332,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
 .botoesDaPagina { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 @media (max-width: 760px) {
-  .numero { font-size: 26px; }
+  .numero { font-size: var(--text-title-1); line-height: var(--text-title-1--line-height); }
   .datas { grid-template-columns: 1fr; }
   .campoDoFiltro { flex: 1 1 140px; }
   .paginacao { justify-content: center; }

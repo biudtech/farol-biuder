@@ -20,15 +20,15 @@
   gap: var(--esp-4);
 }
 .cabecalhoTexto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
-.titulo { font-size: 28px; font-weight: 600; line-height: 36px; text-wrap: balance; }
-.tituloMenor { font-size: 24px; line-height: 32px; }
-.sub { font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.titulo { font-size: var(--text-title-1); font-weight: 600; line-height: 36px; text-wrap: balance; }
+.tituloMenor { font-size: var(--text-title-2); line-height: 32px; }
+.sub { font-size: var(--text-subhead); line-height: 20px; color: var(--muted); text-wrap: pretty; }
 .cabecalhoAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); position: relative; }
 
 .secao { display: flex; flex-direction: column; gap: var(--esp-4); }
 .secaoCabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .secaoTituloEContagem { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; }
-.secaoTitulo { font-size: 20px; font-weight: 600; line-height: 28px; color: var(--text); }
+.secaoTitulo { font-size: var(--text-title-3); font-weight: 600; line-height: 28px; color: var(--text); }
 .secaoContagem {
   display: inline-flex;
   align-items: center;
@@ -36,14 +36,14 @@
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 12px;
+  font-size: var(--text-footnote);
   font-weight: 600;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .secaoContagem[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
 .lista { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-.grupo { margin: var(--esp-2) 0 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
+.grupo { margin: var(--esp-2) 0 0; font-size: var(--text-subhead); font-weight: 600; line-height: 20px; color: var(--muted); }
 .grupo:first-child { margin-top: var(--esp-1); }
 
 /* ---------- a linha que abre ---------- */
@@ -109,18 +109,18 @@
 
 .t {
   font-weight: 600;
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 24px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.r { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--apagado); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r { font-size: var(--text-footnote); font-weight: 500; line-height: 16px; color: var(--apagado); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .empurra { margin-left: auto; }
-.mini { font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
-.texto { font-size: 14px; line-height: 20px; text-wrap: pretty; }
-.linhaDeValor { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-size: 14px; flex-wrap: wrap; }
+.mini { font-size: var(--text-subhead); line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.texto { font-size: var(--text-subhead); line-height: 20px; text-wrap: pretty; }
+.linhaDeValor { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); flex-wrap: wrap; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-cartoes); }
 .grade4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-cartoes); }
@@ -145,8 +145,8 @@
   gap: var(--esp-2);
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   white-space: nowrap;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
@@ -155,7 +155,7 @@
 .chip[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
 .chip[data-tom="ruim"] { background: var(--danger-soft); color: var(--danger-texto); }
 .chip[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
-.chipPequeno { padding: var(--esp-meio) var(--esp-2); font-size: 12px; }
+.chipPequeno { padding: var(--esp-meio) var(--esp-2); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
 
 /* ---------- botões e campos ----------
    O Botao é o Button do DS. As classes abaixo são para o <a> e o <summary> que precisam da cara
@@ -172,7 +172,7 @@
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-subhead);
   line-height: 20px;
   text-decoration: none;
   cursor: pointer;
@@ -188,7 +188,7 @@
 .fantasma:hover { background: var(--surface-2); color: var(--text); }
 .pequeno, .botaoPequeno { padding: 0 var(--esp-3); }
 .link {
-  font-size: 14px;
+  font-size: var(--text-subhead);
   font-weight: 600;
   line-height: 20px;
   color: var(--link);
@@ -200,7 +200,7 @@
 }
 .link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 4px; }
 
-.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); }
+.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: var(--text-subhead); font-weight: 500; line-height: 20px; color: var(--text); }
 .campo {
   min-height: 44px;
   padding: 0 var(--esp-4);
@@ -208,7 +208,7 @@
   border: 1px solid var(--borda-campo);
   background: var(--surface);
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
   width: 100%;
   min-width: 0;
   transition: border-color .15s, box-shadow .15s;
@@ -228,7 +228,7 @@ select.campo {
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
-.marcador { display: flex; align-items: center; gap: var(--esp-3); font-size: 14px; }
+.marcador { display: flex; align-items: center; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 
 /* o chip escrito à mão (quem não usa o componente): mesmo desenho do Badge do DS */
 .chip {
@@ -237,7 +237,7 @@ select.campo {
   gap: var(--esp-1);
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--text-footnote);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
@@ -258,7 +258,7 @@ select.campo {
   background: var(--surface);
   border: 1px dashed var(--border);
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-subhead);
   line-height: 20px;
   color: var(--muted);
 }
@@ -272,7 +272,7 @@ select.campo {
   background: var(--erro-fundo);
   border: 1px solid var(--erro-borda);
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   color: var(--text);
 }
 .nota {
@@ -280,7 +280,7 @@ select.campo {
   background: var(--nota-fundo);
   border: 1px solid var(--nota-borda);
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   color: var(--text);
 }
 

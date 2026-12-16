@@ -4,9 +4,9 @@
    são os pares que src/tema/contraste.test.ts confere nos dois temas. As peças do desenho
    enxuto vêm de src/componentes/ui; aqui fica só o que é do Radar. */
 
-.titulo { font-size: 20px; font-weight: 700; }
+.titulo { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 
-.rotulo { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.rotulo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
 .entrada {
   flex: 1 1 220px;
   min-width: 0;
@@ -16,7 +16,7 @@
   color: var(--text);
   border: 1px solid var(--borda-campo);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 .entrada::placeholder { color: var(--muted); opacity: 1; }
 .entrada[aria-invalid="true"] { border-color: var(--danger-texto); }
@@ -25,7 +25,7 @@
   border-radius: 8px;
   background: var(--danger-soft);
   color: var(--danger-texto);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
 }
 
@@ -35,8 +35,8 @@
   gap: var(--esp-3);
   min-width: 0;
 }
-.contagem { color: var(--muted); font-weight: 550; }
-.vazio { color: var(--muted); font-size: 13.5px; text-wrap: pretty; }
+.contagem { color: var(--muted); font-weight: 500; }
+.vazio { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); text-wrap: pretty; }
 
 .lista {
   display: flex;
@@ -59,7 +59,7 @@
 }
 
 .referencia { overflow-wrap: anywhere; }
-.meta { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; text-wrap: pretty; }
+.meta { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); overflow-wrap: anywhere; text-wrap: pretty; }
 
 
 .nota {
@@ -67,7 +67,7 @@
   border-radius: 8px;
   background: var(--info-soft);
   color: var(--info-texto);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -84,8 +84,8 @@
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 500;
   cursor: pointer;
 }
 .botao:hover { background: var(--surface-2); }
@@ -94,7 +94,7 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .primario:hover { background: var(--accent); filter: brightness(1.08); }
 .primario:disabled:hover { filter: none; }
@@ -107,11 +107,11 @@
   border: 1px solid var(--borda-campo);
   border-radius: 10px;
   background: var(--surface-2);
-  font-size: 13.5px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.confirmacaoTitulo { font-weight: 650; }
+.confirmacaoTitulo { font-weight: 600; }
 
 /* o painel do Revisar um PR: o campo e o Revisar, e embaixo o Checar agora */
 .formDoPainel { display: flex; flex-direction: column; gap: var(--esp-3); }
@@ -148,7 +148,7 @@
   padding: var(--esp-8) var(--esp-5);
   text-align: center;
 }
-.tituloDoTudoEmDia { font-size: 20px; font-weight: 800; }
+.tituloDoTudoEmDia { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 
 /* O anúncio da tela (AnuncioDaTela), preso ao pé da janela: os recados do motor aparecem aqui,
    discretos, e saem sozinhos (nenhuma notificação eterna). Vazio, não ocupa espaço. O fundo é
@@ -172,7 +172,7 @@
   background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--surface);
   color: var(--ok-texto);
   box-shadow: var(--shadow);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -206,7 +206,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 
 /* O aceite do "Revisar um PR": "Na fila" ao lado do botão, por alguns segundos. */
@@ -216,8 +216,8 @@
   border-radius: 999px;
   background: var(--ok-soft);
   color: var(--ok-texto);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  font-weight: 600;
 }
 
 /* O resultado de uma ação no lugar dela (ResultadoNoItem): some sozinho. */
@@ -225,7 +225,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--ok-texto);
-  font-size: 12.5px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -256,7 +256,7 @@
 .cartoes { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
 
 /* a posição do PR na fila, no canto do cartão */
-.posicao { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.posicao { font-size: var(--text-subhead); font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* A lista de linhas (Fila, Postadas hoje): uma superfície só, com o traço fino entre as linhas,
    no lugar de um cartão por PR. */
@@ -269,3 +269,13 @@
   overflow: hidden;
 }
 .linhas > * + * { border-top: 1px solid var(--borda-suave); }
+
+/* A cascata: cada linha entra 30 ms depois da anterior, até a oitava; o resto entra junto. */
+.linhas > :nth-child(2), .cartoes > :nth-child(2) { animation-delay: calc(var(--cascata) * 1); }
+.linhas > :nth-child(3), .cartoes > :nth-child(3) { animation-delay: calc(var(--cascata) * 2); }
+.linhas > :nth-child(4), .cartoes > :nth-child(4) { animation-delay: calc(var(--cascata) * 3); }
+.linhas > :nth-child(5), .cartoes > :nth-child(5) { animation-delay: calc(var(--cascata) * 4); }
+.linhas > :nth-child(6), .cartoes > :nth-child(6) { animation-delay: calc(var(--cascata) * 5); }
+.linhas > :nth-child(7), .cartoes > :nth-child(7) { animation-delay: calc(var(--cascata) * 6); }
+.linhas > :nth-child(n+8), .cartoes > :nth-child(n+8) { animation-delay: calc(var(--cascata) * 7); }
+

@@ -17,7 +17,7 @@
 /* A marca: o logo da BIUD e "Farol" ao lado, alinhados pelo centro. */
 .marca { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; color: var(--text); text-decoration: none; padding: var(--esp-2) var(--esp-1); border-radius: 12px; }
 .marca:hover { color: var(--text); }
-.nome { font-size: 16px; font-weight: 600; line-height: 24px; }
+.nome { font-size: var(--text-body); font-weight: 600; line-height: 24px; }
 
 /* A barra do topo só existe no celular: a marca e, à direita, o tema e o Sair em ícone. */
 .topoMovel {
@@ -63,7 +63,7 @@
   border-radius: var(--radius-botao);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   font-weight: 600;
   cursor: pointer;
 }
@@ -89,7 +89,7 @@
 /* O que a conexão e o login dizem só aparece quando há o que dizer (o indicador some conectado). */
 .estadoDaSessao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-3); max-width: 1120px; margin: 0 auto; }
 .estadoDaSessao:has(> :not(.soLeitor):not(:empty)) { margin-bottom: var(--esp-4); }
-.origemDaSessao { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.origemDaSessao { color: var(--muted); font-size: var(--text-footnote); line-height: 16px; white-space: nowrap; }
 .faixaDeQueda { max-width: 1120px; margin: 0 auto var(--esp-6); }
 
 @media (min-width: 768px) {

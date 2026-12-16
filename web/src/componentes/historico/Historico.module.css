@@ -57,7 +57,7 @@
 /* o título da linha ocupa o meio, e a hora e a seta ficam na ponta */
 .tituloDaLinha { flex: 1 1 auto; }
 
-.tituloDoVazio { font-size: 16px; font-weight: 800; margin-bottom: var(--esp-1); }
+.tituloDoVazio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; margin-bottom: var(--esp-1); }
 
 .paginacao {
   display: flex;
@@ -77,8 +77,8 @@
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
 .pilulaDeFiltro:hover { background: var(--hover); }
@@ -87,7 +87,7 @@
 /* os grupos por dia e os cartões (o cartão em si é de componentes/cartao) */
 .grupos { display: flex; flex-direction: column; gap: var(--esp-secoes); min-width: 0; }
 .grupoDoDia { display: flex; flex-direction: column; gap: var(--esp-cartoes); min-width: 0; }
-.tituloDoDia { font-size: 15px; font-weight: 800; color: var(--muted); }
+.tituloDoDia { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--muted); }
 .seta { width: 44px; min-height: 44px; padding: 0; }
 .seta svg { transition: transform .15s ease; }
 .seta[data-aberto="sim"] svg { transform: rotate(180deg); }
@@ -112,15 +112,15 @@
 .voltar { align-self: flex-start; }
 .topoDoDetalhe { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
 .topoDoDetalhe > p { overflow-wrap: anywhere; white-space: normal; }
-.tituloDoDetalhe { font-size: 26px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-.frase { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.tituloDoDetalhe { font-size: var(--text-title-1); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.frase { font-size: var(--text-body); line-height: 1.6; overflow-wrap: anywhere; }
 
 .campos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--esp-2) var(--esp-5);
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 .par { min-width: 0; overflow-wrap: anywhere; }
 .criterios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
@@ -133,7 +133,7 @@
   padding: var(--esp-3) var(--esp-3);
   background: var(--surface-2);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-footnote);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -145,7 +145,7 @@
 
 /* as rodadas do PR, uma por linha */
 .rodadas { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: var(--esp-1); overflow-wrap: anywhere; }
-.par dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+.par dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
 .par dd { margin: 0; }
 
 .parecer {
@@ -156,7 +156,7 @@
 }
 
 .contestacao { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDaContestacao { font-size: 16px; font-weight: 800; color: var(--muted); }
+.tituloDaContestacao { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--muted); }
 .formulario {
   display: flex;
   flex-wrap: wrap;
@@ -168,5 +168,5 @@
 
 @media (max-width: 760px) {
   .campos { grid-template-columns: 1fr; }
-  .tituloDoDetalhe { font-size: 22px; }
+  .tituloDoDetalhe { font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); }
 }
