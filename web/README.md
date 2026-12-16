@@ -53,8 +53,9 @@ alcança.
 | Variável | O que é |
 |---|---|
 | `NEXT_PUBLIC_FAROL_API` | A origem do motor, sem caminho: `http://127.0.0.1:47170` em desenvolvimento, `https://...` hospedado. É lida no build e fica pública no bundle. Entra também no `connect-src` da CSP. Só `http` ou `https`, com nome de host, IPv4 ou IPv6 entre colchetes e porta opcional; valor com curinga, espaço, usuário, caminho, query ou fragmento é recusado, e a tela avisa que falta o endereço |
+| `NEXT_PUBLIC_FAROL_MOCK` | Só desenvolvimento: `1` no `npm run dev` troca o motor pelo motor de mentira de `src/mock/` (fixtures fictícias, SSE simulado, cenários por `?cenario=`), e `NEXT_PUBLIC_FAROL_API` pode ficar vazia. No `npm run build` não tem efeito: o mock não entra no build. Guia em [`src/mock/README.md`](src/mock/README.md) |
 
-É a única. Nenhuma variável deste pacote guarda segredo, e nenhuma deve guardar: o que tem
+Fora o mock, é a única. Nenhuma variável deste pacote guarda segredo, e nenhuma deve guardar: o que tem
 prefixo `NEXT_PUBLIC_` vai para o navegador.
 
 ## Scripts
@@ -101,6 +102,7 @@ build; exceção vencida e advisory nova reprovam. Hoje não há nenhuma. O `ove
 | `src/navegacao/` | A lista das abas |
 | `src/tema/` | A troca de tema e o teste de contraste das cores |
 | `src/seguranca/` | A regra da Content-Security-Policy e os cabeçalhos fixos que o `next.config.ts` devolve |
+| `src/mock/` | O motor de mentira, só para o `npm run dev` com `NEXT_PUBLIC_FAROL_MOCK=1`: o `fetch` falso que a sessão recebe, as fixtures fictícias na forma crua do motor, a simulação pelo SSE, os cenários e o seletor deles, e o teste que passa cada fixture pelos leitores de `src/contratos/` ([`src/mock/README.md`](src/mock/README.md)) |
 | `src/proxy.ts` | Gera o nonce e o cabeçalho da CSP a cada pedido; o `matcher` dele diz o que fica de fora |
 
 ## Convenções

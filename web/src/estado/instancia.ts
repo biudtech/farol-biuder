@@ -5,7 +5,19 @@ import { enderecoDoMotor } from '@/transporte/endereco';
 import { criarCofreDoToken } from '@/transporte/token';
 import { ESTADO_INICIAL, criarApp, type App, type EstadoDoApp, type JanelaDoPortao } from './app';
 
-export const BASE_DO_MOTOR = enderecoDoMotor();
+// O motor de mentira (src/mock/README.md): só no `next dev` e com NEXT_PUBLIC_FAROL_MOCK=1. O
+// NODE_ENV é sempre trocado pelo valor no build (o NEXT_PUBLIC_ ausente não é): no build de
+// produção a condição vira falsa no bundle, e o import dinâmico do mock some com o ramo morto.
+export const MOCK_LIGADO = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_FAROL_MOCK === '1';
+// No mock, sem NEXT_PUBLIC_FAROL_API, vale uma origem fixa: nada sai para a rede mesmo assim.
+const BASE_DO_MOCK = 'http://127.0.0.1:47170';
+
+export const BASE_DO_MOTOR = MOCK_LIGADO ? enderecoDoMotor() || BASE_DO_MOCK : enderecoDoMotor();
+
+// O fetch do mock, carregado na primeira chamada; só no navegador.
+const buscarNoMock: typeof fetch | undefined = MOCK_LIGADO && typeof window !== 'undefined'
+  ? async (entrada, init) => (await import('@/mock')).buscarNoMock(entrada, init)
+  : undefined;
 
 // O registro da borda: fica no console do navegador. Quem o chama passa só o nome da chave e
 // contagens, nunca dado do snapshot.
@@ -40,6 +52,7 @@ export const app: App = criarApp({
   janela: typeof window === 'undefined' ? undefined : window,
   portao: janelaDoPortao,
   registrar: registrarNoConsole,
+  ...(buscarNoMock ? { buscar: buscarNoMock } : {}),
 });
 
 // O seletor devolve um primitivo ou uma referência que já está no store (nunca um objeto
