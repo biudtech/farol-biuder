@@ -7,6 +7,39 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.1.1 (16/12/2026)
+
+Troca de perfil do Claude também quando o login é recusado, revisão mais precisa nos casos que
+passaram aprovados entre 07 e 14/12 e a ferramenta da avaliação técnica instalada sozinha na
+hospedagem.
+
+### Revisor
+
+- **Lições de precisão 11 a 14:** recorte de período confere o fuso nas duas pontas, e a correção
+  de um viés confere o viés oposto; campo de API externa só vale com prova dentro do repositório
+  (resposta gravada ou consumidor existente), senão vira pergunta; falha fechada se mede pela
+  frequência do gatilho em produção; pergunta de uma pessoa sobre o comportamento, aberta no head,
+  se responde antes de aprovar (#84, #85).
+- **Crédito a quem apontou:** o achado que repete o que uma pessoa já disse cita quem apontou e
+  onde, e o bloqueio em código igual ao de um head já aprovado diz que a aprovação anterior errou
+  (#84).
+- **Pedido de mudanças sem linha genérica:** quando a sessão pede mudanças com o próprio texto e
+  declara o bloqueio do card, a frase genérica sobre a parte do card não entra mais; se a trava de
+  linguagem barra o texto da sessão, a seção do motor volta no lugar (#84).
+
+### Plano do Claude
+
+- **Troca de perfil no login recusado:** login vencido ou credencial recusada tira o perfil da
+  escolha por seis horas, ou até o login refeito pela tela, e o PR relança no próximo perfil livre
+  sem gastar tentativa nem estacionar. Sem outro perfil, segue estacionando como antes. A frase do
+  login que não renova passa a ser reconhecida, e o Sistema mostra "Login recusado" no lugar de
+  "Pronto" (#86).
+
+### Operação
+
+- **Ferramenta da avaliação técnica em dia:** o `autoatualizar.sh` instala a ferramenta fixada
+  sempre que a versão do `tool.json` muda (#83).
+
 ## 3.1.0 (16/12/2026)
 
 Redesenho das telas no cartão único, uma fila mais limpa com o painel "De fora da fila", troca de
