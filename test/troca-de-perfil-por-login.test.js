@@ -16,7 +16,7 @@ import { test, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 const { Engine } = await import('../server.js');
 const { LIMITE_PLANO_FILE } = await import('../lib/paths.js');
-const { aposFalhaDoPerfil, carregarLimites, liberarLimite, limitesParaTela } = await import('../lib/engine/limite-plano.js');
+const { aposFalhaDoPerfil, carregarLimites, liberarLimite, limitesParaTela, registrarLimite } = await import('../lib/engine/limite-plano.js');
 const { classify } = await import('../lib/log-taxonomy.js');
 
 after(() => { try { fs.rmSync(FAROL_HOME, { recursive: true, force: true }); } catch { /* best-effort */ } });
@@ -106,4 +106,36 @@ test('a marca sobrevive ao reinício com a origem, vai à tela e sai com o login
   assert.equal(limitesParaTela(e, [{ ...A, kind: 'apikey' }]).biud.origem, 'credencial');
   liberarLimite(e, '', { kind: 'apikey', id: 'biud' });
   assert.equal(e.resolveClaudeAuth('eu').id, 'biud', 'o padrão volta');
+});
+
+test('login recusado no A e o B depois no limite do plano: a fila espera o reset do B, não a marca do A', () => {
+  const e = engineCom();
+  const agora = Date.now();
+  aposFalhaDoPerfil(e, prDe('o/r#6'), usouA(), agora);
+  registrarLimite(e, 'eu', agora + 48 * 3600e3, agora, { auth: { kind: 'apikey', id: 'biud-2' } });
+  assert.equal(e.resolveClaudeAuth('eu').id, 'biud-2', 'o perfil no limite vem antes do de login recusado');
+  assert.equal(e.limiteDoPlanoAte('eu'), agora + 48 * 3600e3);
+});
+
+test('a marca de login recusado sozinha não segura a fila', () => {
+  const e = engineCom();
+  const agora = Date.now();
+  e.limitesDePlano.set('apikey:biud', { ate: agora + 3600e3, em: agora, estimado: false, origem: 'credencial' });
+  e.config.claudeProfiles = [A];
+  assert.equal(e.limiteDoPlanoAte('eu'), 0);
+});
+
+test('login refeito libera só a marca de login recusado, nunca o limite do plano', () => {
+  const e = engineCom();
+  const agora = Date.now();
+  registrarLimite(e, 'eu', agora + 3600e3, agora, { auth: { kind: 'apikey', id: 'biud' } });
+  liberarLimite(e, '', { kind: 'apikey', id: 'biud' }, { soCredencial: true });
+  assert.equal(e.limitesDePlano.has('apikey:biud'), true);
+  registrarLimite(e, 'eu', agora + 3600e3, agora, { auth: { kind: 'apikey', id: 'biud', }, origem: 'uso', janela: 'Semana' });
+  liberarLimite(e, '', { kind: 'apikey', id: 'biud' }, { soCredencial: true });
+  assert.equal(e.limitesDePlano.has('apikey:biud'), true);
+});
+
+test('frase parecida de outra origem não vira login recusado', () => {
+  assert.notEqual(classify('the lease cannot be renewed').grupo, 'credencial');
 });
