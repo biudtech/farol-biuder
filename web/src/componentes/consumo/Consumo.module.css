@@ -266,17 +266,6 @@
 .par dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
 .par dd { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.linhas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-1);
-  margin: 0;
-  padding-left: var(--esp-5);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
 /* Tabela larga rola aqui dentro, nunca a página. O contêiner recebe foco, para rolar pelo
    teclado, e tem nome. */
 .rolagem {
@@ -313,7 +302,6 @@
 /* as colunas de texto ficam à esquerda */
 .tabela th:first-child, .tabela td:first-child { text-align: left; }
 .tabela tbody th { font-weight: 600; }
-.observacao { color: var(--muted); font-weight: 500; }
 
 .paginacao {
   display: flex;
@@ -346,3 +334,24 @@
 .notaDoPeriodo { align-items: flex-start; flex-wrap: nowrap; }
 .notaDoPeriodo > svg { margin-top: var(--esp-meio); }
 .avisosDoPeriodo { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+
+/* A auditoria do registro: o mesmo grupo do detalhe do período, com o (i) de cada termo ao lado do
+   rótulo. */
+.listaDaAuditoria { max-width: 560px; }
+.termoComDica { display: inline-flex; flex: none; align-items: center; gap: var(--esp-1); white-space: nowrap; }
+/* no estreito o valor quebra, não o rótulo */
+.listaDaAuditoria .parDoGrupo { align-items: center; }
+.listaDaAuditoria dd { white-space: normal; text-align: right; text-wrap: balance; }
+
+/* As sessões recentes: a gaveta de cada linha é um grupo curto (rótulo e valor), e o pé da lista
+   tem a frase curta com o (i) à esquerda e o "mostrar as N" em texto à direita. */
+.gavetaDaRecente { max-width: 480px; }
+.peDaLista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+}
+.textoDoPe { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.peDaLista > button { margin-left: auto; }

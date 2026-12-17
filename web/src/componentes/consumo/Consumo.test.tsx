@@ -100,6 +100,9 @@ function linha(titulo: string): HTMLDetailsElement {
 const resumoDa = (titulo: string) => linha(titulo).querySelector(':scope > summary')?.textContent ?? '';
 // As sessões são uma lista agrupada (o Cartao em linha): cada linha é um article com nome.
 const sessoes = () => within(screen.getByRole('list', { name: 'Lista das sessões' })).getAllByRole('article');
+// As sessões recentes, a mesma lista agrupada; a auditoria, os pares de rótulo e valor.
+const recentes = () => within(screen.getByRole('list', { name: 'Lista das sessões recentes', hidden: true })).getAllByRole('article', { hidden: true });
+const paresDaAuditoriaNaTela = () => [...linha('Auditoria do registro').querySelectorAll('dl > div')].map((par) => [par.querySelector('dt')?.textContent ?? '', par.querySelector('dd')?.textContent ?? '']);
 const metaDa = (linha: HTMLElement) => [...linha.querySelectorAll('h3, [class*="linhaDaChave"] > *:not([class*="soLeitor"])')].map((e) => e.textContent ?? '');
 
 beforeEach(() => { window.history.replaceState(null, '', '/consumo'); });
@@ -825,10 +828,16 @@ describe('Consumo: a auditoria e as sessões recentes, do snapshot', () => {
   it('a auditoria diz em texto o total do registro e muda com o snapshot, sem pedir nada ao motor', async () => {
     const t = montar();
     await assentar();
-    expect(within(linha('Auditoria do registro')).getByText('Registro inteiro de sessões: US$ 900,00 estimados em 42 sessões.')).toBeTruthy();
+    expect(paresDaAuditoriaNaTela()).toEqual([
+      ['Registro inteiro', 'US$ 900,00 em 42 sessões'],
+      ['Sem resultado', 'US$ 90,00 em 3 sessões · 10%'],
+      ['Calculado pelo motor', 'US$ 20,00 em 1 sessão'],
+    ]);
+    // cada termo explica o que é no (i), com nome acessível
+    expect(within(linha('Auditoria do registro')).getByRole('button', { name: 'Sobre Sem resultado', hidden: true })).toBeTruthy();
     const parte = (sessions: number, costUsd: number) => ({ sessions, costUsd });
     act(() => { t.store.trocar({ snapshot: snapshotCom(consumoDoMotor({ auditoria: { total: parte(43, 910), perdido: parte(0, 0), estimado: parte(0, 0), desconhecido: parte(2, 0) } })) }); });
-    expect(within(linha('Auditoria do registro')).getByText('Registro inteiro de sessões: US$ 910,00 estimados em 43 sessões.')).toBeTruthy();
+    expect(paresDaAuditoriaNaTela()).toEqual([['Registro inteiro', 'US$ 910,00 em 43 sessões'], ['Custo desconhecido', '2 sessões']]);
     expect(t.pedidos()).toHaveLength(1);
   });
 
@@ -836,9 +845,16 @@ describe('Consumo: a auditoria e as sessões recentes, do snapshot', () => {
     const muitas = Array.from({ length: 25 }, (_, i) => sessaoDoMotor(i + 1));
     montar({ snapshot: snapshotCom(consumoDoMotor({ recentSessions: muitas })) });
     await assentar();
-    expect(linhasDa('Tabela das sessões recentes')).toHaveLength(SESSOES_A_VISTA);
-    await clicar('Mostrar as 25 que o motor mandou');
-    expect(linhasDa('Tabela das sessões recentes')).toHaveLength(25);
+    expect(recentes()).toHaveLength(SESSOES_A_VISTA);
+    // a linha diz o tipo, o PR (com link), a hora e o modelo; o custo e os tokens à direita
+    expect(metaDa(recentes()[0] as HTMLElement)[0]).toBe('Revisão');
+    expect(within(recentes()[0] as HTMLElement).getByRole('link', { hidden: true }).textContent).toContain('dono/repo#1');
+    expect(screen.getByRole('button', { name: 'Mostrar as 25', hidden: true }).getAttribute('aria-expanded')).toBe('false');
+    await clicar('Mostrar as 25');
+    expect(recentes()).toHaveLength(25);
+    expect(screen.getByRole('button', { name: `Mostrar só ${SESSOES_A_VISTA}`, hidden: true }).getAttribute('aria-expanded')).toBe('true');
+    // sem tabela larga: nada rola de lado
+    expect(within(linha('Sessões recentes')).queryByRole('table', { hidden: true })).toBeNull();
   });
 
   it('sem teto de gasto: a lista de um motor antigo não aparece', async () => {

@@ -3,13 +3,15 @@
 // A auditoria do registro inteiro de sessões: quanto do custo estimado não virou resultado,
 // quanto o motor calculou e quanto ficou desconhecido. Vem da chave `usage` do snapshot, que o
 // motor recalcula quando grava sessão. É só leitura do que foi medido: o motor não tem teto
-// de gasto, e nada aqui pausa revisão. No desenho enxuto fica fechada numa linha, com o total
-// do registro no resumo.
+// de gasto, e nada aqui pausa revisão. Fechada numa linha, com o total do registro no resumo;
+// aberta, um grupo como os Ajustes do iOS (rótulo curto à esquerda, valor à direita) e a
+// explicação de cada termo no (i).
+import { Info } from 'lucide-react';
 import { memo } from 'react';
 import type { Auditoria } from '@/contratos/consumo';
-import { linhasDaAuditoria } from '@/consumo/auditoria';
+import { paresDaAuditoria } from '@/consumo/auditoria';
 import { dolar, inteiro } from '@/consumo/formato';
-import { Linha, ui } from '../ui';
+import { Dica, Linha, ui } from '../ui';
 import estilos from './Consumo.module.css';
 
 interface Props {
@@ -31,13 +33,22 @@ export const AuditoriaDoRegistro = memo(function AuditoriaDoRegistro({ auditoria
   return (
     <Linha resumo={resumo}>
       {auditoria ? (
-        <ul className={estilos.linhas}>
-          {linhasDaAuditoria(auditoria).map((linha) => <li key={linha}>{linha}</li>)}
-        </ul>
+        <dl className={`${estilos.listaDoGrupo} ${estilos.listaDaAuditoria}`} aria-label="Auditoria do registro inteiro">
+          {paresDaAuditoria(auditoria).map((par) => (
+            <div key={par.nome} className={estilos.parDoGrupo}>
+              <dt className={estilos.termoComDica}>
+                {par.nome}
+                <Dica rotulo={par.dica}>
+                  <button type="button" className={estilos.botaoDaDica} aria-label={`Sobre ${par.nome}`}>
+                    <Info aria-hidden="true" />
+                  </button>
+                </Dica>
+              </dt>
+              <dd>{par.valor}</dd>
+            </div>
+          ))}
+        </dl>
       ) : <p className={ui.vazio}>A auditoria do registro ainda não chegou do motor.</p>}
-      <p className={ui.mini}>
-        Cobre todo o registro de sessões do motor, sem período nem filtro. O custo é estimado: é o valor que cada sessão informa ao terminar, não uma cobrança.
-      </p>
     </Linha>
   );
 });
