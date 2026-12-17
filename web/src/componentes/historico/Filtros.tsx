@@ -8,16 +8,18 @@
 // selecionar). O repositório e o período ficam atrás do
 // botão Filtrar e mandam ao trocar; os que estão valendo aparecem embaixo como chips, cada um com
 // o seu X.
-import { Chip as ChipDoDs } from '@biudtech/ui';
-import { SlidersHorizontal } from 'lucide-react';
+import { Chip as ChipDoDs, Input, NativeSelect, NativeSelectOption } from '@biudtech/ui';
+import { Info, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PERIODOS, TETO_DA_BUSCA, rotuloDoPeriodo, type Consulta } from '@/historico/consulta';
 import { FILTROS_DE_DESFECHO } from '@/historico/rotulos';
-import { Chip, ui } from '../ui';
+import { Chip, Dica, ui } from '../ui';
 import estilos from './Historico.module.css';
 
 // quanto a busca espera depois da última tecla
 export const ESPERA_DA_BUSCA_MS = 300;
+
+const EXPLICACAO_DO_PERIODO = 'O período conta a hora em que a revisão foi resolvida, com hoje incluído.';
 
 interface Props {
   consulta: Consulta;
@@ -59,6 +61,7 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
   const idDaDica = useId();
   const idDoRepo = useId();
   const idDoPeriodo = useId();
+  const idDaExplicacao = useId();
   const desfechoConhecido = consulta.veredito === '' || FILTROS_DE_DESFECHO.some(([valor]) => valor === consulta.veredito);
   const repoNaLista = consulta.repo === '' || repos.some((repo) => repo.toLowerCase() === consulta.repo.toLowerCase());
   const repoEscolhido = repos.find((repo) => repo.toLowerCase() === consulta.repo.toLowerCase()) ?? consulta.repo;
@@ -83,19 +86,22 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
           aoBuscar(texto);
         }}
       >
-        <label className={ui.soLeitor} htmlFor={idDaBusca}>Buscar</label>
-        <input
-          id={idDaBusca}
-          className={`${ui.campo} ${estilos.campoDeBusca}`}
-          type="search"
-          value={texto}
-          maxLength={TETO_DA_BUSCA}
-          placeholder="Buscar PR, título ou autor"
-          autoComplete="off"
-          spellCheck={false}
-          aria-describedby={idDaDica}
-          onChange={(evento) => setTexto(evento.target.value)}
-        />
+        <div className={estilos.campoDeBusca}>
+          <label className={ui.soLeitor} htmlFor={idDaBusca}>Buscar</label>
+          <Search aria-hidden="true" className={estilos.lupa} />
+          <Input
+            id={idDaBusca}
+            className={estilos.entradaDaBusca}
+            type="search"
+            value={texto}
+            maxLength={TETO_DA_BUSCA}
+            placeholder="Buscar PR, título ou autor"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={idDaDica}
+            onChange={(evento) => setTexto(evento.target.value)}
+          />
+        </div>
         <p id={idDaDica} className={ui.soLeitor}>Repositório, número, título, autor do PR ou card. Todos os termos têm de aparecer.</p>
 
         <details className={ui.gaveta}>
@@ -106,20 +112,27 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
           <div className={ui.painel}>
             <div className={ui.rotulo}>
               <label htmlFor={idDoRepo}>Repositório</label>
-              <select id={idDoRepo} className={ui.campo} value={repoEscolhido} onChange={(evento) => aoFiltrar({ repo: evento.target.value })}>
-                <option value="">Todos</option>
-                {repos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
-                {repoNaLista ? null : <option value={consulta.repo}>{consulta.repo}</option>}
-              </select>
+              <NativeSelect id={idDoRepo} size="sm" value={repoEscolhido} onChange={(evento) => aoFiltrar({ repo: evento.target.value })}>
+                <NativeSelectOption value="">Todos</NativeSelectOption>
+                {repos.map((repo) => <NativeSelectOption key={repo} value={repo}>{repo}</NativeSelectOption>)}
+                {repoNaLista ? null : <NativeSelectOption value={consulta.repo}>{consulta.repo}</NativeSelectOption>}
+              </NativeSelect>
             </div>
             <div className={ui.rotulo}>
-              <label htmlFor={idDoPeriodo}>Período</label>
-              <select id={idDoPeriodo} className={ui.campo} value={consulta.periodo} onChange={(evento) => aoFiltrar({ periodo: evento.target.value })}>
-                <option value="">Todo o histórico</option>
-                {PERIODOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-              </select>
+              <span className={estilos.rotuloComDica}>
+                <label htmlFor={idDoPeriodo}>Período</label>
+                <Dica rotulo={EXPLICACAO_DO_PERIODO}>
+                  <button type="button" className={estilos.explicacao} aria-label="Sobre o período">
+                    <Info aria-hidden="true" focusable="false" />
+                  </button>
+                </Dica>
+              </span>
+              <NativeSelect id={idDoPeriodo} size="sm" value={consulta.periodo} aria-describedby={idDaExplicacao} onChange={(evento) => aoFiltrar({ periodo: evento.target.value })}>
+                <NativeSelectOption value="">Todo o histórico</NativeSelectOption>
+                {PERIODOS.map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
+              </NativeSelect>
+              <span id={idDaExplicacao} className={ui.soLeitor}>{EXPLICACAO_DO_PERIODO}</span>
             </div>
-            <p className={ui.mini}>O período conta a hora em que a revisão foi resolvida, com hoje incluído.</p>
           </div>
         </details>
       </form>

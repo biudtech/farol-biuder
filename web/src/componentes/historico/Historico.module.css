@@ -19,7 +19,32 @@
   align-items: flex-start;
   gap: var(--esp-2);
 }
-.campoDeBusca { flex: 1 1 200px; width: auto; }
+/* a busca do DS com a lupa na frente, como no Time e no Consumo */
+.campoDeBusca { position: relative; display: flex; flex-direction: column; flex: 1 1 200px; max-width: 400px; min-width: 0; }
+.lupa { position: absolute; left: var(--esp-4); top: var(--esp-3); width: 20px; height: 20px; color: var(--muted); pointer-events: none; z-index: 1; }
+.entradaDaBusca { padding-left: calc(var(--esp-4) + var(--esp-5) + var(--esp-2)); }
+/* o Filtrar fica na ponta direita, alinhado com a lista */
+.busca > details { margin-left: auto; }
+
+/* o rótulo com o (i) da explicação ao lado */
+.rotuloComDica { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.explicacao {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.explicacao:hover { color: var(--text); background: var(--hover); }
+.explicacao:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.explicacao > svg { width: 16px; height: 16px; }
 
 /* o chip de filtro valendo é um botão que tira o filtro */
 .chipQueSai {
@@ -56,16 +81,23 @@
 
 /* o título da linha ocupa o meio, e a hora e a seta ficam na ponta */
 .tituloDaLinha { flex: 1 1 auto; }
+/* nas linhas do detalhe: o nome e o resumo curto à direita; o nome tem a prioridade, e no celular o
+   resumo desce para baixo dele em vez de cortá-lo */
+.textoDaLinha { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.resumoDaLinha { flex: none; }
+.resumoDaLinha[data-tom="ruim"] { color: var(--danger-texto); }
 
 .tituloDoVazio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; margin-bottom: var(--esp-1); }
 
 .paginacao {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--esp-2) var(--esp-4);
-  padding-top: var(--esp-2);
 }
+/* o pé da lista: as páginas à esquerda e o Exportar CSV na ponta */
+.semQuebra { white-space: nowrap; }
+.peDaLista > :last-child { margin-left: auto; }
+.peDaLista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); padding-top: var(--esp-2); }
 .ondeEsta { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-variant-numeric: tabular-nums; }
 
 /* as pílulas do filtro pelo que foi publicado: botões de 44 px, a escolhida no par da aba ativa */
@@ -113,20 +145,25 @@
   .linhas > article > .corpoDoCartao { margin-left: 0; }
 }
 
-/* as linhas do detalhe (achados, critérios, checks, execução...) numa superfície só, com o traço
-   fino entre elas, no lugar de uma caixa por linha */
+/* as linhas do detalhe (achados, critérios, checks, execução...) como lista simples: sem caixa
+   própria, só o traço fino entre elas, começando no texto (a gaveta já é a superfície) */
 .grupoDeLinhas {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--surface);
-  border-radius: var(--radius-linha);
-  box-shadow: 0 0 0 1px var(--border);
-  overflow: hidden;
 }
 .grupoDeLinhas > details { border-radius: 0; box-shadow: none; background: transparent; }
-.grupoDeLinhas > details > summary { border-radius: 0; }
+.grupoDeLinhas > details > summary { border-radius: 0; padding-left: 0; padding-right: 0; }
+.grupoDeLinhas > details > summary:hover { background: transparent; }
+.grupoDeLinhas > details > summary:hover .tituloDaLinha { text-decoration: underline; text-underline-offset: 4px; }
+.grupoDeLinhas > details > div { padding-left: 0; padding-right: 0; padding-top: 0; border-top: 0; }
 .grupoDeLinhas > * + * { border-top: 1px solid var(--borda-suave); }
+@container (max-width: 480px) {
+  .textoDaLinha { flex-direction: column; align-items: flex-start; gap: 0; }
+  .textoDaLinha > .tituloDaLinha { white-space: normal; overflow-wrap: anywhere; }
+  .resumoDaLinha { white-space: normal; }
+}
 
 /* o estado vazio: o ícone, o título, a frase e a ação, centrados e com respiro */
 .vazio {
@@ -217,23 +254,12 @@
 }
 .formulario > * { flex: 1 1 220px; min-width: 0; }
 
-.pe { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
+.pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
 
 @media (max-width: 760px) {
   .campos { grid-template-columns: 1fr; }
   .tituloDoDetalhe { font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); }
 }
-
-/* "Ver o review postado": navegação dentro do cartão, um link discreto na cor de apoio, abaixo do
-   botão principal na hierarquia (o mesmo desenho do Abrir no GitHub com texto) */
-.linkDiscreto {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--esp-2);
-  border: 0; background: transparent; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500;
-  color: var(--muted);
-  transition: color var(--dur-rapida) var(--curva-entrada);
-}
-.linkDiscreto:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 
 /* cada dia entra em cascata, depois dos filtros */
 .grupoDoDia { animation: entra var(--dur-cascata) var(--curva-entrada) both; }

@@ -142,11 +142,11 @@ export function Historico({ app = appDoNavegador }: Props) {
           titulo="Histórico"
           sub={(
             <>
-              {recentes !== undefined ? <span>{textoDosRecentes(recentes)}{anuncio ? ' · ' : ''}</span> : null}
-              <span role="status" aria-live="polite" aria-label="Resultado da consulta">{anuncio}</span>
+              {recentes !== undefined ? <span>{textoDosRecentes(recentes)}</span> : null}
+              {/* o resultado de cada carga é anunciado, não mostrado: o total e a página já estão no pé da lista */}
+              <span className={ui.soLeitor} role="status" aria-live="polite" aria-label="Resultado da consulta">{anuncio}</span>
             </>
           )}
-          acoes={<ExportarCsv cliente={app.cliente} consulta={consulta} />}
         >
           <Filtros consulta={consulta} repos={repos} aoBuscar={aoBuscar} aoFiltrar={aoFiltrar} />
 
@@ -189,7 +189,6 @@ export function Historico({ app = appDoNavegador }: Props) {
                   <Lista
                     itens={mostrada.items}
                     agora={lidaEm}
-                    variasPaginas={mostrada.pages > 1}
                     abertoId={noCartao ? detalhe.id : null}
                     leitura={noCartao ? leitura : null}
                     contestacoes={contestacoes}
@@ -215,7 +214,11 @@ export function Historico({ app = appDoNavegador }: Props) {
                   </div>
                 ) : null}
                 {mostrada.total > 0 ? (
-                  <Paginacao pagina={mostrada.page} paginas={mostrada.pages} ocupado={esperando} aoIr={aoIrParaPagina} />
+                  <div className={estilos.peDaLista}>
+                    <Paginacao pagina={mostrada.page} paginas={mostrada.pages} total={mostrada.total} ocupado={esperando} aoIr={aoIrParaPagina} />
+                    {/* exportar é de vez em quando: fica no fim da lista, com o recorte que ela mostra */}
+                    <ExportarCsv cliente={app.cliente} consulta={consulta} />
+                  </div>
                 ) : null}
               </div>
             ) : null}
