@@ -333,3 +333,16 @@
   .dias { min-height: 160px; }
   .periodos { justify-content: flex-start; }
 }
+
+/* O detalhe do período, como os Ajustes do iOS: dois grupos lado a lado (empilham no estreito),
+   cada um uma lista com o rótulo à esquerda e o valor à direita, separados por um traço fino. */
+.gruposDoPeriodo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--esp-5); }
+.grupoDoPeriodo { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; }
+.listaDoGrupo { display: flex; flex-direction: column; margin: 0; }
+.parDoGrupo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-2) 0; min-width: 0; }
+.parDoGrupo + .parDoGrupo { border-top: 1px solid var(--borda-suave); }
+.parDoGrupo dt { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.parDoGrupo dd { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notaDoPeriodo { align-items: flex-start; flex-wrap: nowrap; }
+.notaDoPeriodo > svg { margin-top: var(--esp-meio); }
+.avisosDoPeriodo { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
