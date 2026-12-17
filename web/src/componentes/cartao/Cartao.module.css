@@ -225,15 +225,6 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .cartao[data-expansivel="sim"] .cabeca { padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6); cursor: pointer; }
 .cartao[data-expansivel="sim"][data-aberta="sim"] { background: var(--hover); }
 .resumo { display: flex; align-items: center; gap: var(--esp-3); flex: none; }
-.seta {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px;
-  background: transparent; color: var(--muted); cursor: pointer;
-  transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
-}
-.seta:hover { background: var(--surface-2); color: var(--text); }
-.seta svg { width: 20px; height: 20px; transition: transform var(--dur-entrada) var(--curva-entrada); }
-.cartao[data-aberta="sim"] .seta svg { transform: rotate(180deg); }
 .gaveta { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-entrada) var(--curva-entrada); }
 .cartao[data-aberta="sim"] .gaveta { grid-template-rows: 1fr; }
 .dentroDaGaveta {

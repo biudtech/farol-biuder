@@ -17,7 +17,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import type { MotivoDeFora, PrDeFora } from '@/contratos/de-fora';
 import { contarPorMotivo, filtrarDeFora, fraseDoMotivo } from '@/radar/de-fora';
 import { nomeDoPr } from '@/radar/formato';
-import { Chip, ui } from '@/componentes/ui';
+import { Chip, SetaDeIr, ui } from '@/componentes/ui';
 import { AbrirNoGitHub, Cartao } from '@/componentes/cartao/Cartao';
 import { AcoesDoItem } from './AcoesDoItem';
 import type { ControleDeAcoes } from './useAcoes';
@@ -42,14 +42,6 @@ export function usePainelDeFora() {
 
 const quantos = (n: number): string => (n === 1 ? '1 PR' : `${n} PRs`);
 
-function Seta() {
-  return (
-    <svg className={estilos.seta} aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
 interface PropsDoAbrir {
   n: number;
   aoAbrir: (evento: MouseEvent<HTMLElement>) => void;
@@ -64,7 +56,7 @@ export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
     <button type="button" className={estilos.pilula} onClick={aoAbrir} aria-haspopup="dialog" aria-expanded={aberto ?? false}>
       <span className={estilos.numeroDaPilula}>{n}</span>
       <span>de fora da fila<span className={ui.soLeitor}>, ver os PRs e o motivo de cada um</span></span>
-      <Seta />
+      <SetaDeIr />
     </button>
   );
 }

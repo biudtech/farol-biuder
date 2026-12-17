@@ -187,8 +187,6 @@
 .abreOPerfil:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
 .posicao { flex: none; width: 22px; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
 .nomeDoPerfil { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-meio); overflow-wrap: anywhere; }
-.seta { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
-.abreOPerfil[aria-expanded="true"] .seta { transform: rotate(180deg); }
 .detalheDoPerfil { display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-1) var(--esp-4) var(--esp-4) var(--esp-8); }
 .detalheDoPerfil[hidden] { display: none; }
 .janela { display: flex; flex-direction: column; gap: var(--esp-2); }

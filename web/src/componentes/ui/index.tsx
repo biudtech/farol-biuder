@@ -4,6 +4,7 @@
 // do topo não têm par no DS e ficam aqui, com os tokens dele. Estilo só por classe: a CSP de
 // produção recusa o atributo style escrito no HTML (src/proxy.ts).
 import { Badge, Button, Skeleton, Spinner as SpinnerDoDs } from '@biudtech/ui';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ReactNode, SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
@@ -13,6 +14,20 @@ export type Tom = 'ok' | 'aviso' | 'ruim' | 'neutro' | 'marca';
 
 function classes(...nomes: Array<string | false | undefined | null>): string {
   return nomes.filter(Boolean).join(' ');
+}
+
+// ---------- setas ----------
+
+// A seta de abrir e fechar, igual em todo o app: o chevron do lucide, de 20 px na cor de apoio, que
+// gira meia volta quando o botão que a contém está com aria-expanded="true". O botão só de ícone usa
+// a classe ui.botaoDeAbrir (círculo de 40 px sem borda, fundo só no hover).
+export function SetaDeAbrir() {
+  return <ChevronDown className={estilos.setaDeAbrir} aria-hidden="true" focusable="false" />;
+}
+
+// A seta de ir para outro lugar (abre um painel ou outra tela): o mesmo traço, sem girar.
+export function SetaDeIr() {
+  return <ChevronRight className={estilos.setaDeAbrir} aria-hidden="true" focusable="false" />;
 }
 
 // ---------- página ----------

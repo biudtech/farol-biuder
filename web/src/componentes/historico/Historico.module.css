@@ -88,15 +88,11 @@
 .grupos { display: flex; flex-direction: column; gap: var(--esp-secoes); min-width: 0; }
 .grupoDoDia { display: flex; flex-direction: column; gap: var(--esp-cartoes); min-width: 0; }
 .tituloDoDia { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--muted); }
-.seta { width: 44px; min-height: 44px; padding: 0; }
-.seta svg { transition: transform .15s ease; }
-.seta[data-aberto="sim"] svg { transform: rotate(180deg); }
 .motivoFechado { overflow-wrap: anywhere; }
 .corpoDoCartao { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
 .acoesDoCartao { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 @media (prefers-reduced-motion: reduce) {
-  .seta svg { transition: none; }
 }
 
 /* ---------- o detalhe ---------- */

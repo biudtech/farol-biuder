@@ -370,3 +370,20 @@ select.campo {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A seta de abrir e fechar e o botão só de ícone que a leva: iguais em todo o app (Radar, Histórico,
+   Consumo, Sistema). Sem borda; o fundo aparece só no hover, como nas listas do iOS. */
+.botaoDeAbrir {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted); cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
+}
+.botaoDeAbrir:hover { background: var(--surface-2); color: var(--text); }
+.setaDeAbrir {
+  flex: none; width: 20px; height: 20px; color: var(--muted);
+  transition: transform var(--dur-entrada) var(--curva-entrada);
+}
+.botaoDeAbrir:hover .setaDeAbrir { color: var(--text); }
+[aria-expanded="true"] .setaDeAbrir { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .setaDeAbrir { transition: none; } }

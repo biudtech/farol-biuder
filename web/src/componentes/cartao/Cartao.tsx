@@ -8,10 +8,10 @@
 //
 // O que cada peça diz vem pronto de src/radar/cartao.ts (sem React). Sem estilo em linha: a CSP
 // recusa, e a largura das barras vai como atributo do SVG.
-import { Check, ChevronDown, Code, ExternalLink, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
+import { Check, Code, ExternalLink, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Spinner, ui } from '@/componentes/ui';
+import { SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
 import { etapasDaFaixa, iniciais, urlDoAvatar, type Andamento, type Pilula, type TomDoCartao } from '@/radar/cartao';
 import { ehNovo } from '@/movimento/carga';
 import { linkDoPr } from '@/radar/formato';
@@ -261,13 +261,13 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
         {expansivel ? (
           <button
             type="button"
-            className={estilos.seta}
+            className={ui.botaoDeAbrir}
             aria-expanded={aberta}
             aria-controls={idDaGaveta}
             aria-label={`${aberta ? 'Fechar' : 'Ver'} os detalhes de ${chave}`}
             onClick={() => setAberta((a) => !a)}
           >
-            <ChevronDown aria-hidden="true" />
+            <SetaDeAbrir />
           </button>
         ) : null}
       </div>

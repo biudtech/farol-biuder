@@ -229,8 +229,6 @@
   text-align: left;
   cursor: pointer;
 }
-.seta { transition: transform .15s; flex: none; }
-.abrir[aria-expanded="true"] .seta { transform: rotate(90deg); }
 .linhaAberta > td, .linhaAberta > th { background: var(--accent-soft); }
 .detalheDaSessao > td { background: var(--hover); white-space: normal; text-align: left; }
 .blocosDaSessao {

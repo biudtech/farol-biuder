@@ -12,7 +12,7 @@
 // mostra, não edita nem avisa teto. Esta tela não cria nem remove perfil, e não tem campo para
 // a chave de API.
 import { useId, useState } from 'react';
-import { Botao, Chip, ui, type Tom } from '@/componentes/ui';
+import { Botao, Chip, SetaDeAbrir, ui, type Tom } from '@/componentes/ui';
 import { lerTesteDePerfil, type CampoDoTeste, type ConfigDoSistema, type PerfilDoClaude as Perfil, type LimiteDoPerfil, type PerfisDoClaude, type Saude, type TesteDePerfil, type UsoDoPlano } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import { dataHora } from '@/radar/formato';
@@ -151,7 +151,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
             <span className={ui.mini}>{TIPO[perfil.kind ?? ''] ?? 'Tipo que esta tela não conhece'}{padrao ? ' · perfil padrão' : ''}</span>
           </span>
           <Chip pequeno tom={estado.tom}>{estado.texto}</Chip>
-          <svg className={estilos.seta} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+          <SetaDeAbrir />
         </button>
       </h3>
       {linha ? (

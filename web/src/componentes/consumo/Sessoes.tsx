@@ -15,7 +15,7 @@ import { barrasDasEtapas, partesDosTokens, somaDosTokens, textoDasTentativas } f
 import { dataComAno } from '@/radar/formato';
 import type { Cliente } from '@/transporte/cliente';
 import { ReferenciaDoPr } from '../radar/Bloco';
-import { Botao, Chip, ui, type Tom } from '../ui';
+import { Botao, Chip, SetaDeAbrir, ui, type Tom } from '../ui';
 import { BarraHorizontal } from './Quebras';
 import estilos from './Consumo.module.css';
 
@@ -84,14 +84,6 @@ function tipoDa(op: Operacao): string {
 
 function modeloEPerfil(op: Operacao, rotuloDoPerfil: (id: string) => string): string {
   return op.profile ? `${rotuloDoModelo(op.model)} · ${rotuloDoPerfil(op.profile)}` : rotuloDoModelo(op.model);
-}
-
-function Seta() {
-  return (
-    <svg className={estilos.seta} aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
 }
 
 const COLUNAS = 8;
@@ -235,7 +227,7 @@ export const Sessoes = memo(function Sessoes({ diario, vazio, ocupado, aoIr, ref
                         aria-label={`${aberto ? 'Fechar' : 'Abrir'} a sessão de ${ref ?? 'trabalho sem referência'}, ${dataComAno(op.at) || 'sem data'}`}
                         onClick={() => setAberta(aberto ? null : op.key)}
                       >
-                        <Seta />
+                        <SetaDeAbrir />
                         {dataComAno(op.at) || 'Sem data registrada'}
                       </button>
                       {op.attempts.length > 1 ? <span className={estilos.observacao}> (última de {op.attempts.length} tentativas)</span> : null}
