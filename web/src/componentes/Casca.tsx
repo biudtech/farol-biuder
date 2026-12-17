@@ -9,7 +9,6 @@
 // responde o botão diz "Saindo…", e o desfecho aparece na tela de pareamento.
 import { MenuDesktop, MenuMobile } from '@biudtech/ui';
 import { ChartColumn, History, LogOut, Moon, Radar, Settings, Sun, Users } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -23,12 +22,6 @@ import { IndicadorDeConexao } from './IndicadorDeConexao';
 import { Logo } from './Logo';
 import estilos from './Casca.module.css';
 
-// O seletor de cenário do motor de mentira (src/mock/README.md): só no `next dev` com
-// NEXT_PUBLIC_FAROL_MOCK=1. No build de produção o NODE_ENV vira 'production' no bundle, o ramo
-// é morto e o mock não entra.
-const SeletorDeCenario = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_FAROL_MOCK === '1'
-  ? dynamic(() => import('@/mock/SeletorDeCenario').then((m) => m.SeletorDeCenario), { ssr: false })
-  : null;
 
 // Um ícone por aba, no estilo de contorno do lucide, o mesmo do DS.
 const ICONES: Record<string, ReactNode> = {
@@ -139,7 +132,6 @@ export function Casca({ children, app = appDoNavegador }: Props) {
       </main>
 
       <MenuMobile items={ITENS} value={ativa} onValueChange={escolher} showLabels />
-      {SeletorDeCenario ? <SeletorDeCenario /> : null}
     </>
   );
 }
