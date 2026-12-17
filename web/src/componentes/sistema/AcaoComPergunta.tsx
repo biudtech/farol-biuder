@@ -3,7 +3,7 @@
 // O botão de uma ação do Sistema (salvar uma seção, encerrar uma sessão), com a pergunta antes
 // do envio quando a ação pede (confirmacaoDa) e o próprio processo no botão enquanto ela está no
 // ar ("Salvando…", "Encerrando…"). A pergunta abre no popup comum (Confirmacao, o AlertDialog do
-// DS): o foco vai ao "Voltar sem enviar" ao abrir, volta ao botão ao cancelar e vai ao anúncio da
+// DS): o foco vai ao "Voltar" ao abrir, volta ao botão ao cancelar e vai ao anúncio da
 // tela ao enviar.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { confirmacaoDa, idDa, nomeDa, rotuloDa, type Acao } from '@/radar/acoes';

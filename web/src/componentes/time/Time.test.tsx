@@ -823,7 +823,7 @@ describe('Time: remover do Time', () => {
     expect(pergunta.textContent).toContain('as revisões dos PRs dela continuam no Histórico, com ela como autora, e no log do motor');
     expect(pergunta.textContent).toContain('Nas próximas revisões dos PRs dela a sessão não encontra o dossiê');
     expect(pergunta.textContent).not.toMatch(/apaga tudo/i);
-    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }));
+    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar' }));
     expect(t.post).not.toHaveBeenCalled();
   });
 
@@ -831,7 +831,7 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=bruno' });
     await assentar();
     await clicar('Remover @bruno do Time');
-    await clicar('Voltar sem enviar');
+    await clicar('Voltar');
     expect(t.post).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remover @bruno do Time' }));
@@ -841,7 +841,7 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=bruno' });
     await assentar();
     await clicar('Remover @bruno do Time');
-    act(() => { fireEvent.keyDown(screen.getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
+    act(() => { fireEvent.keyDown(screen.getByRole('button', { name: 'Voltar' }), { key: 'Escape' }); });
     expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(dossieDe('bruno')).toBeTruthy();
     expect(t.post).not.toHaveBeenCalled();

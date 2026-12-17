@@ -458,9 +458,9 @@ describe('Sistema: conta revisora e política', () => {
     // quando passa a valer, como o motor faz; sem mesa nem clique prometido
     expect(pergunta.textContent).toContain('O PR que a política anterior deixou esperando não é reavaliado');
     expect(pergunta.textContent).not.toContain('Precisa de você');
-    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }));
+    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar' }));
     expect(t.envios()).toEqual([]);
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     await assentar();
     expect(t.envios()).toEqual([]);
     // a edição continua no formulário, e o foco volta ao Salvar
@@ -627,7 +627,7 @@ describe('Sistema: conta revisora e política', () => {
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
     // a ampliação é calculada contra o motor de agora, que não publicava
     expect(screen.getByRole('alertdialog', { name: /Ampliar o que o motor publica sozinho/ }).textContent).toContain('publicar sozinho o pedido de mudanças (REQUEST_CHANGES)');
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     // e se o motor já ficou com o valor que ela pôs, não há o que mandar nem o que perguntar
     outra.trocar({ ...BRUTO, accounts: [{ ...CONTA, onReject: 'request_changes' }] });
     expect(na(CONTA_E_POLITICA).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
@@ -1030,7 +1030,7 @@ describe('Sistema: Claude', () => {
     const pergunta = screen.getByRole('alertdialog', { name: 'Pôr Chave no topo da ordem de uso?' });
     expect(pergunta.textContent).toContain('as revisões passam a gastar na API paga');
     expect(t.envios()).toEqual([]);
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
   });
 
@@ -1402,7 +1402,7 @@ describe('Sistema: padrões do time', () => {
     expect(pergunta.textContent).toContain('apaga todos os padrões do time');
     expect(pergunta.textContent).toContain('a revisão segue sem eles');
     expect(t.envios()).toEqual([]);
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
     expect(campo().value).toBe('   \n ');
     await clicarEm(na(PADROES), 'Salvar os padrões do time de @farol-bot');
@@ -1484,7 +1484,7 @@ describe('Sistema: quem está conectado', () => {
     await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão "Celular"');
     const pergunta = screen.getByRole('alertdialog', { name: 'Revogar a sessão "Celular"?' });
     expect(pergunta.textContent).toContain('Este navegador continua pareado');
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     await assentar();
     expect(t.envios()).toEqual([]);
     expect(t.esquecerSessao).not.toHaveBeenCalled();
@@ -1545,7 +1545,7 @@ describe('Sistema: quem está conectado', () => {
     const t = montar({ aoPostar: (rota) => (rota === '/api/auth/revoke' ? corpo({ ok: false, code: 'sessao_inexistente' }) : undefined) });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
-    await clicarEm(popup(), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
     await clicarEm(popup(), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');

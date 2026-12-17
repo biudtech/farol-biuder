@@ -983,7 +983,7 @@ describe('Histórico: ações do detalhe', () => {
     expect(t.post).not.toHaveBeenCalled();
     const pergunta = screen.getByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` });
     expect(pergunta.textContent).toContain('Nada é publicado no GitHub.');
-    await act(async () => { fireEvent.keyDown(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
+    await act(async () => { fireEvent.keyDown(within(pergunta).getByRole('button', { name: 'Voltar' }), { key: 'Escape' }); });
     // a pergunta fechou, e o detalhe continua aberto
     expect(screen.queryByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` })).toBeNull();
     expect(screen.getByRole('region', { name: `Revisão de ${NOME}` })).toBeTruthy();

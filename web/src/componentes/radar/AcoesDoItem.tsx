@@ -5,7 +5,7 @@
 // texto do processo, como "Cancelando…"). A ação que joga trabalho fora ou apaga (Cancelar,
 // contestação, remover do Time, as do Sistema que pedem) pergunta antes de enviar, num popup: o
 // AlertDialog do DS 1.0 (centrado no computador; no celular, uma folha de largura inteira presa
-// embaixo). Esc e Voltar sem enviar fecham sem enviar. O que o motor respondeu aparece embaixo dos botões e some
+// embaixo). Esc e Voltar fecham sem enviar. O que o motor respondeu aparece embaixo dos botões e some
 // sozinho (ResultadoNoItem).
 import { useEffect, useRef, useState } from 'react';
 import { Confirmacao, Spinner, ui } from '@/componentes/ui';

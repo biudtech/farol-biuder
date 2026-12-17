@@ -50,9 +50,9 @@ export function Dica({ rotulo, children }: { rotulo: string; children: ReactElem
 
 // A pergunta antes de uma ação que joga trabalho fora, apaga ou muda a política: o AlertDialog do
 // DS 1.0, igual em todo o app (Radar, Histórico, Time e Sistema). Centrado no computador; no
-// celular, uma folha de largura inteira presa embaixo. Esc e Voltar sem enviar fecham sem enviar.
+// celular, uma folha de largura inteira presa embaixo. Esc e Voltar fecham sem enviar.
 // O botão de confirmar é vermelho na ação destrutiva e o principal nas outras. O foco abre no
-// Voltar sem enviar (quem usa passa `voltar`) e quem abriu decide para onde ele volta.
+// Voltar (quem usa passa `voltar`) e quem abriu decide para onde ele volta.
 interface PropsDaConfirmacao {
   aberta: boolean;
   titulo: string;
@@ -78,7 +78,7 @@ export function Confirmacao({ aberta, titulo, texto, confirmar, rotuloDoConfirma
             <AlertDialogDescription id={idDoTexto}>{texto}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <button ref={voltar} type="button" className={classes(estilos.botao, estilos.fantasma)} onClick={aoVoltar}>Voltar sem enviar</button>
+            <button ref={voltar} type="button" className={classes(estilos.botao, estilos.fantasma)} onClick={aoVoltar}>Voltar</button>
             <button type="button" className={classes(estilos.botao, perigo ? estilos.perigo : estilos.primario)} aria-label={rotuloDoConfirmar} onClick={aoConfirmar}>
               {confirmar}
             </button>
