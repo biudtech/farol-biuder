@@ -301,4 +301,7 @@
 /* as ações dentro da gaveta da linha que abre */
 .acoesDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
 .soLeitorDoRecado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* o aviso dentro da gaveta: discreto, logo abaixo das ações, sem caixa */
+.notaDaGaveta { display: flex; align-items: center; gap: var(--esp-2); margin-top: calc(var(--esp-2) * -1); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.notaDaGaveta > svg { flex: none; width: 16px; height: 16px; }
 

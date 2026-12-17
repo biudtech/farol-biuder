@@ -250,7 +250,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
   padding-bottom: var(--esp-6);
   transition: opacity var(--dur-entrada) var(--curva-entrada) 60ms, padding var(--dur-entrada) var(--curva-entrada);
 }
-.cartao[data-expansivel="sim"] .faixa { padding-left: 0; }
+.cartao[data-expansivel="sim"] .faixa { padding-left: 0; gap: var(--esp-4); }
+/* na gaveta, o rodapé (o que a sessão faz agora, o tempo e as ações) fica numa faixa própria */
+.cartao[data-expansivel="sim"] .rodape { padding-top: var(--esp-3); border-top: 1px solid var(--borda-suave); }
 /* na linha que abre, o link do título não cobre a linha: o clique no cabeçalho abre a gaveta */
 .cartao[data-expansivel="sim"] .linkDoTitulo::after { content: none; }
 /* com o resumo no cabeçalho, a barra grande da gaveta só repetiria: fica para o leitor de tela */
@@ -266,8 +268,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 /* as etapas em passo a passo, na linha que abre: um círculo com o ícone, o nome embaixo e o traço
    que liga uma etapa à próxima (verde até onde a revisão chegou) */
 .cartao[data-expansivel="sim"] .etapas {
-  position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+  position: static; width: 100%; max-width: 640px; height: auto; overflow: visible; clip-path: none; white-space: normal;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-left: calc(var(--esp-5) * -1);
 }
 .cartao[data-expansivel="sim"] .etapa { position: relative; flex-direction: column; gap: var(--esp-2); }
 .cartao[data-expansivel="sim"] .etapa + .etapa::before {

@@ -41,7 +41,7 @@ function montar(itens: readonly PrDeFora[] = ITENS) {
 }
 
 const pilula = () => screen.getByRole('button', { name: /de fora da fila, ver os PRs/ });
-const painel = () => screen.getByRole('dialog', { name: 'De fora com justificativa' });
+const painel = () => screen.getByRole('dialog', { name: 'De fora da fila' });
 
 describe('De fora da fila: o botão e a pílula', () => {
   it('com zero PRs de fora, nem o botão nem a pílula aparecem, e o painel não existe', () => {
@@ -95,7 +95,7 @@ describe('De fora da fila: o painel', () => {
   it('diz quantos PRs ficaram de fora e que o Revisar funciona em todos', () => {
     montar();
     fireEvent.click(pilula());
-    expect(within(painel()).getByText('3 PRs que o Farol deixou de revisar sozinho. Não contam na fila. O Revisar continua funcionando em todos.')).toBeTruthy();
+    expect(within(painel()).getByText('3 PRs que o Farol não revisa sozinho. Dá para revisar qualquer um mesmo assim.')).toBeTruthy();
   });
 
   it('cada cartão abre com o motivo em destaque, o que aconteceu e quando volta', () => {
@@ -124,7 +124,8 @@ describe('De fora da fila: o painel', () => {
     const { disparar } = montar();
     fireEvent.click(pilula());
     const primeiro = within(painel()).getAllByRole('article')[0] as HTMLElement;
-    expect(nomes(within(primeiro).getAllByRole('button'))).toEqual(['Revisar mesmo assim PR #12 de dono/repo']);
+    // além da seta que abre a linha, a ação do PR
+    expect(nomes(within(primeiro).getAllByRole('button')).filter((n) => !n.startsWith('Ver os detalhes'))).toEqual(['Revisar mesmo assim PR #12 de dono/repo']);
     fireEvent.click(within(primeiro).getByRole('button', { name: 'Revisar mesmo assim PR #12 de dono/repo' }));
     expect(disparar).toHaveBeenCalledWith({ tipo: 'revisar', url: 'https://github.com/dono/repo/pull/12', mesmoAssim: true, alvo: 'dono/repo#12', nome: 'PR #12 de dono/repo' });
   });
@@ -134,7 +135,7 @@ describe('De fora da fila: o painel', () => {
     const { disparar } = montar([ignorado]);
     fireEvent.click(pilula());
     const cartao = within(painel()).getByRole('article');
-    expect(nomes(within(cartao).getAllByRole('button'))).toEqual(['Restaurar PR #20 de dono/repo', 'Revisar mesmo assim PR #20 de dono/repo']);
+    expect(nomes(within(cartao).getAllByRole('button')).filter((n) => !n.startsWith('Ver os detalhes'))).toEqual(['Restaurar PR #20 de dono/repo', 'Revisar mesmo assim PR #20 de dono/repo']);
     fireEvent.click(within(cartao).getByRole('button', { name: 'Restaurar PR #20 de dono/repo' }));
     expect(disparar).toHaveBeenCalledWith({ tipo: 'restaurar', chave: 'dono/repo#20', alvo: 'dono/repo#20', nome: 'PR #20 de dono/repo' });
   });

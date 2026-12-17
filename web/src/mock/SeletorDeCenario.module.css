@@ -2,7 +2,7 @@
   position: fixed;
   right: var(--esp-4);
   top: var(--esp-4);
-  z-index: 50;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: var(--esp-2);

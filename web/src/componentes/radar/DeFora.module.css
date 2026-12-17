@@ -70,26 +70,32 @@
 }
 .fechar:hover { background: var(--hover); }
 
+/* os filtros numa fileira só, que rola para o lado (os chips nunca quebram de linha) */
 .filtros {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-6);
+  padding: var(--esp-3) var(--esp-6);
+  overflow-x: auto;
+  scrollbar-width: none;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
 }
+.filtros::-webkit-scrollbar { display: none; }
 .filtro {
+  flex: none;
   min-height: 36px;
   padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borda-botao);
+  border: 1px solid var(--botao-contorno-borda);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--botao-contorno);
   color: var(--text);
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-entrada);
 }
-.filtro:hover { background: var(--hover); }
+.filtro:hover { background: var(--botao-contorno-hover); }
 .filtro[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
 .numeroDoFiltro { opacity: .8; }
 
@@ -114,7 +120,7 @@
 .iconeDoMotivo { flex: none; margin-top: 1px; }
 .textoDoMotivo { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
 .tituloDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }
-.detalheDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); overflow-wrap: anywhere; }
+.detalheDoMotivo { color: var(--text); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); overflow-wrap: anywhere; }
 
 /* Tela de celular: o painel ocupa a tela inteira. */
 @media (max-width: 760px) {
@@ -127,4 +133,11 @@
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
 }
+
+/* a lista do painel: uma superfície só com as linhas que abrem */
+.linhasDoPainel { container-type: inline-size; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); overflow: hidden; }
+.linhasDoPainel > * + * { border-top: 1px solid var(--borda-suave); }
+.volta { display: flex; align-items: flex-start; gap: var(--esp-2); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.volta > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); }
+.acoesDoMotivo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
 

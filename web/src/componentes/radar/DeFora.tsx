@@ -12,12 +12,13 @@
 // das ações (`resultado`, o anúncio discreto do Radar) vai dentro dele enquanto está aberto,
 // para ser visto e anunciado no modal; e quando o cartão com o foco sai (o PR foi para a revisão),
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
+import { CircleAlert, EyeOff, Hand, PowerOff, RotateCcw, Undo2, UserCheck, Users } from 'lucide-react';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { MotivoDeFora, PrDeFora } from '@/contratos/de-fora';
 import { contarPorMotivo, filtrarDeFora, fraseDoMotivo } from '@/radar/de-fora';
 import { nomeDoPr } from '@/radar/formato';
-import { ui } from '@/componentes/ui';
-import { AbrirNoGitHub, Cartao, Rodape } from '@/componentes/cartao/Cartao';
+import { Chip, ui } from '@/componentes/ui';
+import { AbrirNoGitHub, Cartao } from '@/componentes/cartao/Cartao';
 import { AcoesDoItem } from './AcoesDoItem';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './DeFora.module.css';
@@ -68,39 +69,33 @@ export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
   );
 }
 
-function Alerta() {
-  return (
-    <svg className={estilos.iconeDoMotivo} aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
-    </svg>
-  );
-}
 
+// Um ícone por motivo, na coluna da esquerda da linha.
+const ICONE_DO_MOTIVO: Record<MotivoDeFora, ReactNode> = {
+  estacionado: <CircleAlert aria-hidden="true" />,
+  outra_conta: <Users aria-hidden="true" />,
+  decisao_de_gente: <UserCheck aria-hidden="true" />,
+  pedido_retirado: <Undo2 aria-hidden="true" />,
+  regra_manual: <Hand aria-hidden="true" />,
+  auto_desligado: <PowerOff aria-hidden="true" />,
+  ignorado: <EyeOff aria-hidden="true" />,
+};
+const TOM_DO_INICIO = { falha: 'falha', aviso: 'aviso', ok: 'ok', neutro: undefined } as const;
+const CHIP_DO_MOTIVO = { falha: 'ruim', aviso: 'aviso', ok: 'ok', neutro: 'neutro' } as const;
+
+// Uma linha que abre por PR: fechada, o ícone do motivo, o PR e o motivo num chip; aberta, o que
+// aconteceu, quando volta e as ações (Revisar mesmo assim, Restaurar, Abrir no GitHub).
 const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDeFora; controle: ControleDeAcoes }) {
   const nome = nomeDoPr(item.key);
   const frase = fraseDoMotivo(item);
-  const topo = (
-    <div className={estilos.motivo} data-tom={frase.tom}>
-      <Alerta />
-      <div className={estilos.textoDoMotivo}>
-        <strong className={estilos.tituloDoMotivo}>{frase.titulo}</strong>
-        <span className={estilos.detalheDoMotivo}>{frase.detalhe}</span>
-      </div>
-    </div>
-  );
   // o ignorado ganha o Restaurar, o mesmo da seção Ignorados do Radar
   const restaurar = item.motivo === 'ignorado' ? [{ acao: { tipo: 'restaurar' as const, chave: item.key, alvo: item.key, nome } }] : [];
   const revisar = item.url ? [{ acao: { tipo: 'revisar' as const, url: item.url, mesmoAssim: true as const, alvo: item.key, nome } }] : [];
   const botoes = [...restaurar, ...revisar];
-  const acoes = (
-    <>
-      <AbrirNoGitHub chave={item.key} url={item.url} />
-      {botoes.length ? <AcoesDoItem pequeno botoes={botoes} controle={controle} /> : null}
-    </>
-  );
   return (
     <Cartao
-      compacto
+      linha
+      expansivel
       tom="fila"
       chave={item.key}
       url={item.url}
@@ -108,9 +103,16 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
       titulo={item.title || nome}
       contexto=""
       estado={`de fora da fila: ${frase.titulo}`}
-      topo={topo}
+      inicio={ICONE_DO_MOTIVO[item.motivo]}
+      tomDoInicio={TOM_DO_INICIO[frase.tom]}
+      botoes={<Chip tom={CHIP_DO_MOTIVO[frase.tom]}>{frase.titulo}</Chip>}
     >
-      <Rodape tom="fila" texto={frase.volta} acao={acoes} />
+      <p className={estilos.detalheDoMotivo}>{frase.detalhe}</p>
+      <p className={estilos.volta}><RotateCcw aria-hidden="true" />{frase.volta}</p>
+      <div className={estilos.acoesDoMotivo}>
+        {botoes.length ? <AcoesDoItem pequeno botoes={botoes} controle={controle} /> : null}
+        <AbrirNoGitHub icone chave={item.key} url={item.url} />
+      </div>
     </Cartao>
   );
 });
@@ -209,9 +211,9 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
       >
         <div className={estilos.cabecaDoPainel}>
           <div>
-            <h2 id={idDoTitulo} className={estilos.tituloDoPainel}>De fora com justificativa</h2>
+            <h2 id={idDoTitulo} className={estilos.tituloDoPainel}>De fora da fila</h2>
             <p id={idDaFrase} className={estilos.fraseDoPainel}>
-              {`${quantos(itens.length)} que o Farol deixou de revisar sozinho. Não contam na fila. O Revisar continua funcionando em todos.`}
+              {`${quantos(itens.length)} que o Farol não revisa sozinho. Dá para revisar qualquer um mesmo assim.`}
             </p>
           </div>
           <button ref={fechar} type="button" className={estilos.fechar} onClick={aoFechar} aria-label="Fechar o painel e voltar à fila">
@@ -235,7 +237,7 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
         ) : null}
 
         <div ref={lista} className={estilos.lista}>
-          {visiveis.length ? visiveis.map((item) => <CartaoDeFora key={item.key} item={item} controle={controle} />) : (
+          {visiveis.length ? <div className={estilos.linhasDoPainel}>{visiveis.map((item) => <CartaoDeFora key={item.key} item={item} controle={controle} />)}</div> : (
             <p className={ui.vazio}>Nenhum PR de fora da fila agora.</p>
           )}
         </div>
