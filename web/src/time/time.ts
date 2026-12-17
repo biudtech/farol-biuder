@@ -398,3 +398,20 @@ export function numerosDoCartao(n: NumerosDoAutor | undefined): NumeroDoCartao[]
   if (n.bloqueios !== undefined) caixas.push({ rotulo: 'pedidos de mudança', valor: String(n.bloqueios), tom: 'falha' });
   return caixas;
 }
+
+// O pódio do Time: os três que mais tiveram PR aprovado de primeira na janela do motor (os números
+// de GET /api/team). Empate: mais PRs, depois menos bloqueios, depois o login. Só entra quem tem
+// números (PR no período) e pelo menos um aprovado de primeira. A tela só ordena: nada é somado.
+export function podioDoTime(autores: readonly Autor[]): Autor[] {
+  return autores
+    .filter((a) => a.numeros && a.numeros.aprovadosDePrimeira > 0)
+    .sort((a, b) => {
+      const x = a.numeros as NonNullable<Autor['numeros']>;
+      const y = b.numeros as NonNullable<Autor['numeros']>;
+      return y.aprovadosDePrimeira - x.aprovadosDePrimeira
+        || y.prs - x.prs
+        || (x.bloqueios ?? 0) - (y.bloqueios ?? 0)
+        || a.login.localeCompare(b.login);
+    })
+    .slice(0, 3);
+}

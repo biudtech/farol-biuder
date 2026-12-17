@@ -216,3 +216,39 @@
 .avatarEsqueleto { width: 56px; height: 56px; flex: none; border-radius: 50%; }
 .esqueletoDoDossie { display: flex; flex-direction: column; gap: var(--esp-3); }
 .blocoEsqueleto { height: 64px; border-radius: var(--radius-linha); }
+
+/* ---------- o pódio ----------
+   O segundo à esquerda, o primeiro no meio e mais alto (com a coroa), o terceiro à direita. A base
+   de cada degrau é um bloco com o número; a altura diz a posição. A coroa é dourada (--ouro). */
+.podio { margin-bottom: var(--esp-2); display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-5) var(--esp-5) 0; background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); overflow: hidden; }
+.cabecaDoPodio { display: flex; align-items: center; gap: var(--esp-2); }
+.iconeDoPodio { width: 20px; height: 20px; color: var(--muted); }
+.tituloDoPodio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
+.botaoDaDica {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted);
+  font: inherit; font-size: var(--text-footnote); font-weight: 600; cursor: help;
+}
+.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; max-width: 640px; width: 100%; align-self: center; }
+.degrau { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); min-width: 0; }
+.degrauVazio { min-height: 1px; }
+.pessoaDoPodio {
+  display: flex; flex-direction: column; align-items: center; gap: var(--esp-1);
+  max-width: 100%; padding: var(--esp-2); border: 0; border-radius: 16px; background: transparent;
+  color: var(--text); font: inherit; cursor: pointer;
+  transition: transform var(--dur-entrada) var(--curva-mola), background-color var(--dur-rapida) var(--curva-entrada);
+}
+.pessoaDoPodio:hover { transform: translateY(-3px); background: var(--hover); }
+.fotoDoPodio { position: relative; display: inline-flex; padding-top: var(--esp-4); }
+.coroa { position: absolute; top: calc(var(--esp-2) * -1); left: 50%; width: 28px; height: 28px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
+.nomeDoPodio { max-width: 100%; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.valorDoPodio { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; font-variant-numeric: tabular-nums; }
+.valorDoPodio > span { font-size: var(--text-footnote); font-weight: 500; color: var(--muted); }
+.base {
+  display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: var(--esp-2);
+  border-radius: 16px 16px 0 0; background: var(--surface-2);
+  font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 700; color: var(--muted);
+}
+.degrau[data-posicao="1"] .base { height: 96px; background: var(--accent-soft); color: var(--accent-texto); }
+.degrau[data-posicao="2"] .base { height: 68px; }
+.degrau[data-posicao="3"] .base { height: 48px; }

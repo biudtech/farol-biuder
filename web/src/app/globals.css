@@ -58,6 +58,8 @@
   --divisor-marca: #e2e8f0;
   /* o rosa da BIUD (o do logo) no ícone da aba ativa do menu, pelo token do próprio DS */
   --rosa-biud: #c7154b;
+  /* o ouro da coroa do pódio */
+  --ouro: #eab308;
   --biud-menu-accent: var(--rosa-biud);
   --shadow: 0 4px 12px rgba(2, 6, 23, .08);
   --radius: 24px;
@@ -198,6 +200,7 @@
   --esqueleto-brilho: #3d4046;
   --divisor-marca: #3d4046;
   --rosa-biud: #f0507e;
+  --ouro: #facc15;
   --biud-menu-accent: var(--rosa-biud);
   --shadow: 0 4px 12px rgba(0, 0, 0, .5);
   --ok-texto: #86efac;

@@ -112,8 +112,8 @@ describe('seção Postadas hoje', () => {
     expect(parecer(cartao, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
     // a gaveta traz os chips dos checks e do card
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Checks obrigatóriosChecks ok · 1 herdado',
-      'CardCard 2/3',
+      'Checks obrigatóriosChecks passando · 1 herdado',
+      'CardCard 2 de 3',
     ]);
     expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
     expect(within(cartao).getByText('3ª rodada')).toBeTruthy();

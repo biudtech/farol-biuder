@@ -239,7 +239,7 @@ function pilula(rotulo: Pilula['rotulo'], tom: TomDaPilula, texto: string): Pilu
 }
 
 // O texto dos chips diz só o estado de agora, em duas ou três palavras (o nome do chip fica para o
-// leitor de tela): "Checks ok", "Card 2/3", "Aprovado". O detalhe (quais checks, quais critérios)
+// leitor de tela): "Checks passando", "Card 2 de 3", "Aprovado". O detalhe (quais checks, quais critérios)
 // fica na gaveta.
 function herdados(c: ChecksDoHead): string {
   if (!c.herdados.length) return '';
@@ -248,17 +248,17 @@ function herdados(c: ChecksDoHead): string {
 
 export function pilulaDosChecks(c: ChecksDoHead | undefined, semDado: string): Pilula {
   if (!c) return pilula('Checks obrigatórios', 'neutro', semDado);
-  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Checks pendentes');
+  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Checks a conferir');
   if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem checks exigidos');
   if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} ${c.naoVerdes.length === 1 ? 'check falhando' : 'checks falhando'}${herdados(c)}`);
-  return pilula('Checks obrigatórios', 'ok', `Checks ok${herdados(c)}`);
+  return pilula('Checks obrigatórios', 'ok', `Checks passando${herdados(c)}`);
 }
 
 export function pilulaDosCriterios(criterios: readonly CriterioDoCard[] | undefined, card: string | undefined, semDado: string): Pilula {
   if (!criterios?.length) return pilula('Card', 'neutro', card ? 'Card sem critérios' : semDado);
   const atendidos = criterios.filter((c) => c.atende === true).length;
-  if (atendidos === criterios.length) return pilula('Card', 'ok', 'Card ok');
-  return pilula('Card', 'aviso', `Card ${atendidos}/${criterios.length}`);
+  if (atendidos === criterios.length) return pilula('Card', 'ok', 'Card atendido');
+  return pilula('Card', 'aviso', `Card ${atendidos} de ${criterios.length}`);
 }
 
 export function pilulaDoParecer(acao: string | undefined): Pilula {
@@ -275,9 +275,9 @@ export function pilulaDoParecer(acao: string | undefined): Pilula {
 export function pilulasDaSessao(etapa: number, card?: string): Pilula[] {
   let doCard = pilula('Card', 'neutro', 'Sem card');
   if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Card pendente');
-  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo card');
+  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo o card');
   else if (card) doCard = pilula('Card', 'ok', 'Card lido');
-  return [pilula('Checks obrigatórios', 'neutro', 'Checks no fim'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
+  return [pilula('Checks obrigatórios', 'neutro', 'Checks ao final'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
 }
 
 export function pilulasDaFalha(etapa: number): Pilula[] {
@@ -293,7 +293,7 @@ export function pilulasDaFalha(etapa: number): Pilula[] {
 export function pilulasDaPostada(acao: string | undefined, card: string | undefined, detalhe: Revisao | undefined, carregando: boolean): Pilula[] {
   return [
     pilulaDosChecks(detalhe?.checks, carregando ? 'Lendo checks' : 'Checks sem registro'),
-    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Lendo card' : 'Sem card'),
+    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Lendo o card' : 'Sem card'),
     pilulaDoParecer(acao),
   ];
 }

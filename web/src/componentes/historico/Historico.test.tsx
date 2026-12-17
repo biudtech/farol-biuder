@@ -1175,7 +1175,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     expect(pilulas()[0]).toBe('Checks obrigatóriosLendo checks');
     expect(screen.getByText('Carregando os achados, os critérios e a execução desta revisão.')).toBeTruthy();
     await act(async () => { soltar(corpo({ found: true, decision: complemento })); await Promise.resolve(); await Promise.resolve(); });
-    expect(pilulas()[0]).toBe('Checks obrigatóriosChecks ok · 1 herdado');
+    expect(pilulas()[0]).toBe('Checks obrigatóriosChecks passando · 1 herdado');
     expect(screen.queryByText(/Carregando os achados/)).toBeNull();
   });
 

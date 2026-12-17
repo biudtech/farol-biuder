@@ -28,6 +28,7 @@ import { Dossie, type LeituraDoDossie } from './Dossie';
 import { ListaDoTime, idDoBotao } from './ListaDoTime';
 import { useEnderecoDoTime, useTime } from './useTime';
 import estilos from './Time.module.css';
+import { Podio } from './Podio';
 
 // o teto do campo de busca: um nome não passa disto
 const TETO_DA_BUSCA = 100;
@@ -251,6 +252,7 @@ export function Time({ app = appDoNavegador }: Props) {
                     Atenção: {time.descartados} pessoa(s) chegaram do motor em formato que esta tela não lê e ficaram de fora.
                   </p>
                 ) : null}
+                {!busca && autoresMostrados.length ? <Podio autores={autoresMostrados} aoAbrir={aoAbrir} /> : null}
                 {mostradas ? <ListaDoTime autores={autoresMostrados} soComPerfil={semDossieMostrados} pessoas={pessoas} aoAbrir={aoAbrir} aoEditar={aoEditar} /> : null}
                 {total === 0 ? (
                   <Empty className={estilos.vazioDoTime}>
