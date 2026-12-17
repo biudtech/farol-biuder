@@ -59,7 +59,7 @@ describe('seção Postadas hoje', () => {
     expect(screen.getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
   });
 
-  it('só as de hoje e publicadas, uma linha por revisão, com o desfecho em ícone e palavra na cor do que saiu', () => {
+  it('só as de hoje e publicadas, uma linha que abre por revisão, com o desfecho em ícone e chip na cor do que saiu', () => {
     render(
       <PostadasHoje
         agora={AGORA}
@@ -77,7 +77,7 @@ describe('seção Postadas hoje', () => {
     expect(cartoes.every((c) => c.getAttribute('data-linha') === 'sim')).toBe(true);
     expect(cartoes[0]?.getAttribute('aria-label')).toBe('dono/repo#12: Aprovação. Publicado automaticamente.');
     expect(parecer(cartoes[0] as HTMLElement, 'Aprovado').getAttribute('data-tom')).toBe('ok');
-    expect(parecer(cartoes[1] as HTMLElement, 'Pediu mudanças').getAttribute('data-tom')).toBe('falha');
+    expect(parecer(cartoes[1] as HTMLElement, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
     expect(parecer(cartoes[2] as HTMLElement, 'Comentado').getAttribute('data-tom')).toBe('aviso');
   });
 
@@ -93,8 +93,13 @@ describe('seção Postadas hoje', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
     const cartao = screen.getByRole('article');
     expect(parecer(cartao, 'Aprovado')).toBeTruthy();
-    expect(within(cartao).getByText(/^postado às \d\d:\d\d · card BT-7$/)).toBeTruthy();
-    expect(within(cartao).queryByRole('list', { name: 'Resumo' })).toBeNull();
+    expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText('card BT-7')).toBeTruthy();
+    // na gaveta, os chips dizem o traço com texto neutro, nunca inventado
+    expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '\u2013Checks obrigatóriosSem leitura gravada',
+      '\u2013CardBT-7: critérios não declarados',
+    ]);
   });
 
   it('com o detalhe de GET /api/decision: a rodada, os bloqueios no chip e o bloqueio embaixo', async () => {
@@ -104,8 +109,15 @@ describe('seção Postadas hoje', () => {
     await act(async () => {});
     expect(cliente.get).toHaveBeenCalledTimes(1);
     expect(cliente.get.mock.calls[0]?.[0]).toBe('/api/decision?key=dono%2Frepo%2312&id=d1');
-    expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('falha');
-    expect(within(cartao).getByText(/^postado às \d\d:\d\d · 3ª rodada · card BT-7$/)).toBeTruthy();
+    expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('ruim');
+    // a gaveta traz os chips dos checks e do card
+    expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '✓Checks obrigatóriosVerdes · osv herdado da base',
+      '!Card2 de 3 critérios atendidos',
+    ]);
+    expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText('3ª rodada')).toBeTruthy();
+    expect(within(cartao).getByText('card BT-7')).toBeTruthy();
     expect(within(cartao).getByText(/^Editar falha sempre com o histórico vazio/)).toBeTruthy();
   });
 

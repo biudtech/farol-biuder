@@ -65,7 +65,9 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.getByRole('link', { name: /^dono\/repo#12/ }).getAttribute('href')).toBe(URL_DO_PR);
     expect(screen.getByText('ana')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Corrige o cálculo' })).toBeTruthy();
-    expect(screen.getByText('14 arquivos · pedido por @bia')).toBeTruthy();
+    // a linha fechada diz quem pediu; o tamanho do PR vai num chip da gaveta
+    expect(screen.getByText('pedido por @bia')).toBeTruthy();
+    expect(screen.getByText('14 arquivos')).toBeTruthy();
     const ocupado = screen.getByRole('button', { name: 'Revisando PR #12 de dono/repo' }) as HTMLButtonElement;
     // ocupado, mas focável: aria-disabled em vez de disabled, para o foco do clique ter onde ficar
     expect(ocupado.getAttribute('aria-disabled')).toBe('true');
@@ -104,10 +106,10 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
   });
 
-  it('o card lido vai para a linha de contexto, sem pílula; o perfil do Claude fica fora do Radar', () => {
+  it('o card lido vira um chip na gaveta; o perfil do Claude fica fora do Radar', () => {
     const { controle } = controleFalso();
     render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} />);
-    expect(screen.getByText(/card BT-3120$/)).toBeTruthy();
+    expect(screen.getByText('Card BT-3120 lido')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
     expect(screen.queryByText(/Claude:/)).toBeNull();
   });

@@ -18,6 +18,8 @@ export interface BotaoDoItem {
   primario?: boolean;
   // botão sem contorno (Ignorar, Cancelar)
   fantasma?: boolean;
+  // ação que interrompe ou desfaz (Cancelar): o texto em vermelho
+  perigo?: boolean;
   // o que o botão diz enquanto a ação dele está no ar; sem isto, "Enviando…"
   ocupado?: string;
 }
@@ -123,7 +125,7 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
       ) : null}
       {botoes.length ? (
         <div className={estilos.botoes}>
-          {botoes.map(({ acao, primario, fantasma, ocupado }) => {
+          {botoes.map(({ acao, primario, fantasma, perigo, ocupado }) => {
             const esteEnvia = enviando === idDa(acao);
             return (
               <button
@@ -133,7 +135,7 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
                   else botoesNaTela.current.delete(idDa(acao));
                 }}
                 type="button"
-                className={classes(ui.botao, primario && ui.primario, fantasma && ui.fantasma, pequeno && ui.pequeno)}
+                className={classes(ui.botao, primario && ui.primario, fantasma && ui.fantasma, perigo && ui.textoDePerigo, pequeno && ui.pequeno)}
                 disabled={enviando !== null}
                 aria-label={esteEnvia ? `Enviando: ${nomeDa(acao)}` : nomeDa(acao)}
                 onClick={() => {

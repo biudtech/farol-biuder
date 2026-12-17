@@ -1,22 +1,23 @@
 'use client';
 
-// A seção "Em análise": um cartão por sessão em curso (o cartão único, src/componentes/cartao). O
-// cabeçalho diz o PR, o autor e o contexto; as pílulas, o que já se sabe
-// dos checks, do card (a chave `card` da sessão) e do parecer; a faixa, a porcentagem da revisão
-// inteira com a barra única, as etapas do motor (que nunca recuam), o tempo, o típico e o que a
-// sessão faz agora. Depois das sessões vêm as que sumiram sem resultado e cujo PR não está mais na fila
-// (com o PR na fila, a falha aparece no cartão da fila).
+// A seção "Em análise": uma linha que abre por sessão em curso (o cartão único, src/componentes/cartao).
+// Fechada, a linha diz a etapa atual (o ícone), o PR, o autor, o que a sessão faz, a mini barra com a
+// porcentagem e quanto falta. Aberta, as etapas do motor em passo a passo (nunca recuam), o card lido,
+// o arquivo da vez, o tempo decorrido e as ações. Depois das sessões vêm as que sumiram sem resultado
+// e cujo PR não está mais na fila (com o PR na fila, a falha aparece no cartão da fila).
 import { memo, useState, type ReactNode } from 'react';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
 import { Botao, Secao, ui } from '@/componentes/ui';
+import { Badge } from '@biudtech/ui';
+import { AtSign, FileCode, Info, Ticket } from 'lucide-react';
 import {
-  andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso,
+  andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, faltaCurto,
   SEM_SINAL_MS, tempoDecorrido, ultimoEvento,
 } from '@/radar/cartao';
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, useAgora, usePassou } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, estilosDoCartao, Faixa, ICONE_DA_ETAPA, useAgora, usePassou } from '@/componentes/cartao/Cartao';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
 
@@ -48,6 +49,38 @@ function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de, acao }: P
   const tempo = s.startedAt ? tempoDecorrido(agora - s.startedAt) : '';
   const apoio = andamento.apoio.startsWith('típico') ? '' : andamento.apoio;
   return <Faixa andamento={{ ...andamento, apoio }} de={de} tempo={tempo} acao={acao} />;
+}
+
+// O resumo da linha fechada: a mini barra (decorativa), a porcentagem e quanto falta. Sem relógio: só
+// muda quando o motor manda progresso novo.
+function ResumoDaSessao({ sessao: s }: { sessao: SessaoAtiva }) {
+  const p = s.progresso;
+  if (!p) return null;
+  const pct = Math.round(p.percentual);
+  const falta = faltaCurto(p.restanteEstimadoMs);
+  return (
+    <>
+      <span className={estilosDoCartao.miniBarra} aria-hidden="true">
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false">
+          <rect className={estilosDoCartao.cheio} x={0} y={0} width={pct} height={10} />
+        </svg>
+      </span>
+      <span className={estilosDoCartao.numero}>{pct}%</span>
+      {falta ? <span className={estilosDoCartao.falta}>{falta}<span className={ui.soLeitor}> para terminar</span></span> : null}
+    </>
+  );
+}
+
+// Os chips da gaveta: o card (lido, ou ainda lendo) e o tamanho do PR.
+function ChipsDaSessao({ sessao: s, etapa }: { sessao: SessaoAtiva; etapa: number }) {
+  return (
+    <span className={estilos.chips}>
+      {s.card && etapa > CARD
+        ? <Badge variant="success"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />Card {s.card} lido</Badge>
+        : <Badge variant="neutral"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />{etapa > CARD ? 'Nenhum card lido' : 'Lendo o card'}</Badge>}
+      {s.arquivosPr ? <Badge variant="neutral"><FileCode aria-hidden="true" className={estilos.iconeDoChip} />{s.arquivosPr} {s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}</Badge> : null}
+    </span>
+  );
 }
 
 interface PropsDaSessao {
@@ -83,29 +116,34 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
     acao = (
       <AcoesDoItem
         pequeno
-        botoes={[{ acao: { tipo: 'cancelar', id: s.id, alvo: `sessao:${s.id}`, nome: `a sessão de ${de}` }, fantasma: true, ocupado: 'Cancelando…' }]}
+        botoes={[{ acao: { tipo: 'cancelar', id: s.id, alvo: `sessao:${s.id}`, nome: `a sessão de ${de}` }, fantasma: true, perigo: true, ocupado: 'Cancelando…' }]}
         controle={controle}
       />
     );
   }
+  const Icone = ICONE_DA_ETAPA[etapa] ?? ICONE_DA_ETAPA[0];
   return (
     <Cartao
+      linha
+      expansivel
       tom={mudo ? 'aviso' : 'rodando'}
       chave={chave || de}
       url={s.pr?.url}
       autor={s.pr?.author}
       titulo={s.pr?.title || de}
-      contexto={[contextoDaSessao(s), s.card && etapa > CARD ? `card ${s.card}` : ''].filter(Boolean).join(' · ')}
+      contexto={s.pedido?.por ? [{ icone: <AtSign aria-hidden="true" />, texto: contextoDaSessao({ pedido: s.pedido }) }] : []}
       estado={mudo ? 'em análise, sem sinal do modelo' : 'em análise'}
-      botoes={(
-        <>
-          <BotaoOcupado texto={etapa >= POSTAGEM ? 'Postando' : 'Revisando'} de={de} chave={chave || undefined} />
-          {chave ? <AbrirNoGitHub icone chave={chave} url={s.pr?.url} /> : null}
-        </>
-      )}
+      inicio={Icone ? <Icone aria-hidden="true" /> : undefined}
+      tomDoInicio={mudo ? 'aviso' : 'marca'}
+      resumo={<ResumoDaSessao sessao={s} />}
+      botoes={<BotaoOcupado texto={etapa >= POSTAGEM ? 'Postando' : 'Revisando'} de={de} chave={chave || undefined} />}
     >
-      <FaixaDaSessao sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de} acao={acao} />
-      {!s.cancelled && s.cancellable === false ? <p className={estilos.nota}>A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
+      <ChipsDaSessao sessao={s} etapa={etapa} />
+      <FaixaDaSessao
+        sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de}
+        acao={<>{acao}{chave ? <AbrirNoGitHub icone chave={chave} url={s.pr?.url} /> : null}</>}
+      />
+      {!s.cancelled && s.cancellable === false ? <p className={estilos.nota}><Info aria-hidden="true" />A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
     </Cartao>
   );
 });
@@ -176,8 +214,10 @@ export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENH
   return (
     <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
       {vazio ? <p className={ui.vazio}>Nenhuma sessão em curso.</p> : (
-        <div className={estilos.cartoes}>
-          {sessoes.map((s) => (
+        <div className={estilos.listaDaSecao}>
+          {sessoes.length ? (
+            <div className={estilos.linhas}>
+              {sessoes.map((s) => (
             <CartaoDaSessao
               key={s.id}
               sessao={s}
@@ -186,7 +226,9 @@ export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENH
               desvio={desvio}
               controle={controle}
             />
-          ))}
+              ))}
+            </div>
+          ) : null}
           {falhas.map((f) => (
             <CartaoDaFalha key={`falha:${f.chave}`} falha={f} iniciadaEm={iniciadas.get(f.chave)} controle={controle} />
           ))}

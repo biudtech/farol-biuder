@@ -12,7 +12,7 @@
 // Ao clicar em Revisar agora o cartão vira "Iniciando a revisão." na hora, antes do motor; e o
 // PR cuja última sessão sumiu sem resultado mostra a falha no próprio cartão, com Tentar de novo;
 // ela some sozinha (useFalhas), sem botão de dispensar.
-import { Hourglass } from 'lucide-react';
+import { Clock, Hourglass } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import type { Retentativa } from '@/contratos/de-fora';
 import type { DetalheDaEspera, EsperaConflito, Estacionado, InicioAutomatico, ItemDaFila, PrEmEspera } from '@/contratos/radar';
@@ -72,7 +72,8 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
   // rascunho, que não tem frase, ganha marca
   const marcas = pr.isDraft ? <Chip pequeno>rascunho</Chip> : undefined;
   const comum = {
-    chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, contexto: contextoDaFila(pr), marcas, linha: true,
+    chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, marcas, linha: true,
+    contexto: contextoDaFila(pr) ? [{ icone: <Clock aria-hidden="true" />, texto: contextoDaFila(pr) }] : [],
     inicio: <span aria-hidden="true">{posicao}º</span>,
   };
   const github = <AbrirNoGitHub icone chave={pr.key} url={pr.url} />;
@@ -175,7 +176,7 @@ export const Fila = memo(function Fila({
               url={pr.url}
               autor={pr.author}
               titulo={pr.title || nome}
-              contexto="esperando vaga"
+              contexto={[{ icone: <Hourglass aria-hidden="true" />, texto: 'esperando vaga' }]}
               estado="esperando vaga de execução"
               inicio={<Hourglass aria-hidden="true" />}
               tomDoInicio="aviso"

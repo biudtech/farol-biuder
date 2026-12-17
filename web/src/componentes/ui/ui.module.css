@@ -168,8 +168,8 @@
   min-height: 40px;
   padding: 0 var(--esp-4);
   border-radius: var(--radius-botao);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--botao-contorno-borda);
+  background: var(--botao-contorno);
   color: var(--text);
   font-weight: 600;
   font-size: var(--text-subhead);
@@ -179,7 +179,7 @@
   white-space: nowrap;
   transition: background-color .15s, transform .1s;
 }
-.botao:hover { background: var(--surface-2); color: var(--text); }
+.botao:hover { background: var(--botao-contorno-hover); color: var(--text); }
 .botao:active { transform: scale(.98); }
 .botao:disabled { opacity: .4; cursor: default; }
 .primario { border-color: var(--botao-principal); background: var(--botao-principal); color: var(--botao-principal-texto); }
@@ -187,6 +187,9 @@
 .perigo { border-color: var(--botao-perigo); background: var(--botao-perigo); color: var(--botao-perigo-texto); }
 .perigo:hover { background: var(--botao-perigo); color: var(--botao-perigo-texto); filter: brightness(1.08); }
 .fantasma { border-color: transparent; background: transparent; color: var(--text); }
+/* a ação que interrompe ou desfaz (Cancelar): texto em vermelho, fundo vermelho suave no ponteiro */
+.botao.textoDePerigo, .botao.textoDePerigo:hover { color: var(--danger-texto); }
+.botao.textoDePerigo:hover { background: var(--danger-soft); }
 .fantasma:hover { background: var(--surface-2); color: var(--text); }
 .pequeno, .botaoPequeno { padding: 0 var(--esp-3); }
 .link {

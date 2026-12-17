@@ -9,17 +9,17 @@
 // mais recentes: num dia cheio, as mais antigas do dia ficam só no Histórico, e o link do
 // cabeçalho leva para lá.
 import Link from 'next/link';
-import { CircleCheck, CircleDashed, CircleX, MessageCircle } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Ticket } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
-import { Secao, ui } from '@/componentes/ui';
+import { Chip, Secao, ui, type Tom } from '@/componentes/ui';
 import { caminhoDoDetalhe } from '@/historico/consulta';
-import { contextoDaPostada, pilulasDaPostada, type TomDaPilula } from '@/radar/cartao';
+import { pedacosDaPostada, pilulasDaPostada, type TomDaPilula } from '@/radar/cartao';
 import { nomeDoPr } from '@/radar/formato';
 import { postadasDeHoje, type Postada } from '@/radar/postadas';
 import type { Cliente } from '@/transporte/cliente';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, estilosDoCartao, FaixaDaFila } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, FaixaDaFila } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -59,14 +59,21 @@ function useDetalhes(postadas: readonly Postada[], cliente: Pick<Cliente, 'get'>
 }
 
 // O desfecho na cor do que saiu (aprovado verde, pediu mudanças vermelho, comentado âmbar): o ícone na
-// coluna da esquerda e a palavra à direita. A cor nunca vai sozinha.
+// coluna da esquerda e o chip à direita. A cor nunca vai sozinha.
 const TOM_DO_PARECER: Record<TomDaPilula, 'ok' | 'falha' | 'aviso' | undefined> = { ok: 'ok', falha: 'falha', aviso: 'aviso', neutro: undefined };
+const CHIP_DO_PARECER: Record<TomDaPilula, Tom> = { ok: 'ok', falha: 'ruim', aviso: 'aviso', neutro: 'neutro' };
 const ICONE_DO_PARECER: Record<TomDaPilula, ReactNode> = {
   ok: <CircleCheck aria-hidden="true" />,
   falha: <CircleX aria-hidden="true" />,
   aviso: <MessageCircle aria-hidden="true" />,
   neutro: <CircleDashed aria-hidden="true" />,
 };
+
+const ICONE_DO_PEDACO = {
+  hora: <Clock aria-hidden="true" />,
+  rodada: <RotateCw aria-hidden="true" />,
+  card: <Ticket aria-hidden="true" />,
+} as const;
 
 function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   p: Postada;
@@ -76,37 +83,37 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   controle?: ControleDeAcoes;
 }) {
   const nome = nomeDoPr(p.chave);
-  const parecer = pilulasDaPostada(p.acao, p.card, detalhe, carregando)[2];
+  const [checks, card, parecer] = pilulasDaPostada(p.acao, p.card, detalhe, carregando);
   const bloqueio = p.acao === 'request_changes' ? detalhe?.achados?.find((a) => a.severidade === 'blocking')?.titulo : undefined;
-  let revisar = null;
-  if (iniciadaEm !== undefined) revisar = <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />;
-  else if (p.url && controle) {
-    revisar = <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />;
-  }
+  const iniciando = iniciadaEm !== undefined;
   return (
     <Cartao
       linha
-      tom={iniciadaEm !== undefined ? 'rodando' : 'fila'}
+      expansivel
+      tom={iniciando ? 'rodando' : 'fila'}
       chave={p.chave}
       url={p.url ?? undefined}
       autor={p.autor}
       titulo={p.titulo}
-      contexto={contextoDaPostada(p, detalhe)}
+      contexto={pedacosDaPostada(p, detalhe).map((x) => ({ icone: ICONE_DO_PEDACO[x.tipo], texto: x.texto }))}
       estado={iniciadaEm !== undefined ? 'iniciando a revisão' : p.desfecho}
       hrefDoTitulo={p.endereco}
       rotuloDoLink={`ver o resultado de ${p.chave}`}
       inicio={parecer ? ICONE_DO_PARECER[parecer.tom] : undefined}
       tomDoInicio={parecer ? TOM_DO_PARECER[parecer.tom] : undefined}
-      botoes={(
-        <>
-          {parecer && iniciadaEm === undefined ? <span className={estilosDoCartao.desfecho} data-tom={TOM_DO_PARECER[parecer.tom]}>{parecer.texto}</span> : null}
-          {revisar}
-          <AbrirNoGitHub icone chave={p.chave} url={p.url} />
-        </>
-      )}
+      botoes={iniciando
+        ? <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />
+        : (parecer ? <Chip tom={CHIP_DO_PARECER[parecer.tom]}>{parecer.texto}</Chip> : null)}
+      pilulas={checks && card ? [checks, card] : undefined}
     >
-      {iniciadaEm !== undefined ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
-      {iniciadaEm === undefined && bloqueio ? <FaixaDaFila texto={bloqueio} /> : null}
+      {iniciando ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
+      {!iniciando && bloqueio ? <FaixaDaFila texto={bloqueio} ponto="falha" /> : null}
+      <div className={estilos.acoesDaGaveta}>
+        {!iniciando && p.url && controle ? (
+          <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />
+        ) : null}
+        <AbrirNoGitHub icone chave={p.chave} url={p.url} />
+      </div>
     </Cartao>
   );
 }

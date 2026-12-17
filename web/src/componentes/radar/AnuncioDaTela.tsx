@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { RecadoNaTela } from '@/estado/app';
 import type { ResultadoDaAcao } from './useAcoes';
@@ -6,6 +7,8 @@ import estilos from './Radar.module.css';
 // O que diferencia erro de informação não é só a cor: cada linha começa dizendo o que é.
 const ROTULO_DO_RESULTADO: Record<ResultadoDaAcao['tom'], string> = { erro: 'Erro:', ok: '', info: '' };
 const ROTULO_DO_RECADO: Record<RecadoNaTela['tom'], string> = { erro: 'Erro avisado pelo motor:', ok: 'Aviso do motor:', info: 'Aviso do motor:' };
+// À vista, o ícone diz o tipo; o rótulo fica para o leitor de tela.
+const ICONE_DO_RECADO = { erro: CircleAlert, ok: CircleCheck, info: Info } as const;
 
 interface Props {
   regiao: RefObject<HTMLDivElement | null>;
@@ -29,12 +32,15 @@ export function AnuncioDaTela({ regiao, resultado, recados }: Props) {
           {resultado.texto}
         </p>
       ) : null}
-      {recados.map((recado) => (
-        <p key={recado.n} className={estilos.recado} data-tom={recado.tom} data-visivel="sim">
-          <strong>{ROTULO_DO_RECADO[recado.tom]} </strong>
-          {recado.texto}
-        </p>
-      ))}
+      {recados.map((recado) => {
+        const Icone = ICONE_DO_RECADO[recado.tom];
+        return (
+          <p key={recado.n} className={estilos.recado} data-tom={recado.tom} data-visivel="sim">
+            <Icone aria-hidden="true" />
+            <span><strong className={estilos.soLeitorDoRecado}>{ROTULO_DO_RECADO[recado.tom]} </strong>{recado.texto}</span>
+          </p>
+        );
+      })}
     </div>
   );
 }

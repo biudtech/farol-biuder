@@ -63,14 +63,18 @@
 
 
 .nota {
-  padding: var(--esp-2) var(--esp-3);
-  border-radius: 8px;
-  background: var(--info-soft);
-  color: var(--info-texto);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+.nota > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); color: var(--muted); }
 
 
 .botoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
@@ -157,35 +161,44 @@
    discretos, e saem sozinhos (nenhuma notificação eterna). Vazio, não ocupa espaço. O fundo é
    opaco (a cor suave pintada sobre a superfície). */
 .anuncio {
-  position: sticky;
-  bottom: var(--esp-3);
-  z-index: 10;
+  position: fixed;
+  right: var(--esp-6);
+  bottom: var(--esp-6);
+  z-index: 45;
+  width: min(400px, calc(100vw - var(--esp-8)));
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--esp-2);
+}
+@media (max-width: 767px) {
+  /* no celular, logo acima da barra de baixo */
+  .anuncio { right: var(--esp-4); bottom: calc(var(--esp-9) + var(--esp-7) + var(--esp-2)); width: calc(100vw - var(--esp-7)); }
 }
 .anuncio:empty { display: none; }
 .anuncio:focus { outline: none; }
+/* o recado: o toast do DS, um cartão na superfície com sombra, o ícone do tipo na cor dele e o texto
+   na cor do texto (a cor nunca vai sozinha: o ícone e o rótulo para o leitor de tela dizem o tipo) */
 .recado {
-  max-width: 100%;
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borda-campo);
-  border-radius: 10px;
-  background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--surface);
-  color: var(--ok-texto);
-  box-shadow: var(--shadow);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow);
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
+  animation: entraDeBaixo var(--dur-entrada) var(--curva-entrada) both;
 }
-.recado[data-tom="info"] {
-  background: linear-gradient(var(--info-soft), var(--info-soft)), var(--surface);
-  color: var(--info-texto);
-}
-.recado[data-tom="erro"] {
-  background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
-  color: var(--danger-texto);
+.recado > svg { flex: none; width: 20px; height: 20px; color: var(--ok-texto); }
+.recado[data-tom="info"] > svg { color: var(--info-texto); }
+.recado[data-tom="erro"] > svg { color: var(--danger-texto); }
+@keyframes entraDeBaixo {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
 }
 /* o resultado da ação já está à vista no lugar dela: aqui só para o leitor de tela, e à vista
    quando o anúncio recebe o foco */
@@ -279,4 +292,13 @@
 .detalheDoAviso { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
 .detalheDoAviso > summary { cursor: pointer; width: fit-content; }
 .detalheDoAviso > code { display: block; margin-top: var(--esp-1); overflow-wrap: anywhere; }
+
+/* a seção com a lista de linhas e, embaixo, os cartões das sessões que falharam */
+.listaDaSecao { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
+/* os chips da gaveta (Badge do DS) com ícone de 14 px */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.iconeDoChip { width: 14px; height: 14px; flex: none; }
+/* as ações dentro da gaveta da linha que abre */
+.acoesDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
+.soLeitorDoRecado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

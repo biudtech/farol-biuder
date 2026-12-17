@@ -40,6 +40,12 @@ function minutos(ms: number): number {
   return Math.max(1, Math.round(ms / MINUTO_MS));
 }
 
+// O quanto falta, curto, para o cabeçalho da linha fechada: "~5 min", "< 1 min".
+export function faltaCurto(ms: number | undefined): string {
+  if (ms === undefined) return '';
+  return ms < MINUTO_MS ? '< 1 min' : `~${Math.round(ms / MINUTO_MS)} min`;
+}
+
 function termina(ms: number | undefined): string {
   if (ms === undefined) return '';
   return ms < MINUTO_MS ? 'termina em menos de 1 min' : `termina em cerca de ${Math.round(ms / MINUTO_MS)} min`;
@@ -316,6 +322,20 @@ export function rotuloDoPerfil(id: string | undefined, perfis: readonly { id: st
 export function contextoDaFila(pr: { updatedAt?: string }, fuso?: string): string {
   const quando = dataHora(pr.updatedAt, fuso);
   return quando ? `atualizado em ${quando}` : '';
+}
+
+// Os pedaços do contexto da postada, para a tela pôr o ícone de cada um.
+export interface PedacoDaPostada { tipo: 'hora' | 'rodada' | 'card'; texto: string }
+
+export function pedacosDaPostada(r: { card?: string; resolvedAt?: number }, detalhe: Revisao | undefined, fuso?: string): PedacoDaPostada[] {
+  const rodada = rodadaDesta(detalhe)?.rodada;
+  const card = r.card ?? detalhe?.card;
+  const hora = horaCurta(r.resolvedAt, fuso);
+  const pedacos: PedacoDaPostada[] = [];
+  if (hora) pedacos.push({ tipo: 'hora', texto: `postado às ${hora}` });
+  if (rodada && rodada > 1) pedacos.push({ tipo: 'rodada', texto: `${rodada}ª rodada` });
+  if (card) pedacos.push({ tipo: 'card', texto: `card ${card}` });
+  return pedacos;
 }
 
 export function contextoDaPostada(r: { card?: string; resolvedAt?: number }, detalhe: Revisao | undefined, fuso?: string): string {
