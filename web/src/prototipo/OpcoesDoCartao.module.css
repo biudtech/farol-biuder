@@ -99,3 +99,44 @@
   .nomeDoPasso { display: none; }
   .passo[data-estado="agora"] .nomeDoPasso { display: block; }
 }
+
+/* os chips de estado (Badge do DS) com ícone de 14 px */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin-top: var(--esp-1); }
+.iconeDoChip, .iconeDoChip svg { width: 14px; height: 14px; flex: none; }
+.iconeDoChip { display: inline-flex; }
+.linhaPostada { display: flex; align-items: flex-start; gap: var(--esp-4); padding: var(--esp-4) var(--esp-5); transition: background-color var(--dur-rapida) var(--curva-entrada); }
+.linhaPostada:hover { background: var(--hover); }
+.linhaPostada .corpoC { gap: var(--esp-1); }
+.bloqueio { color: var(--danger-texto); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+
+/* E: a linha que abre. A gaveta anima a altura pela grade (0fr para 1fr) e o conteúdo aparece junto. */
+.subtituloDaOpcao { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
+.expansivel { transition: background-color var(--dur-rapida) var(--curva-entrada); }
+.expansivel[data-aberta="sim"] { background: var(--hover); }
+.gatilho {
+  display: flex; align-items: center; gap: var(--esp-4); width: 100%;
+  padding: var(--esp-4) var(--esp-5); border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.gatilho:hover { background: var(--hover); }
+.gatilho:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; border-radius: var(--radius); }
+.seta { width: 20px; height: 20px; flex: none; color: var(--muted); transition: transform var(--dur-entrada) var(--curva-entrada); }
+.expansivel[data-aberta="sim"] .seta { transform: rotate(180deg); }
+.gaveta { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-entrada) var(--curva-entrada); }
+.expansivel[data-aberta="sim"] .gaveta { grid-template-rows: 1fr; }
+.dentroDaGaveta {
+  min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: var(--esp-4);
+  padding: 0 var(--esp-5) 0 calc(var(--esp-5) + 32px + var(--esp-4));
+  opacity: 0; transition: opacity var(--dur-saida) var(--curva-saida), padding var(--dur-entrada) var(--curva-entrada);
+}
+.expansivel[data-aberta="sim"] .dentroDaGaveta { opacity: 1; padding-bottom: var(--esp-5); transition: opacity var(--dur-entrada) var(--curva-entrada) 60ms, padding var(--dur-entrada) var(--curva-entrada); }
+.estado[data-parecer="aprovado"] { color: var(--ok-texto); }
+.estado[data-parecer="mudancas"] { color: var(--danger-texto); }
+.estado[data-parecer="comentado"] { color: var(--aviso-texto); }
+.estado svg { width: 20px; height: 20px; }
+@media (max-width: 767px) {
+  .gatilho { flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); }
+  .dentroDaGaveta { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+}
+
