@@ -32,35 +32,47 @@
 
 .carga { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
 
-/* ---------- a lista de pessoas ----------
-   Uma superfície só, com o traço fino entre as linhas (o .linhas do Radar, copiado aqui). */
+/* ---------- o Time em cartões de perfil ----------
+   Uma grade de cartões: no topo a foto, o nome, o login e o papel; embaixo, separados por um traço
+   fino, os números de 30 dias em destaque. O cartão sobe 2 px no hover (como o ExpandableCard do
+   DS) e os cartões entram em cascata. */
 .linhas {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--esp-4);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.linhas > li { display: flex; min-width: 0; animation: entra var(--dur-cascata) var(--curva-entrada) both; animation-delay: calc(var(--passo-cascata) * (var(--ordem, 0) + 3)); }
+.linhas > li:nth-child(2) { --ordem: 1; }
+.linhas > li:nth-child(3) { --ordem: 2; }
+.linhas > li:nth-child(4) { --ordem: 3; }
+.linhas > li:nth-child(5) { --ordem: 4; }
+.linhas > li:nth-child(6) { --ordem: 5; }
+.linhas > li:nth-child(7) { --ordem: 6; }
+.linhas > li:nth-child(8) { --ordem: 7; }
+.linhas > li:nth-child(n+9) { --ordem: 8; }
+
+.pessoa {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+  padding: var(--esp-5);
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
-  overflow: hidden;
-}
-.linhas > * + * { border-top: 1px solid var(--borda-suave); }
-
-.pessoa {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "foto corpo papel acoes";
-  align-items: center;
-  column-gap: var(--esp-4);
-  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6);
   cursor: pointer;
-  transition: background-color var(--dur-rapida) var(--curva-entrada);
+  transition: transform var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada);
 }
-.pessoa:hover { background: var(--hover); }
-.avatar { grid-area: foto; flex: none; }
-.corpoDaPessoa { grid-area: corpo; display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.pessoa:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada); }
+.pessoa:active { transform: scale(.99); }
+
+.topoDaPessoa { display: flex; align-items: flex-start; gap: var(--esp-3); min-width: 0; }
+.avatar { flex: none; }
+.corpoDaPessoa { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-1); min-width: 0; }
 .nome {
   margin: 0;
   font-size: var(--text-body);
@@ -69,36 +81,27 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-1) var(--esp-4);
-  margin: 0;
-  min-width: 0;
-  font-size: var(--text-subhead);
-  line-height: var(--text-subhead--line-height);
-  color: var(--muted);
-}
-.pedaco { display: inline-flex; align-items: center; gap: var(--esp-1); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.pedaco > svg { flex: none; width: 16px; height: 16px; color: var(--apagado); }
-.papel { grid-area: papel; display: inline-flex; }
-.acoesDaPessoa { grid-area: acoes; display: flex; align-items: center; gap: var(--esp-1); }
+.login { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); overflow-wrap: anywhere; }
+.papel { display: inline-flex; margin-top: var(--esp-1); }
+.acoesDaPessoa { flex: none; display: flex; align-items: center; gap: var(--esp-1); margin: calc(var(--esp-2) * -1) calc(var(--esp-2) * -1) 0 0; }
 .iconeDaAcao { flex: none; width: 18px; height: 18px; }
 
-/* no celular o papel desce para baixo do nome, e as ações ficam à direita */
-@container (max-width: 560px) {
-  .pessoa {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "foto corpo acoes" "foto papel acoes";
-    row-gap: var(--esp-2);
-    column-gap: var(--esp-3);
-    padding-left: var(--esp-4);
-  }
-  .avatar { align-self: start; }
-  .papel { justify-self: start; }
-  .pedacoExtra { display: none; }
+/* os números: quatro colunas iguais, o número grande e o rótulo pequeno embaixo */
+.meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--borda-suave);
+  min-width: 0;
 }
+.numeroDaPessoa { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
+.valorDoNumero { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.rotuloDoNumero { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: balance; }
+.semNumeros { grid-column: 1 / -1; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.parcial { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--esp-1); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
+.parcial > svg { flex: none; width: 14px; height: 14px; }
 
 .vazioDoTime {
   background: var(--surface);

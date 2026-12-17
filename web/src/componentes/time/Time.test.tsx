@@ -173,9 +173,11 @@ describe('Time: a lista', () => {
     await assentar();
     const meta = cartaoDe('Ana Souza').querySelector('p') as HTMLElement;
     const pedacos = [...meta.children].map((p) => p.textContent);
-    expect(pedacos).toEqual(['@Ana-Souza', '14 PRs em 30 dias', '64% de primeira', '1,4 rodada por PR', '4 bloqueios']);
-    // todo número com o ícone ao lado, decorativo
-    for (const pedaco of [...meta.children].slice(1)) expect(pedaco.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(pedacos).toEqual(['14 PRs em 30 dias', '64% de primeira', '1,4 rodada por PR', '4 bloqueios']);
+    // o login fica embaixo do nome, no topo do cartão
+    expect(within(cartaoDe('Ana Souza')).getByText('@Ana-Souza')).toBeTruthy();
+    // o número em destaque, sem ícone: o valor vem num strong e o rótulo embaixo
+    for (const pedaco of [...meta.children]) expect(pedaco.querySelector('strong')).toBeTruthy();
     // fora do teto do histórico, nada a avisar
     expect(within(cartaoDe('Ana Souza')).queryByText(/histórico guardado está no teto/)).toBeNull();
     expect(within(cartaoDe('bruno')).getByText('sem PR nos últimos 30 dias')).toBeTruthy();

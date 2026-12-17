@@ -1,15 +1,15 @@
 'use client';
 
-// A lista do Time (redesenho no padrão do Radar, 16/12/2026): uma superfície só, com uma linha por
-// pessoa, na ordem em que o motor mandou. Cada linha diz a foto (Avatar do DS), o nome, o login e
-// os números de 30 dias que o motor manda (GET /api/team, `numeros`), cada um com o ícone dele, e
-// à direita o papel num Chip ("Sem papel", em âmbar), o Editar papel (só ícone, com Dica) e a seta
-// que abre o dossiê, onde fica o detalhe e a edição. Nada aqui é calculado: sem os números do
-// motor, a linha diz isso em vez de mostrar zero. A linha inteira abre o dossiê pelo mouse; o
-// teclado e o leitor de tela usam a seta.
+// O Time em cartões de perfil (16/12/2026), na ordem em que o motor mandou: cada pessoa é uma
+// entidade, não um item de fila. No topo do cartão a foto (Avatar do DS), o nome, o login e o papel
+// num Chip ("Sem papel", em âmbar), com o Editar papel (ícone com Dica) e a seta que abre o dossiê;
+// embaixo, os números de 30 dias que o motor manda (GET /api/team, `numeros`) em destaque, o número
+// grande e o rótulo pequeno. Nada aqui é calculado: sem os números do motor, o cartão diz isso em
+// vez de mostrar zero. O cartão inteiro abre o dossiê pelo mouse; o teclado e o leitor de tela usam
+// a seta.
 import { Avatar as AvatarDoDs, AvatarFallback, AvatarImage } from '@biudtech/ui';
-import { CircleCheck, GitPullRequest, History, OctagonX, Pencil, Repeat } from 'lucide-react';
-import { memo, useId, type MouseEvent } from 'react';
+import { History, Pencil } from 'lucide-react';
+import { memo, useId, type MouseEvent, type ReactNode } from 'react';
 import type { Autor, Pessoa, Pessoas } from '@/contratos/time';
 import { urlDoAvatar } from '@/radar/cartao';
 import { FRASE_DO_TETO, iniciais, nomeDaPessoa, papelCurto, perfilDe, rodadasPorPr, taxaDePrimeira } from '@/time/time';
@@ -33,23 +33,33 @@ export function Avatar({ login, nome, grande }: { login: string; nome: string; g
   );
 }
 
-// Os números de 30 dias como pedaços da meta, cada um com o ícone. Sem os números do motor, uma
-// frase curta no lugar. No celular a linha mostra só os PRs e a taxa de primeira: as rodadas e os
-// bloqueios ficam no dossiê.
-function MetaDosNumeros({ autor }: { autor: Autor | undefined }) {
+// Os números de 30 dias em destaque: o número grande e o rótulo embaixo, sem ícone (o número é o
+// destaque, e o ícone tirava a largura do rótulo). O texto de cada
+// um, lido em sequência, continua uma frase só ("14 PRs em 30 dias", "64% de primeira"). Sem os
+// números do motor, uma frase curta no lugar.
+function Numero({ valor, rotulo, extra }: { valor: string; rotulo: string; extra?: ReactNode }) {
+  return (
+    <span className={estilos.numeroDaPessoa}>
+      <strong className={estilos.valorDoNumero}>{valor}</strong>
+      <span className={estilos.rotuloDoNumero}> {rotulo}{extra}</span>
+    </span>
+  );
+}
+
+function NumerosDaPessoa({ autor }: { autor: Autor | undefined }) {
   const n = autor?.numeros;
-  if (!autor) return <span className={estilos.pedaco}>sem dossiê ainda</span>;
-  if (!n) return <span className={estilos.pedaco}>sem PR nos últimos 30 dias</span>;
+  if (!autor) return <span className={estilos.semNumeros}>sem dossiê ainda</span>;
+  if (!n) return <span className={estilos.semNumeros}>sem PR nos últimos 30 dias</span>;
   return (
     <>
-      <span className={estilos.pedaco}><GitPullRequest aria-hidden="true" />{n.prs === 1 ? '1 PR' : `${n.prs} PRs`}<span className={ui.soLeitor}> em {n.janelaDias} dias</span></span>
-      <span className={estilos.pedaco}><CircleCheck aria-hidden="true" />{taxaDePrimeira(n)} de primeira</span>
-      <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><Repeat aria-hidden="true" />{rodadasPorPr(n)} rodada por PR</span>
+      <Numero valor={String(n.prs)} rotulo={n.prs === 1 ? 'PR' : 'PRs'} extra={<span className={ui.soLeitor}> em {n.janelaDias} dias</span>} />
+      <Numero valor={taxaDePrimeira(n)} rotulo="de primeira" />
+      <Numero valor={rodadasPorPr(n)} rotulo="rodada por PR" />
       {n.bloqueios !== undefined ? (
-        <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><OctagonX aria-hidden="true" />{n.bloqueios === 1 ? '1 bloqueio' : `${n.bloqueios} bloqueios`}</span>
+        <Numero valor={String(n.bloqueios)} rotulo={n.bloqueios === 1 ? 'bloqueio' : 'bloqueios'} />
       ) : null}
       {n.historicoNoTeto ? (
-        <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><History aria-hidden="true" />parcial<span className={ui.soLeitor}>: {FRASE_DO_TETO}</span></span>
+        <span className={estilos.parcial}><History aria-hidden="true" />parcial<span className={ui.soLeitor}>: {FRASE_DO_TETO}</span></span>
       ) : null}
     </>
   );
@@ -79,19 +89,17 @@ const LinhaDaPessoa = memo(function LinhaDaPessoa({ login, autor, perfil, aoAbri
     <li>
       {/* o clique na linha é atalho do mouse; o teclado e o leitor de tela usam a seta */}
       <article className={estilos.pessoa} aria-labelledby={idDoNome} onClick={(e) => { if (cliqueAbre(e)) aoAbrir(login); }}>
-        <Avatar login={login} nome={nome} />
-        <div className={estilos.corpoDaPessoa}>
-          <h2 id={idDoNome} className={estilos.nome}>{nome}</h2>
-          <p className={estilos.meta}>
-            <span className={estilos.pedaco}>@{login}</span>
-            <MetaDosNumeros autor={autor} />
-          </p>
-        </div>
-        <span className={estilos.papel} data-sem-papel={semPapel ? 'sim' : undefined}>
-          <span className={ui.soLeitor}>Papel: </span>
-          <Chip tom={semPapel ? 'aviso' : 'neutro'} pequeno>{papelCurto(perfil)}</Chip>
-        </span>
-        <div className={estilos.acoesDaPessoa}>
+        <div className={estilos.topoDaPessoa}>
+          <Avatar login={login} nome={nome} grande />
+          <div className={estilos.corpoDaPessoa}>
+            <h2 id={idDoNome} className={estilos.nome}>{nome}</h2>
+            <span className={estilos.login}>@{login}</span>
+            <span className={estilos.papel} data-sem-papel={semPapel ? 'sim' : undefined}>
+              <span className={ui.soLeitor}>Papel: </span>
+              <Chip tom={semPapel ? 'aviso' : 'neutro'} pequeno>{papelCurto(perfil)}</Chip>
+            </span>
+          </div>
+          <div className={estilos.acoesDaPessoa}>
           <Dica rotulo="Editar papel">
             <button type="button" className={ui.botaoDeAbrir} aria-label={`Editar papel de ${nome}`} onClick={() => aoEditar(login)}>
               <Pencil aria-hidden="true" className={estilos.iconeDaAcao} />
@@ -100,7 +108,9 @@ const LinhaDaPessoa = memo(function LinhaDaPessoa({ login, autor, perfil, aoAbri
           <button id={idDoBotao(login)} type="button" className={ui.botaoDeAbrir} aria-label={`Ver dossiê de ${nome}`} onClick={() => aoAbrir(login)}>
             <SetaDeIr />
           </button>
+          </div>
         </div>
+        <p className={estilos.meta}><NumerosDaPessoa autor={autor} /></p>
       </article>
     </li>
   );
