@@ -399,6 +399,9 @@ describe('Sistema: conta revisora e política', () => {
     expect(s.getByText(/Publica sozinho o pedido de mudanças/)).toBeTruthy();
     expect(s.queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
     expect(s.queryByRole('button', { name: SALVAR })).toBeNull();
+    // o pé fica à vista: sem alteração, Descartar e Salvar desabilitados (não somem)
+    expect((s.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((s.getByRole('button', { name: /^Descartar a edição/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('os seletores não oferecem esperar: só publicar', async () => {
@@ -691,7 +694,7 @@ describe('Sistema: conta revisora e política', () => {
     expect(campo('Revisão limpa').value).toBe('approve');
     expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(na(CONTA_E_POLITICA).queryByText(/mudou no motor enquanto você editava/)).toBeNull();
-    expect(resumoDe(CONTA_E_POLITICA).textContent).toBe('OK:Conta revisora@farol-bot, publica sozinho');
+    expect(resumoDe(CONTA_E_POLITICA).textContent).toBe('OK:Conta revisora@farol-bot');
   });
 
   it('motor sem conta revisora: só leitura, sem formulário, e a linha fica vermelha', async () => {
@@ -906,9 +909,11 @@ describe('Sistema: Claude', () => {
     const [assinatura, chave, ...resto] = cartoes();
     expect(resto).toEqual([]);
     expect(assinatura).toContain('Sessão40% usado, volta às 18h');
-    expect(assinatura).toMatch(/LoginValeVale até \d{2}\/\d{2}, \d{2}:\d{2}\./);
-    expect(chave).toContain('Chave de API: não tem janela de plano.');
-    expect(chave).toContain('LoginNão se aplicaChave de API: não tem login para renovar.');
+    // o login em texto, sem chip (chip só para estado; o estado do perfil já está no chip do topo)
+    expect(assinatura).toMatch(/LoginVale até \d{2}\/\d{2}, \d{2}:\d{2}\./);
+    // o perfil de chave numa linha só, sem repetir "Chave de API" três vezes
+    expect(chave).toContain('Sem janela de plano nem login para renovar.');
+    expect(chave).not.toContain('Não se aplica');
     // o Subir na ordem fica à vista no perfil que não é o primeiro
     expect(perfil('Chave').getByRole('button', { name: 'Subir Chave na ordem de uso' })).toBeTruthy();
     expect(perfil('Assinatura').queryByRole('button', { name: /na ordem de uso/ })).toBeNull();
@@ -923,7 +928,7 @@ describe('Sistema: Claude', () => {
     const semValidade = { ...BRUTO.claudePerfis.uso.plano, venceEm: 0 };
     montar({ bruto: { ...BRUTO, claudePerfis: { ...BRUTO.claudePerfis, uso: { plano: semValidade } } } });
     await assentar();
-    expect(cartoes()[0]).toContain('Sem validadeO Claude Code do motor respondeu o uso sem a validade deste login. Versões antigas não informam: confira a versão instalada no motor.');
+    expect(cartoes()[0]).toContain('LoginO Claude Code do motor respondeu o uso sem a validade deste login. Versões antigas não informam: confira a versão instalada no motor.');
     expect(secao(CLAUDE).textContent).not.toContain('O motor ainda não leu a validade');
   });
 
@@ -1337,6 +1342,8 @@ describe('Sistema: regras por organização e autor', () => {
     mudar(na(REGRAS).getByLabelText('Organização'), 'a/b');
     expect(na(REGRAS).getByRole('alert').textContent).toContain('letras, dígitos e hífen');
     expect(na(REGRAS).queryByRole('button', { name: /Salvar a regra/ })).toBeNull();
+    // o Criar regra não some: fica desabilitado até a organização valer
+    expect((na(REGRAS).getByRole('button', { name: 'Criar regra' }) as HTMLButtonElement).disabled).toBe(true);
     mudar(na(REGRAS).getByLabelText('Organização'), 'acme');
     mudar(na(REGRAS).getByLabelText('Modo'), 'auto');
     await clicarEm(na(REGRAS), 'Salvar a regra de a organização acme: revisa sozinho');
@@ -1463,11 +1470,11 @@ describe('Sistema: quem está conectado', () => {
     expect(cargas(t).map(([rota, enviado]) => [rota, enviado])).toEqual([['/api/auth/sessions', {}]]);
     expect(na(SESSOES_PAREADAS).getByRole('status', { name: 'Resultado da lista de sessões' }).textContent).toBe('2 sessões pareadas');
     const [atual, outra] = itens();
-    expect(within(atual as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Sessão "Notebook"Este navegador');
+    expect(within(atual as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('NotebookEste navegador');
     expect(atual?.textContent).toContain(`Criada em ${dataComAno(ATUAL.criadoEm)}`);
     expect(atual?.textContent).toContain(`usada pela última vez em ${dataComAno(ATUAL.ultimoUsoEm)}`);
     expect(within(atual as HTMLElement).getByRole('button').textContent).toBe('Sair');
-    expect(within(outra as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Sessão "Celular"');
+    expect(within(outra as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Celular');
     expect(within(outra as HTMLElement).getByRole('button').textContent).toBe('Revogar');
   });
 

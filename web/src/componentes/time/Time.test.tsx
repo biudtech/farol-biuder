@@ -134,7 +134,8 @@ describe('Time: a lista', () => {
     expect(t.pedidos()).toEqual(['/api/team']);
     expect(anuncio()).toBe('3 pessoas');
     // a frase sob o título
-    expect(screen.getByText('3 pessoas', { selector: 'p:not([role])' })).toBeTruthy();
+    // sem subtítulo (16/12/2026): a contagem só no anúncio, para o leitor de tela
+    expect(screen.queryByText('3 pessoas', { selector: 'p:not([role])' })).toBeNull();
     // quem só tem perfil gravado vem depois dos dossiês
     expect(nomes()).toEqual(['Ana Souza', 'bruno', 'caio']);
   });
@@ -353,8 +354,8 @@ describe('Time: o dossiê', () => {
     const titulo = tituloDoDossie();
     expect(titulo.textContent).toBe('Ana Souza');
     expect(document.activeElement).toBe(titulo);
-    // o papel e o que o motor sustenta: as entradas guardadas, sem número que ele não manda
-    expect(subDoDossie()).toBe('@Ana-Souza · Sênior · 2 entradas na memória · a mais recente em 16/11/2026');
+    // sob o nome só o login e o papel (16/12/2026): os números e as entradas ficam nas seções
+    expect(subDoDossie()).toBe('@Ana-Souza · Sênior');
     expect(within(dossie()).getByRole('button', { name: VOLTAR }).textContent).toBe('Time');
     // a lista continua montada, escondida
     expect(botaoDe('bruno')).toBeTruthy();
@@ -368,7 +369,8 @@ describe('Time: o dossiê', () => {
     expect(nomesDasSecoes).toEqual(['O que o Farol observa', 'Como revisar os PRs desta pessoa', 'Números', 'Últimas revisões', 'Contestações']);
     expect(secao('O que o Farol observa').open).toBe(true);
     for (const nome of nomesDasSecoes.slice(1)) expect(secao(nome).open, nome).toBe(false);
-    expect(resumoDe('O que o Farol observa')).toBe('O que o Farol observa2 pontos');
+    // o resumo conta as revisões listadas (só a entrada com pontos entra na lista), não os pontos
+    expect(resumoDe('O que o Farol observa')).toBe('O que o Farol observa1 revisão');
     expect(resumoDe('Como revisar os PRs desta pessoa')).toBe('Como revisar os PRs desta pessoaSênior · Backend: Avançado');
     expect(resumoDe('Números')).toBe('Números2 entradas · 1 aprovação');
     expect(resumoDe('Últimas revisões')).toBe('Últimas revisões2');
@@ -460,7 +462,7 @@ describe('Time: o dossiê', () => {
     montar({ url: '/time?autor=caio' });
     await assentar();
     expect(within(secao('O que o Farol observa')).getByText(/O motor não tem dossiê de @caio/)).toBeTruthy();
-    expect(subDoDossie()).toBe('@caio · Pleno · sem dossiê');
+    expect(subDoDossie()).toBe('@caio · Pleno');
     // sem entradas, não há números nem últimas revisões a mostrar
     expect(within(dossie()).queryByRole('group', { name: 'Números' })).toBeNull();
     cleanup();
@@ -991,7 +993,11 @@ describe('Time: adicionar pessoa', () => {
     await assentar();
     await clicar('Adicionar pessoa');
     expect(screen.getByRole('form', { name: 'Adicionar pessoa ao Time' })).toBeTruthy();
+    // o formulário abre no Dialog do DS: o resto da página sai da árvore acessível, e o botão
+    // de origem fica lá atrás, desabilitado (não some)
+    expect(screen.getByRole('dialog', { name: 'Adicionar pessoa' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Adicionar pessoa', hidden: true }) as HTMLButtonElement).disabled).toBe(true);
     await enviar();
     expect(t.post).not.toHaveBeenCalled();
     expect(screen.getByText('Digite o login do GitHub.')).toBeTruthy();
@@ -1071,7 +1077,8 @@ describe('Time: números de 30 dias', () => {
     const comNumeros = [{ ...ANA, numeros: { janelaDias: 30, prs: 22, aprovadosDePrimeira: 15, rodadas: 35 } }, BRUNO];
     montar({ url: '/time?autor=Ana-Souza', responder: () => corpo(comNumeros) });
     await assentar();
-    expect(subDoDossie()).toContain('22 PRs em 30 dias · 68% aprovados de primeira');
+    // os números ficam na seção Números, não se repetem sob o nome
+    expect(subDoDossie()).toBe('@Ana-Souza · Sênior');
     expect(resumoDe('Números')).toContain('1,6 rodada por PR');
     const caixas = [...secao('Números').querySelectorAll('dl > div')].map((d) => `${d.querySelector('dt')?.textContent}: ${d.querySelector('dd')?.textContent}`);
     expect(caixas.slice(0, 3)).toEqual(['PRs revisados: 22', 'De primeira: 68%', 'Rodadas por PR: 1,6']);
@@ -1224,7 +1231,11 @@ describe('Time: as ações do cartão', () => {
     const adicionar = screen.getByRole('button', { name: 'Adicionar pessoa' });
     expect(adicionar.getAttribute('data-variant')).toBe('primary');
     await clicar('Adicionar pessoa');
+    // o formulário abre no Dialog do DS: o resto da página sai da árvore acessível, e o botão
+    // de origem fica lá atrás, desabilitado (não some)
+    expect(screen.getByRole('dialog', { name: 'Adicionar pessoa' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Adicionar pessoa', hidden: true }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByLabelText(/Login do GitHub/)).toBeTruthy();
   });
 });

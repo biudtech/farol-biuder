@@ -17,6 +17,7 @@ import type { ControleDeAcoes, ResultadoDaAcao } from '../radar/useAcoes';
 import { Botao, ui } from '../ui';
 import estilos from './Time.module.css';
 import { ResultadoNoItem } from '../radar/ResultadoNoItem';
+import { ComoFunciona } from './ComoFunciona';
 
 interface Rascunho {
   // a marca do perfil do motor de onde este rascunho partiu
@@ -101,12 +102,12 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
 
   return (
     <>
-      <p className={ui.mini}>
+      <ComoFunciona rotulo="Como isto entra na revisão">
         O papel e a competência entram no prompt das revisões dos PRs desta pessoa, no bloco &quot;Perfil do autor&quot;: o papel dá o tom do texto, e a competência por domínio calibra a postura na área em que o PR mexe. Não mudam a decisão: os gates e a política da conta não leem esses campos.
-      </p>
+      </ComoFunciona>
       <fieldset className={estilos.perfil}>
         <legend className={ui.soLeitor}>Papel e competência de @{login}</legend>
-        <div className={estilos.seletores}>
+        <div className={`${estilos.seletores} ${estilos.seletoresDoPerfil}`}>
           <Field>
             <FieldLabel>Papel</FieldLabel>
             <NativeSelect ref={papel} size="sm" value={rascunho.papel} onChange={(evento) => { setRascunho({ ...rascunho, papel: evento.target.value }); setErroEditado(resultado); }}>
@@ -148,9 +149,9 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
       {impedimento ? <p className={ui.erro}>Bloqueado: {impedimento}</p> : null}
       {!impedimento && acao ? (
         <>
-          <p className={ui.mini}>
-            O motor guarda os perfis numa lista só, e o salvar a substitui inteira: antes de enviar, a tela relê a lista no motor e manda ela como está lá, com só @{login} alterada. O perfil gravado por outra aba fica; o de @{login} vale o que está neste formulário.
-          </p>
+          <ComoFunciona rotulo="O que o salvar envia">
+            {`O motor guarda os perfis numa lista só, e o salvar a substitui inteira: antes de enviar, a tela relê a lista no motor e manda ela como está lá, com só @${login} alterada. O perfil gravado por outra aba fica; o de @${login} vale o que está neste formulário.`}
+          </ComoFunciona>
           <div className={ui.fila}>
             <Botao
               primario

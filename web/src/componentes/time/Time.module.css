@@ -86,6 +86,7 @@
 }
 .login { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); overflow-wrap: anywhere; }
 .papel { display: inline-flex; margin-top: var(--esp-1); }
+.papelTexto { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
 .acoesDaPessoa { flex: none; display: flex; align-items: center; gap: var(--esp-1); margin: calc(var(--esp-2) * -1) calc(var(--esp-2) * -1) 0 0; }
 .iconeDaAcao { flex: none; width: 18px; height: 18px; }
 
@@ -114,18 +115,28 @@
 .tituloDoVazio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
 .semResultado { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
 
-/* ---------- o formulário de pessoa nova, no alto da lista ---------- */
-.novaPessoa {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-4);
-  padding: var(--esp-6);
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--border);
+/* ---------- o formulário de pessoa nova, no Dialog do DS ----------
+   No computador, o popup centrado do DS (tamanho sm). No celular, uma página inteira: o popup
+   ocupa a tela toda, sem borda nem canto, e as ações descem para o fim. */
+.novaPessoa { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
+.tituloDoFormulario { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; color: var(--text); text-wrap: balance; }
+.camposDaPessoa { display: flex; flex-direction: column; gap: var(--esp-4); }
+.acoesDaPessoaNova { margin-top: var(--esp-2); }
+@media (max-width: 560px) {
+  .popupDaPessoa.popupDaPessoa {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding: var(--esp-6) var(--esp-4) calc(var(--esp-4) + env(safe-area-inset-bottom));
+  }
+  .popupDaPessoa .novaPessoa { min-height: 100%; }
+  .popupDaPessoa .acoesDaPessoaNova { margin-top: auto; }
 }
-.tituloDoFormulario { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
-.novaPessoa > .seletores { margin-top: var(--esp-1); }
 
 /* ---------- o dossiê ---------- */
 .dossie { gap: var(--esp-6); }
@@ -148,6 +159,28 @@
 .secoes > .secao > summary { border-radius: 0; }
 .secoes > .secao + .secao { border-top: 1px solid var(--borda-suave); }
 .iconeDaSecao { flex: none; width: 20px; height: 20px; color: var(--muted); }
+/* a linha de cada seção: o título tem prioridade sobre o resumo, e a seta de abrir nunca some.
+   No celular o resumo sai e o título pode quebrar em duas linhas (antes o resumo comia o título). */
+.secao > summary > svg { flex: none; }
+.tituloDaSecao { flex: 0 1 auto; }
+.valorDaSecao { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .tituloDaSecao { flex: 1 1 auto; white-space: normal; text-wrap: balance; }
+  .valorDaSecao { display: none; }
+}
+
+/* a explicação longa no (i): rótulo curto com o ícone Info, a frase na Dica */
+.comoFunciona { margin: 0; }
+.botaoComoFunciona {
+  display: inline-flex; align-items: center; gap: var(--esp-1);
+  padding: var(--esp-1) var(--esp-2); margin-left: calc(var(--esp-2) * -1);
+  border: 0; border-radius: 999px; background: transparent; cursor: help;
+  font: inherit; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted);
+  transition: color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+.botaoComoFunciona:hover { color: var(--text); background: var(--hover); }
+.botaoComoFunciona:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.botaoComoFunciona > svg { flex: none; width: 16px; height: 16px; }
 
 /* O que o Farol observa: uma lista, como as do Radar. Cada entrada traz o ícone do desfecho na cor
    dele, o que o motor anotou em destaque e o dia e o PR embaixo, pequenos; traço recuado entre elas. */
@@ -227,6 +260,9 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: var(--esp-4);
 }
+/* os cinco seletores do perfil: grade de 3 (3 + 2, sem órfão sozinho); estreito, uma coluna */
+.seletoresDoPerfil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .seletoresDoPerfil { grid-template-columns: minmax(0, 1fr); } }
 
 /* carregando o dossiê: o avatar e os blocos dos números */
 .avatarEsqueleto { width: 56px; height: 56px; flex: none; border-radius: 50%; }
@@ -234,37 +270,68 @@
 .blocoEsqueleto { height: 64px; border-radius: var(--radius-linha); }
 
 /* ---------- o pódio ----------
-   O segundo à esquerda, o primeiro no meio e mais alto (com a coroa), o terceiro à direita. A base
-   de cada degrau é um bloco com o número; a altura diz a posição. A coroa é dourada (--ouro). */
-.podio { margin-bottom: var(--esp-2); display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-5) var(--esp-5) 0; background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); overflow: hidden; }
-.cabecaDoPodio { display: flex; align-items: center; gap: var(--esp-2); }
-.iconeDoPodio { width: 20px; height: 20px; color: var(--muted); }
-.tituloDoPodio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
-.botaoDaDica {
-  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
-  border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted);
-  font: inherit; font-size: var(--text-footnote); font-weight: 600; cursor: help;
+   Compacto (16/12/2026): uma faixa baixa. No computador, o título e o desempate à esquerda e os
+   degraus à direita; no celular, um embaixo do outro. O segundo à esquerda, o primeiro no meio e
+   mais alto (com a coroa), o terceiro à direita. A base de cada degrau é um bloco inteiro dentro do
+   cartão (nada cortado pela borda), com a posição; a altura diz a posição. Coroa em --ouro. */
+.podio {
+  container-type: inline-size;
+  margin-bottom: var(--esp-2);
+  padding: var(--esp-5);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }
-.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; max-width: 640px; width: 100%; align-self: center; }
-.degrau { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); min-width: 0; }
+.corpoDoPodio > .degraus, .corpoDoPodio > .ladoDoPodio { min-width: 0; }
+.ladoDoPodio { display: flex; flex-direction: column; gap: var(--esp-2); margin-bottom: var(--esp-4); }
+.cabecaDoPodio { display: flex; align-items: center; gap: var(--esp-2); }
+.iconeDoPodio { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.tituloDoPodio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
+/* o (i) igual ao do Consumo e do Sistema: o ícone Info de contorno, 16 px, sem círculo */
+.botaoDaDica {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: help;
+  transition: color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+.botaoDaDica:hover { color: var(--text); background: var(--hover); }
+.botaoDaDica:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.botaoDaDica > svg { width: 16px; height: 16px; }
+.empate { margin: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
+
+.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; width: 100%; }
+.degrau { display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); min-width: 0; }
 .degrauVazio { min-height: 1px; }
 .pessoaDoPodio {
   display: flex; flex-direction: column; align-items: center; gap: var(--esp-1);
-  max-width: 100%; padding: var(--esp-2); border: 0; border-radius: 16px; background: transparent;
+  max-width: 100%; padding: var(--esp-1) var(--esp-2); border: 0; border-radius: var(--radius-linha); background: transparent;
   color: var(--text); font: inherit; cursor: pointer;
   transition: transform var(--dur-entrada) var(--curva-mola), background-color var(--dur-rapida) var(--curva-entrada);
 }
-.pessoaDoPodio:hover { transform: translateY(-3px); background: var(--hover); }
-.fotoDoPodio { position: relative; display: inline-flex; padding-top: var(--esp-4); }
-.coroa { position: absolute; top: calc(var(--esp-2) * -1); left: 50%; width: 28px; height: 28px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
-.nomeDoPodio { max-width: 100%; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.valorDoPodio { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pessoaDoPodio:hover { transform: translateY(-2px); background: var(--hover); }
+.pessoaDoPodio:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.fotoDoPodio { position: relative; display: inline-flex; padding-top: var(--esp-3); }
+.coroa { position: absolute; top: calc(var(--esp-1) * -1); left: 50%; width: 20px; height: 20px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
+.nomeDoPodio { max-width: 100%; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nomeCurto { display: none; }
+.valorDoPodio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .valorDoPodio > span { font-size: var(--text-footnote); font-weight: 500; color: var(--muted); }
 .base {
-  display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: var(--esp-2);
-  border-radius: 16px 16px 0 0; background: var(--surface-2);
-  font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 700; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  border-radius: var(--radius-linha); background: var(--surface-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-.degrau[data-posicao="1"] .base { height: 96px; background: var(--accent-soft); color: var(--accent-texto); }
-.degrau[data-posicao="2"] .base { height: 68px; }
-.degrau[data-posicao="3"] .base { height: 48px; }
+.degrau[data-posicao="1"] .base { height: 48px; background: var(--accent-soft); color: var(--accent-texto); }
+.degrau[data-posicao="2"] .base { height: 32px; }
+.degrau[data-posicao="3"] .base { height: 24px; }
+
+/* largo: o título à esquerda, os degraus à direita, numa faixa só */
+@container (min-width: 720px) {
+  .corpoDoPodio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: end; column-gap: var(--esp-6); }
+  .ladoDoPodio { align-self: start; margin-bottom: 0; max-width: 360px; }
+}
+/* estreito (celular): o primeiro nome, para os três caberem numa linha só, iguais */
+@container (max-width: 520px) {
+  .nomeInteiro { display: none; }
+  .nomeCurto { display: inline; }
+}

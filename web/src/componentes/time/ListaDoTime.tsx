@@ -2,7 +2,7 @@
 
 // O Time em cartões de perfil (16/12/2026), na ordem em que o motor mandou: cada pessoa é uma
 // entidade, não um item de fila. No topo do cartão a foto (Avatar do DS), o nome, o login e o papel
-// num Chip ("Sem papel", em âmbar), com o Editar papel (ícone com Dica) e a seta que abre o dossiê;
+// em texto (só o "Sem papel" vai num Chip âmbar, porque é estado), com o Editar papel (ícone com Dica) e a seta que abre o dossiê;
 // embaixo, os números de 30 dias que o motor manda (GET /api/team, `numeros`) em destaque, o número
 // grande e o rótulo pequeno. Nada aqui é calculado: sem os números do motor, o cartão diz isso em
 // vez de mostrar zero. O cartão inteiro abre o dossiê pelo mouse; o teclado e o leitor de tela usam
@@ -96,7 +96,8 @@ const LinhaDaPessoa = memo(function LinhaDaPessoa({ login, autor, perfil, aoAbri
             <span className={estilos.login}>@{login}</span>
             <span className={estilos.papel} data-sem-papel={semPapel ? 'sim' : undefined}>
               <span className={ui.soLeitor}>Papel: </span>
-              <Chip tom={semPapel ? 'aviso' : 'neutro'} pequeno>{papelCurto(perfil)}</Chip>
+              {/* chip só para estado (decisão do dono): o papel é texto; "Sem papel" é o perfil incompleto */}
+              {semPapel ? <Chip tom="aviso" pequeno>{papelCurto(perfil)}</Chip> : <span className={estilos.papelTexto}>{papelCurto(perfil)}</span>}
             </span>
           </div>
           <div className={estilos.acoesDaPessoa}>

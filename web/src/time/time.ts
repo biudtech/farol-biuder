@@ -415,3 +415,44 @@ export function podioDoTime(autores: readonly Autor[]): Autor[] {
     })
     .slice(0, 3);
 }
+
+// O desempate à vista no pódio: para cada dois vizinhos com o mesmo número de aprovados de
+// primeira, o que pôs um na frente do outro (o mesmo critério de podioDoTime). A tela só diz a
+// regra que valeu: nenhum número novo sai daqui.
+export type CriterioDoEmpate = 'prs' | 'bloqueios' | 'login';
+export interface EmpateDoPodio {
+  frente: Autor;
+  atras: Autor;
+  valor: number;
+  criterio: CriterioDoEmpate;
+}
+
+export function empatesDoPodio(podio: readonly Autor[]): EmpateDoPodio[] {
+  const empates: EmpateDoPodio[] = [];
+  for (let i = 0; i + 1 < podio.length; i++) {
+    const frente = podio[i] as Autor;
+    const atras = podio[i + 1] as Autor;
+    const x = frente.numeros;
+    const y = atras.numeros;
+    if (!x || !y || x.aprovadosDePrimeira !== y.aprovadosDePrimeira) continue;
+    let criterio: CriterioDoEmpate = 'login';
+    if (x.prs !== y.prs) criterio = 'prs';
+    else if ((x.bloqueios ?? 0) !== (y.bloqueios ?? 0)) criterio = 'bloqueios';
+    empates.push({ frente, atras, valor: x.aprovadosDePrimeira, criterio });
+  }
+  return empates;
+}
+
+const MOTIVO_DO_EMPATE: Record<CriterioDoEmpate, string> = {
+  prs: 'por ter mais PRs',
+  bloqueios: 'por ter menos bloqueios',
+  login: 'pela ordem do login',
+};
+
+// A linha curta sob o título do pódio: "Empate em 6 de primeira: Carla Exemplo fica na frente de
+// Diego Mock pela ordem do login."
+export function textoDoEmpate(empate: EmpateDoPodio): string {
+  const frente = nomeDaPessoa(empate.frente.login, empate.frente);
+  const atras = nomeDaPessoa(empate.atras.login, empate.atras);
+  return `Empate em ${empate.valor} de primeira: ${frente} fica na frente de ${atras} ${MOTIVO_DO_EMPATE[empate.criterio]}.`;
+}

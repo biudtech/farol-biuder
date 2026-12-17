@@ -161,14 +161,17 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
           {linha.janelas.map((janela, i) => (
             <BarraDaJanela key={i} rotulo={janela.nome} pct={janela.pct} volta={janela.volta} desatualizado={linha.desatualizado} />
           ))}
-          {linha.semJanela ? <p className={ui.mini}>{linha.semJanela}</p> : null}
+          {linha.semJanela && !deChave ? <p className={ui.mini}>{linha.semJanela}</p> : null}
           {linha.noLimite ? <p className={ui.mini}>{limite?.origem === 'credencial' ? 'Login recusado, fora da escolha' : 'No limite do plano'}: {linha.noLimite}.</p> : null}
           <div className={estilos.peDoResumo}>
-            <p className={estilos.validadeDoPainel}>
-              <span className={estilos.nome}>Login</span>
-              <Chip pequeno tom={linha.validade.tom}>{linha.validade.selo}</Chip>
-              <span className={estilos.textoDaValidade}>{linha.validade.texto}</span>
-            </p>
+            {/* o perfil de chave numa linha só, ao lado do Subir na ordem: sem janela de plano e sem
+                login (antes eram três frases que repetiam "Chave de API") */}
+            {deChave ? <p className={`${ui.mini} ${estilos.validadeDoPainel}`}>Sem janela de plano nem login para renovar.</p> : (
+              <p className={estilos.validadeDoPainel}>
+                <span className={estilos.nome}>Login</span>
+                <span className={estilos.textoDaValidade}>{linha.validade.texto}</span>
+              </p>
+            )}
             {subir && !semOrdem && !impedimento ? <AcaoComPergunta acao={subir} controle={controle} ocupado="Subindo…" pequeno fantasma /> : null}
           </div>
           {posicao > 1 && semOrdem ? <p className={ui.nota}>Subir na ordem fechado: {semOrdem}</p> : null}

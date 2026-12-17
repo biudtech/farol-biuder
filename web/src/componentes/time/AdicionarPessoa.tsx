@@ -6,7 +6,12 @@
 // corpo sai dele com a pessoa nova a mais (comPessoaNova): o perfil que outra aba gravou depois
 // do último estado que chegou aqui fica. Só se oferece com o estado desta conexão já chegado. Quem
 // já está no mapa (o daqui ou o relido) não entra de novo: o perfil dela se edita no dossiê.
-import { Field, FieldError, FieldLabel, Input, NativeSelect, NativeSelectOption } from '@biudtech/ui';
+//
+// Abre no Dialog do DS (correção de 16/12/2026): no computador, um popup centrado sobre a lista,
+// sem empurrar a página; no celular, uma página inteira (campo de digitar não vai em painel). Os
+// campos em largura inteira, Cancelar em texto e Adicionar ao Time à direita (no celular, em cima).
+// Esc, o X e Cancelar fecham sem enviar; o foco volta ao botão que abriu.
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldError, FieldLabel, Input, NativeSelect, NativeSelectOption } from '@biudtech/ui';
 import { useState } from 'react';
 import type { PessoasCruas } from '@/contratos/time';
 import { idDa, type Acao } from '@/radar/acoes';
@@ -63,62 +68,64 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
   const mostrarProblema = tentou && problema !== null;
 
   return (
-    <form
-      className={estilos.novaPessoa}
-      aria-label="Adicionar pessoa ao Time"
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        setTentou(true);
-        if (!acao || impedimento || enviando !== null || relendo) return;
-        setRelendo(true);
-        setFalhaDoEnvio('');
-        void relerPessoas().then(async (lido) => {
-          setRelendo(false);
-          if (!lido.ok) { setFalhaDoEnvio(lido.texto); return; }
-          const atuais = comPessoaNova(lido.pessoas, login, papel);
-          if (!atuais) { setFalhaDoEnvio(`@${login} já está no Time no motor: o papel dela se edita no dossiê.`); return; }
-          if (await controle.disparar({ ...acao, pessoas: atuais })) aoFechar();
-        });
-      }}
-    >
-      <h2 className={estilos.tituloDoFormulario}>Adicionar pessoa</h2>
-      <p className={ui.mini}>O dossiê começa na primeira revisão resolvida de um PR dela.</p>
-      <div className={estilos.seletores}>
-        <Field invalid={mostrarProblema}>
-          <FieldLabel>Login do GitHub</FieldLabel>
-          <Input
-            size="sm"
-            type="text"
-            value={texto}
-            maxLength={40}
-            aria-required="true"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="login"
-            onChange={(evento) => { setTexto(evento.target.value); setErroEditado(resultado); }}
-          />
-          <FieldError>{mostrarProblema ? problema : null}</FieldError>
-        </Field>
-        <Field>
-          <FieldLabel>Papel (opcional)</FieldLabel>
-          <NativeSelect size="sm" value={papel} onChange={(evento) => { setPapel(evento.target.value); setErroEditado(resultado); }}>
-            <NativeSelectOption value="">Sem papel</NativeSelectOption>
-            {PAPEIS.map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
-          </NativeSelect>
-        </Field>
-      </div>
-      {impedimento ? <p className={ui.erro}>Bloqueado: {impedimento}</p> : null}
-      {falhaDoEnvio ? <p className={ui.erro} role="alert">{falhaDoEnvio}</p> : null}
-      <p className={ui.mini}>
-        Antes de enviar, a tela relê a lista de pessoas no motor e manda ela inteira, com a pessoa nova a mais.
-      </p>
-      <div className={ui.fila}>
-        <Botao type="submit" primario ocupado={relendo || (acao && enviando === idDa(acao)) ? 'Adicionando…' : false} disabled={impedimento !== null || enviando !== null || relendo}>
-          Adicionar ao Time
-        </Botao>
-        <Botao fantasma onClick={aoFechar}>Cancelar</Botao>
-        <ResultadoNoItem resultado={erroDoMotor} />
-      </div>
-    </form>
+    <Dialog open onOpenChange={(abrir) => { if (!abrir) aoFechar(); }}>
+      <DialogContent size="sm" className={estilos.popupDaPessoa}>
+        <form
+          className={estilos.novaPessoa}
+          aria-label="Adicionar pessoa ao Time"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            setTentou(true);
+            if (!acao || impedimento || enviando !== null || relendo) return;
+            setRelendo(true);
+            setFalhaDoEnvio('');
+            void relerPessoas().then(async (lido) => {
+              setRelendo(false);
+              if (!lido.ok) { setFalhaDoEnvio(lido.texto); return; }
+              const atuais = comPessoaNova(lido.pessoas, login, papel);
+              if (!atuais) { setFalhaDoEnvio(`@${login} já está no Time no motor: o papel dela se edita no dossiê.`); return; }
+              if (await controle.disparar({ ...acao, pessoas: atuais })) aoFechar();
+            });
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className={estilos.tituloDoFormulario}>Adicionar pessoa</DialogTitle>
+            <DialogDescription className={ui.mini}>O dossiê começa na primeira revisão resolvida de um PR dela.</DialogDescription>
+          </DialogHeader>
+          <div className={estilos.camposDaPessoa}>
+            <Field invalid={mostrarProblema}>
+              <FieldLabel>Login do GitHub</FieldLabel>
+              <Input
+                type="text"
+                value={texto}
+                maxLength={40}
+                aria-required="true"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="ex.: maria-souza"
+                onChange={(evento) => { setTexto(evento.target.value); setErroEditado(resultado); }}
+              />
+              <FieldError>{mostrarProblema ? problema : null}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>Papel (opcional)</FieldLabel>
+              <NativeSelect value={papel} onChange={(evento) => { setPapel(evento.target.value); setErroEditado(resultado); }}>
+                <NativeSelectOption value="">Sem papel</NativeSelectOption>
+                {PAPEIS.map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
+              </NativeSelect>
+            </Field>
+          </div>
+          {impedimento ? <p className={ui.erro}>Bloqueado: {impedimento}</p> : null}
+          {falhaDoEnvio ? <p className={ui.erro} role="alert">{falhaDoEnvio}</p> : null}
+          <ResultadoNoItem resultado={erroDoMotor} />
+          <DialogFooter className={estilos.acoesDaPessoaNova}>
+            <Botao fantasma onClick={aoFechar}>Cancelar</Botao>
+            <Botao type="submit" primario ocupado={relendo || (acao && enviando === idDa(acao)) ? 'Adicionando…' : false} disabled={impedimento !== null || enviando !== null || relendo}>
+              Adicionar ao Time
+            </Botao>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

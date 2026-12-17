@@ -7,7 +7,7 @@ import {
   avisoDeIlegiveis, lerEnderecoDoTime, marcaDoPerfil, markdownDosPontos, motivoQueImpedeSalvar, outrasQueDiferem, perfilDe, perfilLimpo,
   prDaEntrada, soComPerfil, textoDaCompetencia, textoDoPapel, textoDoPerfil, textoDoResultado,
   contagemDosDesfechos, iniciais, nomeDaPessoa, papelCurto, quantasPessoas, resumoDaCalibracao, tipoDoDesfecho,
-  aprendizados, avisoDoTeto, dominiosDoCartao, numerosDoCartao, rotuloDaJanela,
+  aprendizados, avisoDoTeto, dominiosDoCartao, numerosDoCartao, rotuloDaJanela, empatesDoPodio, podioDoTime, textoDoEmpate,
 } from './time';
 
 // O cartão de uma pessoa na grade do Time (redesenho, lote 4).
@@ -332,5 +332,23 @@ describe('a cor do desfecho da entrada é a do Histórico', () => {
     expect(cor('COMMENT')).toBe('aviso');
     expect(cor('outra coisa')).toBe('neutro');
     expect(cor(undefined)).toBe('neutro');
+  });
+});
+
+describe('o desempate do pódio, à vista', () => {
+  const autor = (login: string, name: string, prs: number, aprovadosDePrimeira: number, bloqueios = 0) =>
+    ({ login, name, entries: [], numeros: { janelaDias: 30, prs, aprovadosDePrimeira, rodadas: prs, bloqueios } });
+
+  it('diz o critério que pôs um na frente do outro, na ordem do podioDoTime', () => {
+    const podio = podioDoTime([autor('diego', 'Diego', 6, 6), autor('carla', 'Carla', 6, 6), autor('gabi', 'Gabi', 5, 5)]);
+    expect(podio.map((a) => a.login)).toEqual(['carla', 'diego', 'gabi']);
+    expect(empatesDoPodio(podio).map(textoDoEmpate)).toEqual(['Empate em 6 de primeira: Carla fica na frente de Diego pela ordem do login.']);
+    expect(empatesDoPodio(podioDoTime([autor('a', 'Ana', 4, 3), autor('b', 'Bia', 9, 3)])).map(textoDoEmpate))
+      .toEqual(['Empate em 3 de primeira: Bia fica na frente de Ana por ter mais PRs.']);
+    expect(empatesDoPodio(podioDoTime([autor('a', 'Ana', 4, 3, 2), autor('b', 'Bia', 4, 3, 0)])).map((e) => e.criterio)).toEqual(['bloqueios']);
+  });
+
+  it('sem empate, nada a dizer', () => {
+    expect(empatesDoPodio(podioDoTime([autor('a', 'Ana', 4, 4), autor('b', 'Bia', 4, 3)]))).toEqual([]);
   });
 });

@@ -9,7 +9,8 @@ const SAUDE = { claudeAuth: [], claudePerfilPronto: true } as unknown as Saude;
 
 describe('a linha da conta', () => {
   it('diz a conta e a política, e o que falta', () => {
-    expect(linhaDaConta(CONTA)).toEqual({ tom: 'ok', resumo: '@farol-bot, publica sozinho' });
+    // em dia, só a conta: a política cortava no meio do menu (16/12/2026)
+    expect(linhaDaConta(CONTA)).toEqual({ tom: 'ok', resumo: '@farol-bot' });
     // desfecho em espera não posta sozinho: pede atenção, e o resumo diz que veio do motor
     expect(linhaDaConta({ ...CONTA, onReject: 'wait' })).toEqual({ tom: 'aviso', resumo: '@farol-bot, 1 desfecho espera, definido no motor' });
     expect(fraseDoTopo([linhaDaConta({ ...CONTA, onClean: 'wait', onCaveats: 'wait' })])).toBe('1 ponto pede atenção');

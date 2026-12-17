@@ -1,8 +1,7 @@
 'use client';
 
 // O dossiê de uma pessoa, aberto na própria página: o que o motor guarda sobre ela. No alto, o
-// avatar, o nome e uma linha com o papel e o que o motor sustenta (os números de 30 dias, quando
-// ele os manda, quantas entradas guarda e o dia da mais recente). Embaixo, uma linha por assunto:
+// avatar, o nome e uma linha só com o login e o papel (os números ficam na seção Números). Embaixo, uma linha por assunto:
 // "O que o Farol observa" aberta (os pontos que o motor anotou nas entradas, de markdown), e
 // fechadas, com o resumo na própria linha, a calibração (papel e competência), os números das
 // entradas listadas, as últimas revisões e as contestações. Remover a pessoa fica no fim,
@@ -18,12 +17,13 @@ import { textoDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
 import { dataComAno, nomeDoPr } from '@/radar/formato';
 import {
   CONTESTACOES_NO_PROMPT, TETO_DE_ENTRADAS, acaoDaEntrada, avisoDoTeto, contagemDosDesfechos, dataDaEntrada, desfechoDaEntrada, marcaDoPerfil, markdownDosPontos, nomeDaPessoa, papelCurto,
-  prDaEntrada, resumoDaCalibracao, rodadasPorPr, taxaDePrimeira, textoDosNumeros, type ContestacaoDoAutor, type RelerPessoas,
+  prDaEntrada, resumoDaCalibracao, rodadasPorPr, taxaDePrimeira, type ContestacaoDoAutor, type RelerPessoas,
 } from '@/time/time';
 import type { Conexao } from '@/transporte/cliente';
 import { Markdown } from '../Markdown';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { Bolinha, Botao, Linha, ui } from '../ui';
+import { ComoFunciona } from './ComoFunciona';
 import { EditorDoPerfil, alvoDaPessoa } from './EditorDoPerfil';
 import { Avatar } from './ListaDoTime';
 import { RemoverDoTime } from './RemoverDoTime';
@@ -39,20 +39,12 @@ export type LeituraDoDossie =
   | { fase: 'semLista' };
 
 const entradas = (n: number): string => (n === 1 ? '1 entrada' : `${n} entradas`);
-const pontos = (n: number): string => (n === 1 ? '1 ponto' : `${n} pontos`);
+const revisoes = (n: number): string => (n === 1 ? '1 revisão' : `${n} revisões`);
 
-// A frase sob o nome: o papel e o que o motor sustenta, sem número que ele não manda.
-function subDoDossie(login: string, autor: Autor | undefined, perfil: Pessoa | undefined): string {
-  const partes = [`@${login}`, papelCurto(perfil)];
-  if (autor?.numeros) partes.push(textoDosNumeros(autor.numeros));
-  if (!autor) partes.push('sem dossiê');
-  else if (!autor.entries.length) partes.push('dossiê sem entradas');
-  else {
-    partes.push(`${entradas(autor.entries.length)} na memória`);
-    const dia = dataDaEntrada(autor.entries[0]?.date);
-    if (dia) partes.push(`a mais recente em ${dia}`);
-  }
-  return partes.join(' · ');
+// A frase sob o nome: só o login e o papel (correção de 16/12/2026). Os números e as entradas
+// moram nas seções de baixo, e não se repetem aqui.
+function subDoDossie(login: string, perfil: Pessoa | undefined): string {
+  return [`@${login}`, papelCurto(perfil)].join(' · ');
 }
 
 // O resumo da linha de uma seção: o ícone, o título e, à direita, o que ela guarda.
@@ -60,8 +52,8 @@ function ResumoDaSecao({ icone: Icone, titulo, valor }: { icone: ComponentType<{
   return (
     <>
       <Icone aria-hidden className={estilos.iconeDaSecao} />
-      <span className={ui.t}>{titulo}</span>
-      <span className={`${ui.r} ${ui.empurra}`}>{valor}</span>
+      <span className={`${ui.t} ${estilos.tituloDaSecao}`}>{titulo}</span>
+      <span className={`${ui.r} ${ui.empurra} ${estilos.valorDaSecao}`}>{valor}</span>
     </>
   );
 }
@@ -76,9 +68,9 @@ const ICONE_DO_TOM: Record<string, ReactNode> = { ok: <CircleCheck />, falha: <C
 
 function Observa({ login, autor }: { login: string; autor: Autor | undefined }) {
   const comPontos = autor?.entries.filter((e) => e.bullets.length) ?? [];
-  const total = comPontos.reduce((soma, e) => soma + e.bullets.length, 0);
+  // o resumo conta as revisões da lista, não os pontos dentro delas (era "9 pontos" para 6 linhas)
   let resumo = 'sem dossiê';
-  if (autor) resumo = autor.entries.length ? pontos(total) : 'sem entradas';
+  if (autor) resumo = autor.entries.length ? revisoes(comPontos.length) : 'sem entradas';
   return (
     <Linha aberta className={estilos.secao} rotulo="O que o Farol observa" resumo={<ResumoDaSecao icone={Eye} titulo="O que o Farol observa" valor={resumo} />}>
       {!autor ? <p className={ui.mini}>O motor não tem dossiê de @{login}: nenhuma revisão de PR desta pessoa ficou registrada na memória.</p> : null}
@@ -92,7 +84,8 @@ function Observa({ login, autor }: { login: string; autor: Autor | undefined }) 
           <ul className={estilos.observacoes}>
             {comPontos.map((entrada, i) => {
               const tom = tomDoDesfecho({ action: acaoDaEntrada(entrada.verdict) });
-              const meta = [dataDaEntrada(entrada.date), prDaEntrada(entrada.ref)].filter(Boolean).join(' · ');
+              // o desfecho vai escrito na meta: o ícone colorido à esquerda não fica sem legenda
+              const meta = [dataDaEntrada(entrada.date), prDaEntrada(entrada.ref), desfechoDaEntrada(entrada.verdict)].filter(Boolean).join(' · ');
               return (
                 <li key={i} className={estilos.observacao}>
                   <span className={estilos.iconeDaObservacao} data-tom={tom} aria-hidden="true">{ICONE_DO_TOM[tom] ?? <CircleDashed />}</span>
@@ -105,9 +98,9 @@ function Observa({ login, autor }: { login: string; autor: Autor | undefined }) 
               );
             })}
           </ul>
-          <p className={ui.mini}>
-            O que o motor anotou em cada revisão resolvida. Ele guarda as {TETO_DE_ENTRADAS} mais recentes, e a sessão lê este dossiê ao revisar um PR novo desta pessoa.
-          </p>
+          <ComoFunciona rotulo="Como o Farol usa isto">
+            {`O que o motor anotou em cada revisão resolvida. Ele guarda as ${TETO_DE_ENTRADAS} mais recentes, e a sessão lê este dossiê ao revisar um PR novo desta pessoa.`}
+          </ComoFunciona>
         </>
       ) : null}
     </Linha>
@@ -156,10 +149,9 @@ function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }
               </div>
             ))}
           </dl>
-          <p className={ui.mini}>
-            Dos últimos {n.janelaDias} dias, contados no histórico de revisões do motor: os PRs cuja primeira revisão publicada caiu na janela, quantos foram aprovados nessa primeira e quantas revisões publicadas eles somam{n.bloqueios !== undefined ? ', e quantas dessas revisões pediram mudanças' : ''}.
-            {n.historicoNoTeto ? ` ${avisoDoTeto(n)}` : ''}
-          </p>
+          <ComoFunciona rotulo="Como se conta">
+            {`Dos últimos ${n.janelaDias} dias, contados no histórico de revisões do motor: os PRs cuja primeira revisão publicada caiu na janela, quantos foram aprovados nessa primeira e quantas revisões publicadas eles somam${n.bloqueios !== undefined ? ', e quantas dessas revisões pediram mudanças' : ''}.${n.historicoNoTeto ? ` ${avisoDoTeto(n)}` : ''}`}
+          </ComoFunciona>
         </>
       ) : null}
       <dl className={`${estilos.numeros} ${estilos.numerosMenores}`}>
@@ -170,9 +162,9 @@ function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }
           </div>
         ))}
       </dl>
-      <p className={ui.mini}>
-        Contados nas entradas que o motor guarda (as {TETO_DE_ENTRADAS} mais recentes).{n ? '' : ' Sem PR desta pessoa com primeira revisão publicada nos últimos 30 dias, o motor não manda os números do período.'}
-      </p>
+      <ComoFunciona rotulo="Como se conta">
+        {`Contados nas entradas que o motor guarda (as ${TETO_DE_ENTRADAS} mais recentes).${n ? '' : ' Sem PR desta pessoa com primeira revisão publicada nos últimos 30 dias, o motor não manda os números do período.'}`}
+      </ComoFunciona>
     </Linha>
   );
 }
@@ -213,9 +205,9 @@ function Contestacoes({ registros }: { registros: readonly ContestacaoDoAutor[] 
           );
         })}
       </ul>
-      <p className={ui.mini}>
-        Só leitura. No prompt das próximas revisões dos PRs desta pessoa entram só as {CONTESTACOES_NO_PROMPT} confirmadas mais recentes; suspeita sem confirmação não entra. O desfecho se confirma ou se apaga no detalhe da revisão, no Histórico.
-      </p>
+      <ComoFunciona rotulo="Como o Farol usa isto">
+        {`Só leitura. No prompt das próximas revisões dos PRs desta pessoa entram só as ${CONTESTACOES_NO_PROMPT} confirmadas mais recentes; suspeita sem confirmação não entra. O desfecho se confirma ou se apaga no detalhe da revisão, no Histórico.`}
+      </ComoFunciona>
     </Linha>
   );
 }
@@ -317,7 +309,7 @@ export function Dossie({ login, leitura, editar, cru, ilegiveis, conexao, emDia,
         {pronto ? <Avatar login={doMotor} nome={nome} grande /> : <span className={`${ui.esqueleto} ${estilos.avatarEsqueleto}`} aria-hidden="true" />}
         <div className={estilos.cabecalhoTexto}>
           <h1 ref={titulo} className={`${ui.titulo} ${ui.tituloMenor}`} tabIndex={-1}>{pronto ? nome : `@${login}`}</h1>
-          {pronto ? <p className={ui.sub}>{subDoDossie(doMotor, pronto.autor, pronto.perfil)}</p> : null}
+          {pronto ? <p className={ui.sub}>{subDoDossie(doMotor, pronto.perfil)}</p> : null}
         </div>
       </div>
 

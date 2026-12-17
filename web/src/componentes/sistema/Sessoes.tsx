@@ -71,7 +71,7 @@ export function Sessoes({ controle, lista, aoAtualizar }: Props) {
                 <li key={sessao.id} className={estilos.ajusteLinha}>
                   <div className={estilos.textoDaLinha}>
                     <h3 className={estilos.tituloDoItem}>
-                      <span>Sessão {sessao.rotulo.trim() ? `"${sessao.rotulo.trim()}"` : 'sem nome'}</span>
+                      <span>{sessao.rotulo.trim() || 'Sessão sem nome'}</span>
                       {sessao.atual ? <Chip pequeno tom="ok">Este navegador</Chip> : null}
                     </h3>
                     <p className={estilos.descricaoDaLinha}>

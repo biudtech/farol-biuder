@@ -7,9 +7,9 @@
 // A regra que revisa sozinho e a remoção perguntam antes. O que foi digitado na regra nova só
 // sai do formulário quando o motor aceita.
 import { Input, NativeSelect } from '@biudtech/ui';
-import { ListFilter, Plus } from 'lucide-react';
+import { ListFilter, Plus, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
-import { Chip, ui } from '@/componentes/ui';
+import { Botao, Chip, ui } from '@/componentes/ui';
 import type { ContaRevisora, ModoDaRegra, RegraDeReview } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import {
@@ -44,7 +44,7 @@ function LinhaDaRegra({ regra, user, controle, impedimento }: { regra: RegraDeRe
       {impedimento ? null : (
         <div className={estilos.acoesDaLinha}>
           <AcaoComPergunta acao={acaoDaRegra(user, regra.organizacao, regra.autor, outro)} controle={controle} ocupado="Salvando…" pequeno fantasma rotulo={`Mudar para ${ROTULO_DO_MODO[outro].toLowerCase()}`} />
-          <AcaoComPergunta acao={acaoDaRegra(user, regra.organizacao, regra.autor, 'inherit')} controle={controle} ocupado="Removendo…" pequeno perigo />
+          <AcaoComPergunta acao={acaoDaRegra(user, regra.organizacao, regra.autor, 'inherit')} controle={controle} ocupado="Removendo…" pequeno perigo icone={<Trash2 aria-hidden="true" focusable="false" />} />
         </div>
       )}
     </li>
@@ -98,7 +98,12 @@ function RegraNova({ conta, controle, impedimento }: { conta: ContaRevisora; con
       {erro ? <p id={idDoErro} className={ui.erro} role="alert">Erro: {erro}</p> : null}
       {existente ? <p className={ui.nota}>Já existe regra para este alvo ({ROTULO_DO_MODO[existente.modo].toLowerCase()}). Salvar troca o modo dela.</p> : null}
       {impedimento ? <p className={ui.nota}>Bloqueado: {impedimento}</p> : null}
-      {acao && !impedimento ? <div className={estilos.peDoGrupo}><AcaoComPergunta acao={acao} controle={controleDaNova} ocupado="Salvando…" primario rotulo="Criar regra" /></div> : null}
+      {/* "Criar regra" sempre à vista: desabilitado até haver organização válida */}
+      <div className={estilos.peDoGrupo}>
+        {acao && !impedimento
+          ? <AcaoComPergunta acao={acao} controle={controleDaNova} ocupado="Salvando…" primario rotulo="Criar regra" />
+          : <Botao primario disabled>Criar regra</Botao>}
+      </div>
     </form>
   );
 }

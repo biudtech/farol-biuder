@@ -26,13 +26,11 @@ function ResultadoDoTeste({ teste }: { teste: TesteDoJira }) {
   return <p className={ui.erro}>Erro: o teste falhou{teste.motivo ? `: ${teste.motivo}` : ''}{teste.code ? ` (${teste.code})` : ''}.</p>;
 }
 
+// Os projetos e os tipos de card em texto corrido (correção de 16/12/2026): pílula fica só para
+// estado.
 function Etiquetas({ itens, vazio }: { itens: readonly string[]; vazio: string }) {
   if (!itens.length) return <>{vazio}</>;
-  return (
-    <span className={estilos.etiquetas}>
-      {itens.map((item) => <span key={item} className={estilos.etiqueta}>{item}</span>)}
-    </span>
-  );
+  return <span className={estilos.etiquetas}>{itens.join(', ')}</span>;
 }
 
 interface PropsDoSite {

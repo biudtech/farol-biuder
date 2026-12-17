@@ -34,14 +34,15 @@
   transition: background-color var(--dur-rapida) ease;
 }
 .itemDoMenu:hover { background: var(--hover); color: var(--text); }
-.itemDoMenu[aria-current="page"] { background: var(--accent-soft); color: var(--accent-texto); }
+/* o ativo igual ao do menu lateral: fundo neutro, texto comum e o ícone no rosa da BIUD */
+.itemDoMenu[aria-current="page"] { background: var(--surface-2); color: var(--text); }
 .itemDoMenu:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
 .iconeDoMenu { grid-area: icone; align-self: start; display: inline-flex; margin-top: var(--esp-meio); color: var(--muted); }
 .iconeDoMenu > svg { width: 20px; height: 20px; }
-.itemDoMenu[aria-current="page"] .iconeDoMenu { color: var(--accent-texto); }
+.itemDoMenu[aria-current="page"] .iconeDoMenu { color: var(--rosa-biud); }
+.itemDoMenu[aria-current="page"] .nomeDoMenu { font-weight: 600; }
 .nomeDoMenu { grid-area: nome; min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
 .resumoDoMenu { grid-area: resumo; min-width: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.itemDoMenu[aria-current="page"] .resumoDoMenu { color: var(--accent-texto); }
 /* a bolinha só aparece quando informa: o assunto em dia não leva cor (o estado vai escrito para
    o leitor de tela do mesmo jeito) */
 .estadoDoMenu { grid-area: estado; display: inline-flex; }
@@ -67,6 +68,12 @@
 .tituloDoAssunto { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; text-wrap: balance; }
 .tituloDoAssunto:focus { outline: none; }
 .tituloDoAssunto:focus-visible { outline: 2px solid var(--foco); outline-offset: 4px; }
+/* No computador o menu ao lado já diz qual assunto está aberto: o título do assunto fica só para
+   o leitor de tela e para o foco (era o terceiro nível de título). No celular, sem o menu à vista,
+   ele aparece. */
+@media (min-width: 761px) {
+  .tituloDoAssunto { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* ---------- o grupo e a linha de ajuste ---------- */
 
@@ -233,6 +240,10 @@
 
 /* a pergunta antes do envio, no lugar do botão */
 .botaoDaAcao { display: inline-flex; }
+/* o Remover da linha só em ícone, vermelho, com a Dica */
+.iconeDePerigo.iconeDePerigo { width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 999px; }
+.iconeDePerigo > svg { width: 18px; height: 18px; }
+.iconeDePerigo:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
 .pergunta {
   display: flex;
   flex-direction: column;
@@ -271,20 +282,19 @@
 .abreOPerfil:hover { background: var(--hover); }
 .abreOPerfil:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
 .abreOPerfil > svg { flex: none; margin: 0 var(--esp-2); }
+/* a posição na ordem: o número solto, na coluna da esquerda, como a posição das listas (sem círculo) */
 .posicao {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  width: 24px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
   font-weight: 600;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-.perfil[data-padrao="sim"] .posicao { background: var(--accent-soft); color: var(--accent-texto); }
+.perfil[data-padrao="sim"] .posicao { color: var(--text); }
 .nomeDoPerfil { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-meio); overflow-wrap: anywhere; }
 .nomeDoPerfil > .nome { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
 .detalheDoPerfil { display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-2) var(--esp-4) var(--esp-5) calc(var(--esp-8) + var(--esp-2)); }
@@ -323,8 +333,7 @@
 .acoesDoSite > .bloco { display: contents; }
 .acoesDoSite [role="status"], .acoesDoSite form { flex: 1 1 100%; order: 2; }
 .acoesDoSite form { margin-top: var(--esp-2); }
-.etiquetas { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-1); }
-.etiqueta { padding: var(--esp-meio) var(--esp-2); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500; }
+.etiquetas { color: var(--text); }
 
 @media (max-width: 760px) {
   .sistema { gap: var(--esp-5); }
@@ -336,9 +345,9 @@
   .comAssunto .voltar { display: inline-flex; align-items: center; }
   .paineis { gap: var(--esp-4); }
   .ajusteLinha:has(.acoesDaLinha) { flex-wrap: wrap; }
-  .acoesDaLinha { justify-content: flex-start; margin-left: calc(var(--esp-3) * -1); }
+  /* as ações da linha descem, alinhadas à direita como no computador */
+  .acoesDaLinha { flex: 1 1 100%; justify-content: flex-end; }
   .par dd { text-align: left; }
-  .etiquetas { justify-content: flex-start; }
   .detalheDoPerfil, .resumoDoPerfil { padding-left: var(--esp-4); }
 }
 

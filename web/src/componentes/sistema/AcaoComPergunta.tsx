@@ -5,9 +5,9 @@
 // ar ("Salvando…", "Encerrando…"). A pergunta abre no popup comum (Confirmacao, o AlertDialog do
 // DS): o foco vai ao "Voltar sem enviar" ao abrir, volta ao botão ao cancelar e vai ao anúncio da
 // tela ao enviar.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { confirmacaoDa, idDa, nomeDa, rotuloDa, type Acao } from '@/radar/acoes';
-import { Botao, Confirmacao, ui } from '@/componentes/ui';
+import { Botao, Confirmacao, Dica, Spinner, ui } from '@/componentes/ui';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import estilos from './Sistema.module.css';
 import { ResultadoNoItem } from '../radar/ResultadoNoItem';
@@ -24,9 +24,11 @@ interface Props {
   perigo?: boolean;
   // o texto do botão, quando não é o rótulo da ação
   rotulo?: string;
+  // só na ação de perigo: o botão vira só o ícone, com a Dica dizendo o rótulo (o Remover da linha)
+  icone?: ReactNode;
 }
 
-export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fantasma, perigo, rotulo }: Props) {
+export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fantasma, perigo, rotulo, icone }: Props) {
   const [perguntando, setPerguntando] = useState(false);
   const voltar = useRef<HTMLButtonElement>(null);
   const botao = useRef<HTMLDivElement>(null);
@@ -76,6 +78,26 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fa
   };
 
   // a ação que remove ou encerra: o texto em vermelho, como as do Radar (AcoesDoItem)
+  if (perigo && icone) {
+    return (
+      <div ref={botao} className={estilos.botaoDaAcao}>
+        <Dica rotulo={esteEnvia ? ocupado : rotulo ?? rotuloDa(acao)}>
+          <button
+            type="button"
+            className={`${ui.botao} ${ui.fantasma} ${ui.textoDePerigo} ${estilos.iconeDePerigo}`}
+            disabled={enviando !== null}
+            aria-label={esteEnvia ? `${ocupado} ${nomeDa(acao)}` : nomeDa(acao)}
+            onClick={aoClicar}
+          >
+            {esteEnvia ? <Spinner tamanho="p" /> : icone}
+          </button>
+        </Dica>
+        <ResultadoNoItem resultado={controle.resultadoDe(acao.alvo)} />
+        {popup}
+      </div>
+    );
+  }
+
   if (perigo) {
     return (
       <div ref={botao} className={estilos.botaoDaAcao}>

@@ -19,7 +19,7 @@ import type { PessoasCruas, Time as Lista } from '@/contratos/time';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import { marcaDasResolvidas, mensagemDaFalha } from '@/historico/consulta';
-import { CAMINHO_DO_ESTADO, chaveDaPessoa, contestacoesDoAutor, filtrarPorNome, lerPessoasDoEstado, perfilDe, quantasPessoas, soComPerfil, textoDoResultado, type RelerPessoas } from '@/time/time';
+import { CAMINHO_DO_ESTADO, chaveDaPessoa, contestacoesDoAutor, filtrarPorNome, lerPessoasDoEstado, perfilDe, soComPerfil, textoDoResultado, type RelerPessoas } from '@/time/time';
 import { AnuncioDaTela } from '../radar/AnuncioDaTela';
 import { useAcoes, type ControleDeAcoes } from '../radar/useAcoes';
 import { BarraDeCarga, Botao, Esqueleto, Pagina, ui } from '../ui';
@@ -202,8 +202,9 @@ export function Time({ app = appDoNavegador }: Props) {
         <Pagina
           titulo="Time"
           idDoTitulo={idDoTitulo}
-          sub={time ? quantasPessoas(total) : undefined}
-          acoes={adicionando ? undefined : <Botao primario onClick={() => setAdicionando(true)}>Adicionar pessoa</Botao>}
+          // sem subtítulo: a contagem repetia o que a grade mostra (o leitor de tela ouve no anúncio)
+          // O botão não some com o formulário aberto: fica desabilitado atrás do popup.
+          acoes={<Botao primario disabled={adicionando} onClick={() => setAdicionando(true)}>Adicionar pessoa</Botao>}
         >
           {aberto === null ? avisos : null}
 
