@@ -21,6 +21,7 @@ import { FaixaDeQueda } from './FaixaDeQueda';
 import { IndicadorDeConexao } from './IndicadorDeConexao';
 import { Logo } from './Logo';
 import estilos from './Casca.module.css';
+import { version as VERSAO } from '../../package.json';
 
 
 // Um ícone por aba, no estilo de contorno do lucide, o mesmo do DS.
@@ -84,7 +85,9 @@ export function Casca({ children, app = appDoNavegador }: Props) {
   const marca = (
     <Link href={ABA_INICIAL} className={estilos.marca} aria-label="Farol, ir para o Radar">
       <Logo />
+      <i className={estilos.divisorDaMarca} aria-hidden="true" />
       <span className={estilos.nome}>Farol</span>
+      <span className={estilos.versao} title="Versão do front">v{VERSAO}</span>
     </Link>
   );
 

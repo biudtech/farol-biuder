@@ -127,10 +127,11 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
       <div className={estilos.rodapeDaGaveta}>
         {checks && card ? <Pilulas pilulas={[checks, card]} /> : <span />}
         <div className={estilos.acoesDaGaveta}>
+          {/* o link vem antes; o botão principal fica sempre à direita */}
+          <AbrirNoGitHub chave={p.chave} url={p.url} />
           {!iniciando && p.url && controle ? (
             <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />
           ) : null}
-          <AbrirNoGitHub chave={p.chave} url={p.url} />
         </div>
       </div>
     </Cartao>

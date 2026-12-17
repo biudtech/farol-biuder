@@ -10,7 +10,10 @@
 .listagem { min-width: 0; }
 .listagem[hidden] { display: none; }
 
-.busca { display: flex; flex-direction: column; width: 100%; max-width: 360px; min-width: 0; }
+.busca { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 400px; min-width: 0; }
+/* a lupa na frente do campo, como na busca do Consumo */
+.lupa { position: absolute; left: var(--esp-4); top: var(--esp-3); width: 20px; height: 20px; color: var(--muted); pointer-events: none; z-index: 1; }
+.campoDaBusca { padding-left: calc(var(--esp-4) + var(--esp-5) + var(--esp-2)); }
 
 /* os avisos do topo: o erro da carga (ui.alerta) e a revisão nova desde a última carga */
 .aviso { align-items: center; }

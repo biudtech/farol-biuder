@@ -645,7 +645,7 @@ describe('Histórico: detalhe da revisão', () => {
     expect(within(c).getAllByText('Pediu mudanças')).toHaveLength(2);
     const pilulas = within(c).getByRole('list', { name: 'Resumo' });
     expect(within(pilulas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '\u2013Checks obrigatóriosSem leitura gravada', '\u2013CardBT-12: critérios não declarados', '✕ParecerPediu mudanças',
+      'Checks obrigatóriosSem leitura gravada', 'CardBT-12: critérios não declarados', 'ParecerPediu mudanças',
     ]);
     const github = within(c).getByRole('link', { name: 'Abrir no GitHub: dono/repo#12 (abre em nova aba)' });
     expect(github.getAttribute('href')).toBe('https://github.com/dono/repo/pull/12');
@@ -1172,10 +1172,10 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     montar({ url: pedirAberta, responder: (caminho) => (caminho.startsWith('/api/decisions') ? corpo(paginaDoMotor([daPagina])) : new Promise<Resposta>((r) => { soltar = r; })) });
     await assentar();
     const pilulas = () => within(screen.getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(pilulas()[0]).toBe('\u2013Checks obrigatóriosCarregando');
+    expect(pilulas()[0]).toBe('Checks obrigatóriosCarregando');
     expect(screen.getByText('Carregando os achados, os critérios e a execução desta revisão.')).toBeTruthy();
     await act(async () => { soltar(corpo({ found: true, decision: complemento })); await Promise.resolve(); await Promise.resolve(); });
-    expect(pilulas()[0]).toBe('✓Checks obrigatóriosVerdes · osv herdado da base');
+    expect(pilulas()[0]).toBe('Checks obrigatóriosVerdes · osv herdado da base');
     expect(screen.queryByText(/Carregando os achados/)).toBeNull();
   });
 

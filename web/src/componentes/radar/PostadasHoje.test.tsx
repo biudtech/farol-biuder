@@ -97,8 +97,8 @@ describe('seção Postadas hoje', () => {
     expect(within(cartao).getByText('card BT-7')).toBeTruthy();
     // na gaveta, os chips dizem o traço com texto neutro, nunca inventado
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '\u2013Checks obrigatóriosSem leitura gravada',
-      '\u2013CardBT-7: critérios não declarados',
+      'Checks obrigatóriosSem leitura gravada',
+      'CardBT-7: critérios não declarados',
     ]);
   });
 
@@ -112,8 +112,8 @@ describe('seção Postadas hoje', () => {
     expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('ruim');
     // a gaveta traz os chips dos checks e do card
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '✓Checks obrigatóriosVerdes · osv herdado da base',
-      '!Card2 de 3 critérios atendidos',
+      'Checks obrigatóriosVerdes · osv herdado da base',
+      'Card2 de 3 critérios atendidos',
     ]);
     expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
     expect(within(cartao).getByText('3ª rodada')).toBeTruthy();

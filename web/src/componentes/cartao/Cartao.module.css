@@ -48,10 +48,11 @@
   padding: var(--esp-5) var(--esp-6);
   border-radius: 0;
   box-shadow: none;
-  background: transparent;
+  /* só a cor: a imagem de fundo é o traço recuado que a lista desenha entre as linhas */
+  background-color: transparent;
   transition: background-color var(--dur-rapida) var(--curva-entrada);
 }
-.cartao[data-linha="sim"]:hover { background: var(--hover); }
+.cartao[data-linha="sim"]:hover { background-color: var(--hover); }
 .cartao[data-linha="sim"] .cabeca { align-items: center; gap: var(--esp-3); }
 .cartao[data-linha="sim"] .titulo { font-size: var(--text-body); line-height: var(--text-body--line-height); }
 .cartao[data-linha="sim"] .corpo { gap: var(--esp-1); }
@@ -84,6 +85,11 @@
 .inicio[data-tom="ok"] { color: var(--ok-texto); }
 .inicio[data-tom="falha"] { color: var(--danger-texto); }
 .inicio[data-tom="aviso"] { color: var(--aviso-texto); }
+/* a linha curta em cima do título: footnote semibold, na cor do tom (neutro no apoio) */
+.sobretitulo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
+.sobretitulo[data-tom="ok"] { color: var(--ok-texto); }
+.sobretitulo[data-tom="falha"] { color: var(--danger-texto); }
+.sobretitulo[data-tom="aviso"] { color: var(--aviso-texto); }
 .inicio[data-tom="marca"] { color: var(--accent-texto); }
 
 .cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); min-width: 0; }
@@ -186,7 +192,8 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .pilula[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
 .pilula[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
 .pilula[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
-.iconeDaPilula { margin-right: var(--esp-1); font-weight: 600; }
+.iconeDaPilula { display: inline-flex; margin-right: var(--esp-1); }
+.iconeDaPilula > svg { width: 14px; height: 14px; stroke-width: 2.25; }
 .rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; }
 .rotuloDaPilula::after { content: ":"; }
 
@@ -257,7 +264,7 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
    conteúdo aparece um pouco depois e some antes, mais rápido. */
 .cartao[data-expansivel="sim"] { gap: 0; padding: 0; }
 .cartao[data-expansivel="sim"] .cabeca { padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6); cursor: pointer; }
-.cartao[data-expansivel="sim"][data-aberta="sim"] { background: var(--hover); }
+.cartao[data-expansivel="sim"][data-aberta="sim"] { background-color: var(--hover); }
 .resumo { display: flex; align-items: center; gap: var(--esp-3); flex: none; }
 .gaveta { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-entrada) var(--curva-entrada); }
 .cartao[data-aberta="sim"] .gaveta { grid-template-rows: 1fr; }
@@ -331,8 +338,8 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
    título, alinhados com ele; na linha, a coluna da esquerda e o título continuam lado a lado. */
 @container (max-width: 560px) {
   /* a seta de abrir não cai sozinha numa linha: fica no canto de cima, ao lado do título */
-  .cartao[data-expansivel="sim"] .cabeca { position: relative; padding-right: calc(var(--esp-7) + var(--esp-3)); }
-  .cartao[data-expansivel="sim"] .cabeca > button[aria-controls] { position: absolute; top: var(--esp-1); right: calc(var(--esp-2) * -1); }
+  .cartao[data-expansivel="sim"][data-resumo="sim"] .cabeca { position: relative; padding-right: calc(var(--esp-7) + var(--esp-3)); }
+  .cartao[data-expansivel="sim"][data-resumo="sim"] .cabeca > button[aria-controls] { position: absolute; top: var(--esp-1); right: 0; }
   .resumo { flex-basis: 100%; }
   /* o recuo da coluna do ícone só existe quando a linha tem ícone */
   .cabeca:has(> .inicio) > .resumo { padding-left: calc(var(--esp-7) + var(--esp-3)); }

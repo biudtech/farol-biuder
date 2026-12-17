@@ -17,7 +17,18 @@
 /* A marca: o logo da BIUD e "Farol" ao lado, alinhados pelo centro. */
 .marca { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; color: var(--text); text-decoration: none; padding: var(--esp-2) var(--esp-1); border-radius: 12px; }
 .marca:hover { color: var(--text); }
-.nome { font-size: var(--text-body); font-weight: 600; line-height: 24px; }
+.nome { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 700; letter-spacing: -.01em; }
+/* o traço entre a marca BIUD e o nome do produto, e a versão discreta ao lado */
+.divisorDaMarca { flex: none; width: 1px; height: 20px; background: var(--divisor-marca, var(--border)); }
+.versao {
+  align-self: center;
+  padding: 0 var(--esp-2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* A barra do topo só existe no celular: a marca e, à direita, o tema e o Sair em ícone. */
 .topoMovel {

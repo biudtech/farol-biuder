@@ -8,7 +8,7 @@
 //
 // O que cada peça diz vem pronto de src/radar/cartao.ts (sem React). Sem estilo em linha: a CSP
 // recusa, e a largura das barras vai como atributo do SVG.
-import { Check, Code, ExternalLink, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
+import { Check, CircleAlert, Code, ExternalLink, Minus, X, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Dica, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
@@ -131,12 +131,15 @@ export function BotaoOcupado({ texto, de, chave }: { texto: string; de: string; 
 }
 
 // As pílulas de estado: o ícone, o rótulo e o valor, na cor do tom (que o texto repete).
+// o símbolo de cada pílula vira o ícone do lucide, no mesmo traço do resto do app
+const ICONE_DA_PILULA: Record<string, ReactNode> = { '✓': <Check />, '!': <CircleAlert />, '✕': <X />, '\u2013': <Minus /> };
+
 export function Pilulas({ pilulas }: { pilulas: readonly Pilula[] }) {
   return (
     <ul className={estilos.pilulas} aria-label="Resumo">
       {pilulas.map((p) => (
         <li key={p.rotulo} className={estilos.pilula} data-tom={p.tom}>
-          <span className={estilos.iconeDaPilula} aria-hidden="true">{p.icone}</span>
+          <span className={estilos.iconeDaPilula} aria-hidden="true">{ICONE_DA_PILULA[p.icone] ?? p.icone}</span>
           <span className={estilos.rotuloDaPilula}>{p.rotulo}</span>
           <span className={estilos.valorDaPilula}>{p.texto}</span>
         </li>
@@ -168,6 +171,9 @@ interface PropsDoCartao {
   pilulas?: readonly Pilula[];
   // o que vem antes do cabeçalho (o motivo em destaque, em De fora)
   topo?: ReactNode;
+  // a linha curta em cima do título (o motivo, no De fora da fila), na cor do tom
+  sobretitulo?: string;
+  tomDoSobretitulo?: 'ok' | 'falha' | 'aviso';
   // a faixa, o rodapé
   children?: ReactNode;
   // o estado em texto, para quem não vê a cor da borda
@@ -210,7 +216,7 @@ export function Secundarias({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3, linha, inicio, tomDoInicio, hrefDoTitulo, rotuloDoLink, expansivel, resumo }: PropsDoCartao) {
+export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, sobretitulo, tomDoSobretitulo, children, estado, compacto, nivelDoTitulo = 3, linha, inicio, tomDoInicio, hrefDoTitulo, rotuloDoLink, expansivel, resumo }: PropsDoCartao) {
   const href = linkDoPr(url);
   const Titulo = nivelDoTitulo === 4 ? 'h4' : 'h3';
   // só o que nasce depois da carga da tela entra com movimento
@@ -236,6 +242,7 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
         {inicio !== undefined ? <span className={estilos.inicio} data-tom={tomDoInicio}>{inicio}</span> : null}
         {linha ? null : <Avatar login={autor} pequeno={compacto} />}
         <div className={estilos.corpo}>
+          {sobretitulo ? <span className={estilos.sobretitulo} data-tom={tomDoSobretitulo}>{sobretitulo}</span> : null}
           <Titulo className={estilos.titulo}>
             {hrefDoTitulo ? (
               <Link className={estilos.linkDoTitulo} href={hrefDoTitulo}>

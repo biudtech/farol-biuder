@@ -13,7 +13,7 @@
 // aviso com o botão Atualizar. Depois de uma remoção aceita, o dossiê fecha, a tela pede a
 // lista de novo e, até a carga nova chegar, quem foi removido não aparece.
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, Input } from '@biudtech/ui';
-import { OctagonAlert, RefreshCw, Users } from 'lucide-react';
+import { OctagonAlert, RefreshCw, Users, Search } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PessoasCruas, Time as Lista } from '@/contratos/time';
 import type { App } from '@/estado/app';
@@ -220,11 +220,12 @@ export function Time({ app = appDoNavegador }: Props) {
 
           <div className={estilos.busca} role="search" aria-label="Busca no Time">
             <label className={ui.soLeitor} htmlFor={idDaBusca}>Buscar por nome ou login</label>
+            <Search aria-hidden="true" className={estilos.lupa} />
             <Input
               id={idDaBusca}
-              size="sm"
+              className={estilos.campoDaBusca}
               type="search"
-              placeholder="Buscar pessoa"
+              placeholder="Buscar por nome ou login"
               value={busca}
               maxLength={TETO_DA_BUSCA}
               autoComplete="off"

@@ -84,7 +84,8 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
       autor={item.author}
       titulo={item.title || nome}
       contexto=""
-      resumo={<span className={estilos.motivoDaLinha}>{frase.titulo}</span>}
+      sobretitulo={frase.titulo}
+      tomDoSobretitulo={frase.tom === 'neutro' ? undefined : frase.tom}
       estado={`de fora da fila: ${frase.titulo}`}
     >
       <p className={estilos.detalheDoMotivo}>{frase.detalhe}</p>
