@@ -8,7 +8,7 @@
 //
 // O que cada peça diz vem pronto de src/radar/cartao.ts (sem React). Sem estilo em linha: a CSP
 // recusa, e a largura das barras vai como atributo do SVG.
-import { Check, CircleAlert, Code, ExternalLink, Minus, X, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
+import { Check, CircleAlert, Code, Sparkles, ExternalLink, Minus, X, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Dica, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
@@ -391,7 +391,9 @@ export function Rodape({ tom, texto, arquivo, tempo, apoio, acao, ponto }: Props
       {texto ? (
         <span className={estilos.textoDoRodape} data-tom={tom}>
           {ponto ? <span className={estilos.ponto} data-tom={ponto} aria-hidden="true" /> : null}
-          <span>
+          {/* enquanto roda, a linha é o pensamento da revisão: discreta, com o brilho que passa */}
+          {tom === 'rodando' && !ponto ? <Sparkles aria-hidden="true" className={estilos.iconeDoPensamento} /> : null}
+          <span className={tom === 'rodando' ? estilos.pensamento : undefined}>
             {texto}
             {arquivo ? <> · agora em <code className={estilos.arquivo}>{arquivo}</code></> : null}
           </span>

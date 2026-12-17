@@ -251,6 +251,20 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .textoDoRodape[data-tom="falha"] { color: var(--danger-texto); }
 .textoDoRodape[data-tom="aviso"] { color: var(--aviso-texto); }
 .arquivo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+/* O que a revisão faz agora, como um pensamento: menor, em itálico e na cor de apoio, com um
+   brilho que atravessa o texto (o padrão das interfaces de IA). Com movimento reduzido, parado. */
+.textoDoRodape[data-tom="rodando"] { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-style: italic; }
+.iconeDoPensamento { flex: none; width: 14px; height: 14px; color: var(--accent-texto); opacity: .8; }
+.pensamento {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: brilhoDoPensamento 2.4s linear infinite;
+}
+.pensamento .arquivo { -webkit-text-fill-color: var(--muted); font-style: normal; background: transparent; }
+@keyframes brilhoDoPensamento { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .pensamento { animation: none; -webkit-text-fill-color: currentColor; background: none; } }
 .ponto { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
 .ponto[data-tom="aviso"] { background: var(--aviso); }
 .ponto[data-tom="falha"] { background: var(--danger); }
