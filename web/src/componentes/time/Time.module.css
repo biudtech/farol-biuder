@@ -277,7 +277,8 @@
 .podio {
   container-type: inline-size;
   margin-bottom: var(--esp-2);
-  padding: var(--esp-5);
+  padding: var(--esp-5) var(--esp-5) 0;
+  overflow: hidden;
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
@@ -298,7 +299,7 @@
 .botaoDaDica > svg { width: 16px; height: 16px; }
 .empate { margin: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
 
-.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; width: 100%; }
+.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-3); margin: 0 auto; padding: 0; list-style: none; width: 100%; max-width: 640px; }
 .degrau { display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); min-width: 0; }
 .degrauVazio { min-height: 1px; }
 .pessoaDoPodio {
@@ -310,26 +311,22 @@
 .pessoaDoPodio:hover { transform: translateY(-2px); background: var(--hover); }
 .pessoaDoPodio:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .fotoDoPodio { position: relative; display: inline-flex; padding-top: var(--esp-3); }
-.coroa { position: absolute; top: calc(var(--esp-1) * -1); left: 50%; width: 20px; height: 20px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
+.coroa { position: absolute; top: calc(var(--esp-2) * -1); left: 50%; width: 26px; height: 26px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
 .nomeDoPodio { max-width: 100%; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nomeCurto { display: none; }
 .valorDoPodio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .valorDoPodio > span { font-size: var(--text-footnote); font-weight: 500; color: var(--muted); }
 .base {
-  display: flex; align-items: center; justify-content: center; width: 100%;
-  border-radius: var(--radius-linha); background: var(--surface-2);
+  display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: var(--esp-2);
+  border-radius: 16px 16px 0 0; background: var(--surface-2);
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.degrau[data-posicao="1"] .base { height: 48px; background: var(--accent-soft); color: var(--accent-texto); }
-.degrau[data-posicao="2"] .base { height: 32px; }
-.degrau[data-posicao="3"] .base { height: 24px; }
-
-/* largo: o título à esquerda, os degraus à direita, numa faixa só */
-@container (min-width: 720px) {
-  .corpoDoPodio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: end; column-gap: var(--esp-6); }
-  .ladoDoPodio { align-self: start; margin-bottom: 0; max-width: 360px; }
-}
+.degrau[data-posicao="1"] .base { height: 80px; background: var(--accent-soft); color: var(--accent-texto); font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); }
+.degrau[data-posicao="2"] .base { height: 56px; }
+.degrau[data-posicao="3"] .base { height: 40px; }
+/* o pódio centralizado: o título em cima, à esquerda, e os degraus no meio, encostados na base do
+   cartão (como um pódio de verdade) */
 /* estreito (celular): o primeiro nome, para os três caberem numa linha só, iguais */
 @container (max-width: 520px) {
   .nomeInteiro { display: none; }

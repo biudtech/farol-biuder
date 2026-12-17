@@ -370,3 +370,15 @@
 .avisoDaFila[data-tom="aviso"] > svg { color: var(--aviso-texto); }
 .avisoDaFila[data-tom="falha"] > svg { color: var(--danger-texto); }
 .avisoDaFila[data-tom="falha"] { color: var(--danger-texto); }
+
+/* O Checar agora e o que o motor respondeu: a resposta flutua logo abaixo do ícone, alinhada à
+   direita, num balão (fora do fluxo, então o cabeçalho não pula) */
+.checarAgora { position: relative; display: inline-flex; }
+.resultadoDoChecar { position: absolute; top: calc(100% + var(--esp-2)); right: 0; z-index: 20; width: max-content; max-width: 280px; }
+.resultadoDoChecar:empty { display: none; }
+.resultadoDoChecar > * {
+  margin: 0; padding: var(--esp-2) var(--esp-3);
+  border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada);
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  animation: entra var(--dur-entrada) var(--curva-entrada) both;
+}

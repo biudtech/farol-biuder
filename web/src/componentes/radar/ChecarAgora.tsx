@@ -5,7 +5,8 @@
 // última e a próxima checagem; quando um aviso do motor pede a checagem (a checagem falhou, a
 // conta ficou sem token), vira botão de texto, ainda secundário: o principal da tela continua
 // sendo o "Revisar um PR", à direita. Enquanto a checagem está no ar, desabilitado com o spinner.
-// O que o motor respondeu aparece logo abaixo, à vista, e some sozinho (ResultadoNoItem); para o
+// O que o motor respondeu aparece flutuando logo abaixo do ícone, sem empurrar o cabeçalho, e some
+// sozinho (ResultadoNoItem); para o
 // leitor de tela, quem fala é o anúncio da tela (AnuncioDaTela).
 import { RefreshCw } from 'lucide-react';
 import { memo, useId } from 'react';
@@ -40,10 +41,12 @@ export const ChecarAgora = memo(function ChecarAgora({ checagem, controle, comTe
     </button>
   );
   return (
-    <>
+    <span className={estilos.checarAgora}>
       {comTexto || !checagem ? botao : <Dica rotulo={checagem}>{botao}</Dica>}
       {checagem ? <span id={idDaChecagem} className={ui.soLeitor}>{checagem}</span> : null}
-      <ResultadoNoItem resultado={controle.resultadoDe(CHECAR.alvo)} />
-    </>
+      <span className={estilos.resultadoDoChecar}>
+        <ResultadoNoItem resultado={controle.resultadoDe(CHECAR.alvo)} />
+      </span>
+    </span>
   );
 });

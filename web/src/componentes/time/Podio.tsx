@@ -52,7 +52,7 @@ export function Podio({ autores, aoAbrir }: { autores: readonly Autor[]; aoAbrir
                 <button type="button" className={estilos.pessoaDoPodio} onClick={() => aoAbrir(autor.login)} aria-label={`${posicao + 1}º lugar: ${nome}, ${n.aprovadosDePrimeira} aprovados de primeira. Ver dossiê`}>
                   <span className={estilos.fotoDoPodio}>
                     {posicao === 0 ? <Crown aria-hidden="true" className={estilos.coroa} /> : null}
-                    <Avatar login={autor.login} nome={nome} />
+                    <Avatar login={autor.login} nome={nome} grande />
                   </span>
                   <span className={estilos.nomeDoPodio}>
                     <span className={estilos.nomeInteiro}>{nome}</span>
