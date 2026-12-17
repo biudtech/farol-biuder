@@ -396,3 +396,17 @@ select.campo {
 @media (prefers-reduced-motion: reduce) { .setaDeAbrir { transition: none; } }
 /* a seta de ir anda para a frente quando o ponteiro está no que a leva */
 :is(a, button):hover [data-ir="frente"] { transform: translateX(3px); transition: transform var(--dur-entrada) var(--curva-mola); }
+
+/* O popup de confirmação (Confirmacao, o AlertDialog do DS): centrado no computador; no celular,
+   uma folha de largura inteira presa embaixo, só com os cantos de cima arredondados. */
+.tituloDaConfirmacao { font-size: var(--text-headline, var(--text-body)); line-height: var(--text-body--line-height); font-weight: 600; color: var(--text); }
+@media (max-width: 640px) {
+  .popupDeConfirmacao {
+    align-self: end;
+    width: calc(100% + var(--esp-3) * 2);
+    max-width: none;
+    margin: 0 calc(var(--esp-3) * -1) calc(var(--esp-3) * -1);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
+  }
+}

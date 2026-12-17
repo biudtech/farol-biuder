@@ -814,7 +814,7 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=Ana-Souza', snapshot: comContestacao });
     await assentar();
     await clicar('Remover @Ana-Souza do Time');
-    const pergunta = screen.getByRole('group', { name: 'Remover @Ana-Souza do Time?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Remover @Ana-Souza do Time?' });
     expect(pergunta.textContent).toContain('O motor apaga três coisas de @Ana-Souza: o dossiê (2 entradas de memória nesta tela), o papel e a competência configurados e todos os registros de contestação dos PRs dela (1 nesta tela).');
     expect(pergunta.textContent).toContain('Não dá para desfazer, porque o motor não guarda cópia.');
     expect(pergunta.textContent).toContain('as revisões dos PRs dela continuam no Histórico, com ela como autora, e no log do motor');
@@ -830,7 +830,7 @@ describe('Time: remover do Time', () => {
     await clicar('Remover @bruno do Time');
     await clicar('Voltar sem enviar');
     expect(t.post).not.toHaveBeenCalled();
-    expect(screen.queryByRole('group', { name: /Remover @bruno/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remover @bruno do Time' }));
   });
 
@@ -839,7 +839,7 @@ describe('Time: remover do Time', () => {
     await assentar();
     await clicar('Remover @bruno do Time');
     act(() => { fireEvent.keyDown(screen.getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
-    expect(screen.queryByRole('group', { name: /Remover @bruno/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(dossieDe('bruno')).toBeTruthy();
     expect(t.post).not.toHaveBeenCalled();
   });
@@ -850,7 +850,7 @@ describe('Time: remover do Time', () => {
     await clicar('Remover @bruno do Time');
     act(() => { voltarPara('/time?autor=Ana-Souza'); });
     expect(dossieDe('Ana-Souza')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(`^${CONFIRMAR}`) })).toBeNull();
     expect(screen.getByRole('button', { name: 'Remover @Ana-Souza do Time' })).toBeTruthy();
     expect(t.post).not.toHaveBeenCalled();
@@ -863,11 +863,11 @@ describe('Time: remover do Time', () => {
     await clicar('Remover @bruno do Time');
     act(() => { voltarPara('/time'); });
     expect(semDossie()).toBe(true);
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
     expect(t.post).not.toHaveBeenCalled();
     // reabrir não traz a confirmação de volta
     await abrir('bruno');
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
   });
 
   it('com a remoção no ar o botão diz "Removendo…", ocupado, e o salvar da mesma pessoa espera', async () => {
@@ -973,7 +973,7 @@ describe('Time: remover do Time', () => {
     montar({ url: '/time?autor=caio', aoPostar: () => corpo({ ok: true, removed: false }) });
     await assentar();
     await clicar('Remover @caio do Time');
-    expect(screen.getByRole('group', { name: 'Remover @caio do Time?' }).textContent).toContain('o dossiê, se houver');
+    expect(screen.getByRole('alertdialog', { name: 'Remover @caio do Time?' }).textContent).toContain('o dossiê, se houver');
     await clicar(`${CONFIRMAR}: @caio`);
     await assentar();
     expect(regiao().textContent).toContain('O motor respondeu que não tinha dossiê, perfil nem contestação de @caio: nada foi apagado.');

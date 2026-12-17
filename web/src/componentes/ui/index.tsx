@@ -3,9 +3,9 @@
 // do Design System 1.0 (@biudtech/ui); a página, a seção, a linha que abre, a bolinha e a barra
 // do topo não têm par no DS e ficam aqui, com os tokens dele. Estilo só por classe: a CSP de
 // produção recusa o atributo style escrito no HTML (src/proxy.ts).
-import { Badge, Button, Skeleton, Spinner as SpinnerDoDs, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@biudtech/ui';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Badge, Button, Skeleton, Spinner as SpinnerDoDs, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@biudtech/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { ReactElement, ReactNode, SyntheticEvent } from 'react';
+import { useId, type ReactElement, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
 export { estilos as ui };
@@ -43,6 +43,49 @@ export function Dica({ rotulo, children }: { rotulo: string; children: ReactElem
         <TooltipContent>{rotulo}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
+  );
+}
+
+// ---------- confirmação ----------
+
+// A pergunta antes de uma ação que joga trabalho fora, apaga ou muda a política: o AlertDialog do
+// DS 1.0, igual em todo o app (Radar, Histórico, Time e Sistema). Centrado no computador; no
+// celular, uma folha de largura inteira presa embaixo. Esc e Voltar sem enviar fecham sem enviar.
+// O botão de confirmar é vermelho na ação destrutiva e o principal nas outras. O foco abre no
+// Voltar sem enviar (quem usa passa `voltar`) e quem abriu decide para onde ele volta.
+interface PropsDaConfirmacao {
+  aberta: boolean;
+  titulo: string;
+  texto: ReactNode;
+  // o texto do botão de confirmar e o nome acessível dele
+  confirmar: string;
+  rotuloDoConfirmar: string;
+  perigo?: boolean;
+  voltar?: RefObject<HTMLButtonElement | null>;
+  aoVoltar(): void;
+  aoConfirmar(): void;
+}
+
+export function Confirmacao({ aberta, titulo, texto, confirmar, rotuloDoConfirmar, perigo = true, voltar, aoVoltar, aoConfirmar }: PropsDaConfirmacao) {
+  const idDoTitulo = useId();
+  const idDoTexto = useId();
+  return (
+    <AlertDialog open={aberta} onOpenChange={(abrir) => { if (!abrir) aoVoltar(); }}>
+      {aberta ? (
+        <AlertDialogContent className={estilos.popupDeConfirmacao} aria-labelledby={idDoTitulo} aria-describedby={idDoTexto}>
+          <AlertDialogHeader>
+            <AlertDialogTitle id={idDoTitulo} className={estilos.tituloDaConfirmacao}>{titulo}</AlertDialogTitle>
+            <AlertDialogDescription id={idDoTexto}>{texto}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <button ref={voltar} type="button" className={classes(estilos.botao, estilos.fantasma)} onClick={aoVoltar}>Voltar sem enviar</button>
+            <button type="button" className={classes(estilos.botao, perigo ? estilos.perigo : estilos.primario)} aria-label={rotuloDoConfirmar} onClick={aoConfirmar}>
+              {confirmar}
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      ) : null}
+    </AlertDialog>
   );
 }
 

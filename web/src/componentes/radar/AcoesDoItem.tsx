@@ -7,9 +7,8 @@
 // AlertDialog do DS 1.0 (centrado no computador; no celular, uma folha de largura inteira presa
 // embaixo). Esc e Voltar sem enviar fecham sem enviar. O que o motor respondeu aparece embaixo dos botões e some
 // sozinho (ResultadoNoItem).
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@biudtech/ui';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Spinner, ui } from '@/componentes/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Confirmacao, Spinner, ui } from '@/componentes/ui';
 import { confirmacaoDa, idDa, nomeDa, rotuloDa, type Acao } from '@/radar/acoes';
 import type { ControleDeAcoes } from './useAcoes';
 import { ResultadoNoItem } from './ResultadoNoItem';
@@ -50,8 +49,6 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
   // elemento, porque os botões saem da tela enquanto a pergunta está aberta e voltam outros.
   const origem = useRef<string | null>(null);
   const botoesNaTela = useRef(new Map<string, HTMLButtonElement>());
-  const idDoTitulo = useId();
-  const idDoTexto = useId();
 
   const perguntando = pergunta === null ? undefined : botoes.find((b) => idDa(b.acao) === pergunta)?.acao;
   const confirmacao = perguntando ? confirmacaoDa(perguntando) : null;
@@ -80,36 +77,24 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
   const enviando = alvo === undefined ? null : controle.emCurso(alvo);
 
   const popup = (
-    <AlertDialog open={Boolean(perguntando && confirmacao)} onOpenChange={(aberto) => { if (!aberto) setPergunta(null); }}>
-      {perguntando && confirmacao ? (
-        <AlertDialogContent className={estilos.popupDeConfirmacao} aria-labelledby={idDoTitulo} aria-describedby={idDoTexto}>
-          <AlertDialogHeader>
-            <AlertDialogTitle id={idDoTitulo} className={estilos.confirmacaoTitulo}>{confirmacao.titulo}</AlertDialogTitle>
-            <AlertDialogDescription id={idDoTexto}>{confirmacao.texto}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-          <button ref={voltar} type="button" className={classes(ui.botao, ui.fantasma)} onClick={() => setPergunta(null)}>
-            Voltar sem enviar
-          </button>
-          <button
-            type="button"
-            className={classes(ui.botao, ui.perigo)}
-            aria-label={`${confirmacao.confirmar}: ${perguntando.nome}`}
-            onClick={() => {
-              // enviou: o botão de origem vai estar desabilitado, e o foco vai ao anúncio da
-              // tela, que diz o resultado (nunca fica solto na página)
-              origem.current = null;
-              setPergunta(null);
-              controle.focarResultado();
-              void controle.disparar(perguntando);
-            }}
-          >
-            {confirmacao.confirmar}
-          </button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      ) : null}
-    </AlertDialog>
+    <Confirmacao
+      aberta={Boolean(perguntando && confirmacao)}
+      titulo={confirmacao?.titulo ?? ''}
+      texto={confirmacao?.texto ?? ''}
+      confirmar={confirmacao?.confirmar ?? ''}
+      rotuloDoConfirmar={perguntando && confirmacao ? `${confirmacao.confirmar}: ${perguntando.nome}` : ''}
+      voltar={voltar}
+      aoVoltar={() => setPergunta(null)}
+      aoConfirmar={() => {
+        if (!perguntando) return;
+        // enviou: o botão de origem vai estar desabilitado, e o foco vai ao anúncio da tela,
+        // que diz o resultado (nunca fica solto na página)
+        origem.current = null;
+        setPergunta(null);
+        controle.focarResultado();
+        void controle.disparar(perguntando);
+      }}
+    />
   );
 
   return (

@@ -2,12 +2,12 @@
 
 // O botão de uma ação do Sistema (salvar uma seção, encerrar uma sessão), com a pergunta antes
 // do envio quando a ação pede (confirmacaoDa) e o próprio processo no botão enquanto ela está no
-// ar ("Salvando…", "Encerrando…"). A pergunta fica no lugar do botão, no próprio formulário ou
-// na própria linha: o foco vai ao "Voltar sem enviar" ao abrir, volta ao botão ao cancelar e
-// vai ao anúncio da tela ao enviar (o botão sai da tela).
-import { useEffect, useId, useRef, useState } from 'react';
+// ar ("Salvando…", "Encerrando…"). A pergunta abre no popup comum (Confirmacao, o AlertDialog do
+// DS): o foco vai ao "Voltar sem enviar" ao abrir, volta ao botão ao cancelar e vai ao anúncio da
+// tela ao enviar.
+import { useEffect, useRef, useState } from 'react';
 import { confirmacaoDa, idDa, nomeDa, rotuloDa, type Acao } from '@/radar/acoes';
-import { Botao, ui } from '@/componentes/ui';
+import { Botao, Confirmacao, ui } from '@/componentes/ui';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import estilos from './Sistema.module.css';
 import { ResultadoNoItem } from '../radar/ResultadoNoItem';
@@ -32,8 +32,6 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fa
   const botao = useRef<HTMLDivElement>(null);
   // depois de cancelar, o foco volta ao botão da ação
   const devolverFoco = useRef(false);
-  const idDoTitulo = useId();
-  const idDoTexto = useId();
   const confirmacao = confirmacaoDa(acao);
   // a ação mudou com a pergunta aberta e não pede mais confirmação: a pergunta fecha
   const aberta = perguntando && confirmacao !== null;
@@ -50,46 +48,24 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fa
   const enviando = controle.emCurso(acao.alvo);
   const esteEnvia = enviando === idDa(acao);
 
-  if (aberta && confirmacao) {
-    return (
-      <div
-        className={estilos.pergunta}
-        role="group"
-        aria-labelledby={idDoTitulo}
-        aria-describedby={idDoTexto}
-        onKeyDown={(evento) => {
-          if (evento.key !== 'Escape') return;
-          evento.stopPropagation();
-          devolverFoco.current = true;
-          setPerguntando(false);
-        }}
-      >
-        <p id={idDoTitulo} className={estilos.tituloDaPergunta}>{confirmacao.titulo}</p>
-        <p id={idDoTexto} className={ui.mini}>{confirmacao.texto}</p>
-        <div className={estilos.botoesDaPergunta}>
-          <button
-            ref={voltar}
-            type="button"
-            className={`${ui.botao} ${ui.fantasma}`}
-            onClick={() => { devolverFoco.current = true; setPerguntando(false); }}
-          >
-            Voltar sem enviar
-          </button>
-          <Botao
-            primario
-            aria-label={`${confirmacao.confirmar}: ${acao.nome}`}
-            onClick={() => {
-              setPerguntando(false);
-              controle.focarResultado();
-              void controle.disparar(acao);
-            }}
-          >
-            {confirmacao.confirmar}
-          </Botao>
-        </div>
-      </div>
-    );
-  }
+  const fecharSemEnviar = (): void => { devolverFoco.current = true; setPerguntando(false); };
+  const popup = (
+    <Confirmacao
+      aberta={aberta}
+      titulo={confirmacao?.titulo ?? ''}
+      texto={confirmacao?.texto ?? ''}
+      confirmar={confirmacao?.confirmar ?? ''}
+      rotuloDoConfirmar={confirmacao ? `${confirmacao.confirmar}: ${acao.nome}` : ''}
+      perigo={Boolean(perigo)}
+      voltar={voltar}
+      aoVoltar={fecharSemEnviar}
+      aoConfirmar={() => {
+        setPerguntando(false);
+        controle.focarResultado();
+        void controle.disparar(acao);
+      }}
+    />
+  );
 
   const aoClicar = (): void => {
     if (confirmacao) {
@@ -113,6 +89,7 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fa
           {esteEnvia ? ocupado : rotulo ?? rotuloDa(acao)}
         </button>
         <ResultadoNoItem resultado={controle.resultadoDe(acao.alvo)} />
+        {popup}
       </div>
     );
   }
@@ -131,6 +108,7 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fa
         {rotulo ?? rotuloDa(acao)}
       </Botao>
       <ResultadoNoItem resultado={controle.resultadoDe(acao.alvo)} />
+      {popup}
     </div>
   );
 }
