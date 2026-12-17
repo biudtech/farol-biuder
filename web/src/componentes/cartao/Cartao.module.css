@@ -159,6 +159,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .linkDoGithub:hover .iconeDoLink { transform: translate(2px, -2px); }
 .botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
+/* "Revisando" é um estado, não uma ação: na altura dos chips (28 px), com o texto menor */
+.botaoOcupado { min-height: 28px; padding: 0 var(--esp-3); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+.botaoOcupado svg, .botaoOcupado [role="status"] { width: 14px; height: 14px; }
 
 /* o "Abrir no GitHub" em ícone: o mesmo alvo de 40 px dos botões, sem texto à vista */
 .icone {
