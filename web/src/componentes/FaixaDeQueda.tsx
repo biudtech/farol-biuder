@@ -4,6 +4,7 @@
 // tela é do último estado recebido, desde quando, e quando sai a próxima tentativa (o recuo do
 // cliente, de 3 a 30 s, src/transporte/recuo.ts). "Tentar agora" adianta a tentativa sem zerar o
 // recuo. Sem snapshot não há o que avisar: a tela é a de conexão (Aplicacao.tsx).
+import { OctagonAlert } from 'lucide-react';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import { hora, horaCurta } from '@/radar/formato';
@@ -23,8 +24,9 @@ export function FaixaDeQueda({ app = appDoNavegador }: { app?: App }) {
   const proxima = useApp((e) => e.proximaTentativaEm, app);
   if (!caiu || quedaEm === null) return null;
   return (
-    <div className={`${ui.erro} ${estilos.faixaDeQueda}`} role="status">
-      <span>{textoDaQueda(quedaEm, proxima)}</span>
+    <div className={`${ui.alerta} ${estilos.faixaDeQueda}`} data-tom="erro" role="status">
+      <OctagonAlert aria-hidden="true" />
+      <span className={estilos.textoDaQueda}>{textoDaQueda(quedaEm, proxima)}</span>
       <Botao pequeno ocupado={proxima === null ? 'Tentando reconectar…' : undefined} onClick={() => app.tentarReconectar()}>Tentar agora</Botao>
     </div>
   );

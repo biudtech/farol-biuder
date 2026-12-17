@@ -94,7 +94,7 @@ function RegraNova({ conta, controle, impedimento }: { conta: ContaRevisora; con
       </div>
       <p id={`${idDoModo}-efeito`} className={estilos.rodapeDoGrupo}>{EFEITO_DO_MODO[modo]} Sem autor, vale para a organização inteira; com autor, só para os PRs dele ali, e vence a da organização.</p>
       {erro ? <p id={idDoErro} className={ui.erro} role="alert">Erro: {erro}</p> : null}
-      {existente ? <p className={ui.alerta} data-tom="aviso">Aviso: já existe regra para este alvo ({ROTULO_DO_MODO[existente.modo].toLowerCase()}). Salvar troca o modo dela.</p> : null}
+      {existente ? <p className={ui.nota}>Aviso: já existe regra para este alvo ({ROTULO_DO_MODO[existente.modo].toLowerCase()}). Salvar troca o modo dela.</p> : null}
       {impedimento ? <p className={ui.nota}>Bloqueado: {impedimento}</p> : null}
       {acao && !impedimento ? <div className={estilos.peDoGrupo}><AcaoComPergunta acao={acao} controle={controleDaNova} ocupado="Salvando…" primario rotulo="Criar regra" /></div> : null}
     </form>

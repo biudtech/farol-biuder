@@ -90,7 +90,8 @@
 .estadoDaSessao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-3); max-width: 1120px; margin: 0 auto; }
 .estadoDaSessao:has(> :not(.soLeitor):not(:empty)) { margin-bottom: var(--esp-4); }
 .origemDaSessao { color: var(--muted); font-size: var(--text-footnote); line-height: 16px; white-space: nowrap; }
-.faixaDeQueda { max-width: 1120px; margin: 0 auto var(--esp-6); }
+.faixaDeQueda { max-width: 1120px; margin: 0 auto var(--esp-6); align-items: center; }
+.textoDaQueda { flex: 1 1 auto; }
 
 @media (min-width: 768px) {
   .topoMovel { display: none; }

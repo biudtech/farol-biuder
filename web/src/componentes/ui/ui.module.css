@@ -254,27 +254,30 @@ select.campo {
   line-height: 20px;
   color: var(--muted);
 }
-.erro {
+/* Os três níveis de aviso do app, iguais em todas as telas:
+   1. .alerta (abaixo): o alerta do motor ou o erro que impede a página, de fundo cheio;
+   2. .nota: a nota informativa dentro do conteúdo (há revisões novas, edição por salvar), uma faixa
+      neutra com o ícone opcional na frente e a ação, quando há, encostada à direita;
+   3. .erro: o erro pequeno de um formulário ou de um teste, no vermelho suave do bloco de bloqueio. */
+.nota, .erro {
   display: flex;
-  gap: var(--esp-4);
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  padding: var(--esp-4) var(--esp-5);
-  background: var(--erro-fundo);
-  border: 1px solid var(--erro-borda);
-  border-radius: var(--radius);
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 16px;
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   color: var(--text);
+  text-wrap: pretty;
 }
-.nota {
-  padding: var(--esp-4) var(--esp-5);
-  background: var(--nota-fundo);
-  border: 1px solid var(--nota-borda);
-  border-radius: var(--radius);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  color: var(--text);
-}
+.nota { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--borda-suave); }
+.erro { background: var(--danger-soft); }
+.nota > svg, .erro > svg { flex: none; width: 18px; height: 18px; }
+.nota > svg { color: var(--muted); }
+.erro > svg, .erro strong { color: var(--danger-texto); }
+.nota > span, .erro > span { flex: 1 1 240px; min-width: 0; }
+/* a ação da nota ou do erro fica à direita, na mesma linha quando cabe */
+.nota > :is(button, a):last-child, .erro > :is(button, a):last-child { margin-left: auto; }
 
 /* O alerta do motor: fundo cheio, ícone na frente e a tinta do alerta em tudo o que está dentro
    (texto, apoio e o botão de contorno, que fica transparente com a borda na cor da tinta). */

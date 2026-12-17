@@ -72,32 +72,20 @@
 
 /* os filtros numa fileira só, que rola para o lado (os chips nunca quebram de linha) */
 .filtros {
+  flex: none;
   display: flex;
   flex-wrap: nowrap;
   gap: var(--esp-2);
   padding: var(--esp-3) var(--esp-6);
   overflow-x: auto;
   scrollbar-width: none;
+  /* os chips que não cabem esmaecem na borda: dá para ver que a fileira rola */
+  mask-image: linear-gradient(to right, transparent 0, var(--text) var(--esp-6), var(--text) calc(100% - var(--esp-7)), transparent 100%);
+  scroll-padding-inline: var(--esp-6);
   background: var(--surface);
 }
 .filtros::-webkit-scrollbar { display: none; }
-.filtro {
-  flex: none;
-  min-height: 36px;
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--botao-contorno-borda);
-  border-radius: 999px;
-  background: var(--botao-contorno);
-  color: var(--text);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-rapida) var(--curva-entrada);
-}
-.filtro:hover { background: var(--botao-contorno-hover); }
-.filtro[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
-.numeroDoFiltro { opacity: .8; }
+.numeroDoFiltro { opacity: .72; font-variant-numeric: tabular-nums; }
 
 .lista { flex: 1 1 auto; overflow: auto; display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-5) var(--esp-6) var(--esp-7); }
 /* o resultado da última ação, preso ao pé do painel enquanto ele está aberto */
@@ -140,4 +128,5 @@
 .volta { display: flex; align-items: flex-start; gap: var(--esp-2); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .volta > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); }
 .acoesDoMotivo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
-
+/* o motivo, numa linha própria embaixo do título: é o que importa neste painel */
+.motivoDaLinha { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500; color: var(--text); }

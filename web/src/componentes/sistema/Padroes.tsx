@@ -46,7 +46,7 @@ function EditorDosPadroes({ conta, controle, impedimento, aoMudar, ultimo }: Pro
   return (
     <>
       {conta.padroesComSegredo ? (
-        <p className={ui.alerta} data-tom="aviso">
+        <p className={ui.nota}>
           Aviso: o texto guardado no motor tem trecho com cara de credencial, mostrado aqui como [segredo omitido]. Salvar grava o texto como está neste campo, sem o segredo.
         </p>
       ) : null}

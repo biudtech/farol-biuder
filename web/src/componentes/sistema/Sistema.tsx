@@ -240,7 +240,7 @@ export function Sistema({ app = appDoNavegador, caminho = ROTA_DO_SISTEMA }: Pro
   return (
     <Pagina titulo="Sistema" sub={temEstado ? 'Como o Farol revisa, com que conta e com quais perfis.' : 'Esperando o estado do motor'}>
       {haPorSalvar ? (
-        <p className={ui.alerta} data-tom="aviso" role="status">
+        <p className={ui.nota} role="status">
           <TriangleAlert aria-hidden="true" focusable="false" />
           Aviso: há edição por salvar nesta tela ({nomesPorSalvar.join(', ')}). Trocar de assunto não a perde; trocar de aba do Farol a descarta sem perguntar.
         </p>

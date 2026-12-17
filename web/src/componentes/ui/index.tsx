@@ -217,7 +217,9 @@ export function Botao({ children, ocupado, primario, fantasma, pequeno, disabled
   return (
     <Button
       type={type}
-      variant={primario ? 'primary' : fantasma ? 'ghost' : 'outline'}
+      // o botão comum é o primary do DS (azul no claro, branco no escuro, sem borda), o mesmo de
+      // ui.botao; a secundária é o ghost (texto). O outline do DS não entra: era o segundo desenho.
+      variant={fantasma && !primario ? 'ghost' : 'primary'}
       size="sm"
       className={classes(pequeno && estilos.botaoPequeno, className)}
       loading={Boolean(ocupado)}

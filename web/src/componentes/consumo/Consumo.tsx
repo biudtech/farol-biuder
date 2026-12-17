@@ -178,10 +178,10 @@ export function Consumo({ app = appDoNavegador }: Props) {
           {esperando ? <BarraDeCarga rotulo="Carregando o consumo do novo pedido" /> : null}
           <div className={`${ui.lista} ${esperando ? ui.apagada : ''}`} aria-busy={esperando}>
             {relatorio.descartados ? (
-              <p className={ui.alerta} data-tom="aviso"><TriangleAlert aria-hidden="true" /><span>Atenção: {relatorio.descartados} linha(s) deste relatório chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
+              <p className={ui.nota}><TriangleAlert aria-hidden="true" /><span>Atenção: {relatorio.descartados} linha(s) deste relatório chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
             ) : null}
             {semExecucao ? <p className={ui.vazio}>{textoDoVazio(consulta)}</p> : null}
-            {notas.map((nota) => <p key={nota} className={ui.alerta} data-tom="aviso"><TriangleAlert aria-hidden="true" /><span>{nota}</span></p>)}
+            {notas.map((nota) => <p key={nota} className={ui.nota}><TriangleAlert aria-hidden="true" /><span>{nota}</span></p>)}
             <Numeros relatorio={relatorio} />
           </div>
         </>

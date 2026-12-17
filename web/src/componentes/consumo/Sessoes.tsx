@@ -248,7 +248,7 @@ export const Sessoes = memo(function Sessoes({ diario, vazio, ocupado, aoIr, ref
         Cada sessão
       </Titulo>
       {diario.descartados ? (
-        <p className={ui.alerta} data-tom="aviso"><TriangleAlert aria-hidden="true" /><span>Atenção: {diario.descartados} operação(ões) desta página chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
+        <p className={ui.nota}><TriangleAlert aria-hidden="true" /><span>Atenção: {diario.descartados} operação(ões) desta página chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
       ) : null}
       {diario.total === 0 ? <p className={ui.vazio}>{vazio}</p> : null}
       {diario.rows.length ? (

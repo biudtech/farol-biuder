@@ -12,12 +12,13 @@
 // das ações (`resultado`, o anúncio discreto do Radar) vai dentro dele enquanto está aberto,
 // para ser visto e anunciado no modal; e quando o cartão com o foco sai (o PR foi para a revisão),
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
-import { CircleAlert, EyeOff, Hand, PowerOff, RotateCcw, Undo2, UserCheck, Users } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { MotivoDeFora, PrDeFora } from '@/contratos/de-fora';
 import { contarPorMotivo, filtrarDeFora, fraseDoMotivo } from '@/radar/de-fora';
 import { nomeDoPr } from '@/radar/formato';
-import { Chip, SetaDeIr, ui } from '@/componentes/ui';
+import { Chip as ChipDoDs } from '@biudtech/ui';
+import { SetaDeIr, ui } from '@/componentes/ui';
 import { AbrirNoGitHub, Cartao } from '@/componentes/cartao/Cartao';
 import { AcoesDoItem } from './AcoesDoItem';
 import type { ControleDeAcoes } from './useAcoes';
@@ -62,20 +63,9 @@ export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
 }
 
 
-// Um ícone por motivo, na coluna da esquerda da linha.
-const ICONE_DO_MOTIVO: Record<MotivoDeFora, ReactNode> = {
-  estacionado: <CircleAlert aria-hidden="true" />,
-  outra_conta: <Users aria-hidden="true" />,
-  decisao_de_gente: <UserCheck aria-hidden="true" />,
-  pedido_retirado: <Undo2 aria-hidden="true" />,
-  regra_manual: <Hand aria-hidden="true" />,
-  auto_desligado: <PowerOff aria-hidden="true" />,
-  ignorado: <EyeOff aria-hidden="true" />,
-};
-const TOM_DO_INICIO = { falha: 'falha', aviso: 'aviso', ok: 'ok', neutro: undefined } as const;
-const CHIP_DO_MOTIVO = { falha: 'ruim', aviso: 'aviso', ok: 'ok', neutro: 'neutro' } as const;
 
-// Uma linha que abre por PR: fechada, o ícone do motivo, o PR e o motivo num chip; aberta, o que
+// Uma linha que abre por PR: fechada, o título e, na meta, o motivo escrito (sem ícone colorido:
+// o filtro de cima já agrupa por motivo); aberta, o que
 // aconteceu, quando volta e as ações (Revisar mesmo assim, Restaurar, Abrir no GitHub).
 const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDeFora; controle: ControleDeAcoes }) {
   const nome = nomeDoPr(item.key);
@@ -94,10 +84,8 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
       autor={item.author}
       titulo={item.title || nome}
       contexto=""
+      resumo={<span className={estilos.motivoDaLinha}>{frase.titulo}</span>}
       estado={`de fora da fila: ${frase.titulo}`}
-      inicio={ICONE_DO_MOTIVO[item.motivo]}
-      tomDoInicio={TOM_DO_INICIO[frase.tom]}
-      botoes={<Chip tom={CHIP_DO_MOTIVO[frase.tom]}>{frase.titulo}</Chip>}
     >
       <p className={estilos.detalheDoMotivo}>{frase.detalhe}</p>
       <p className={estilos.volta}><RotateCcw aria-hidden="true" />{frase.volta}</p>
@@ -217,13 +205,13 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
 
         {itens.length ? (
           <div className={estilos.filtros} role="group" aria-label="Filtrar por motivo">
-            <button type="button" className={estilos.filtro} aria-pressed={filtro === null} onClick={() => setEscolhido(null)}>
+            <ChipDoDs pressed={filtro === null} onPressedChange={() => setEscolhido(null)}>
               Todos <span className={estilos.numeroDoFiltro}>{itens.length}</span>
-            </button>
+            </ChipDoDs>
             {contagens.map((c) => (
-              <button key={c.motivo} type="button" className={estilos.filtro} aria-pressed={filtro === c.motivo} onClick={() => setEscolhido(c.motivo)}>
+              <ChipDoDs key={c.motivo} pressed={filtro === c.motivo} onPressedChange={() => setEscolhido(c.motivo)}>
                 {c.rotulo} <span className={estilos.numeroDoFiltro}>{c.n}</span>
-              </button>
+              </ChipDoDs>
             ))}
           </div>
         ) : null}

@@ -320,7 +320,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
   /* a seta de abrir não cai sozinha numa linha: fica no canto de cima, ao lado do título */
   .cartao[data-expansivel="sim"] .cabeca { position: relative; padding-right: calc(var(--esp-7) + var(--esp-3)); }
   .cartao[data-expansivel="sim"] .cabeca > button[aria-controls] { position: absolute; top: var(--esp-1); right: calc(var(--esp-2) * -1); }
-  .resumo { flex-basis: 100%; padding-left: calc(var(--esp-7) + var(--esp-3)); }
+  .resumo { flex-basis: 100%; }
+  /* o recuo da coluna do ícone só existe quando a linha tem ícone */
+  .cabeca:has(> .inicio) > .resumo { padding-left: calc(var(--esp-7) + var(--esp-3)); }
   .miniBarra { flex: 1 1 auto; width: auto; }
   .dentroDaGaveta { padding-left: var(--esp-4); padding-right: var(--esp-4); }
   .cartao[data-expansivel="sim"] .etapa:not([data-estado="agora"]) .nomeDaEtapa { display: none; }
@@ -330,7 +332,7 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
      linha quebrada (a linha da lista continua numa linha só, com reticências) */
   .cartao:not([data-linha="sim"]) .linhaDaChave > * { flex-basis: 100%; }
   .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; }
-  .cartao[data-linha="sim"] .botoes { padding-left: calc(var(--esp-7) + var(--esp-3)); }
+  .cartao[data-linha="sim"] .cabeca:has(> .inicio) > .botoes { padding-left: calc(var(--esp-7) + var(--esp-3)); }
   .cartao[data-linha="sim"] .botoes:not(:has(button, a)) { display: none; }
   .cartao[data-linha="sim"] .faixa { padding-left: 0; }
 }
