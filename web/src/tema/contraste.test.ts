@@ -62,6 +62,13 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
     }
   });
 
+  it('botão principal e botão destrutivo (os do DS 1.0): texto 4,5:1 e o botão 3:1 contra os fundos', () => {
+    for (const [botao, texto] of [['--botao-principal', '--botao-principal-texto'], ['--botao-perigo', '--botao-perigo-texto']] as const) {
+      expect(contraste(de(texto), de(botao)), `${texto} sobre ${botao}`).toBeGreaterThanOrEqual(4.5);
+      for (const fundo of fundos) expect(contraste(de(botao), de(fundo)), `${botao} sobre ${fundo}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('botão primário: 4,5:1', () => {
     expect(contraste(de('--accent-ink'), de('--accent'))).toBeGreaterThanOrEqual(4.5);
   });

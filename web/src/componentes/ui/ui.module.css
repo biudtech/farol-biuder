@@ -182,8 +182,10 @@
 .botao:hover { background: var(--surface-2); color: var(--text); }
 .botao:active { transform: scale(.98); }
 .botao:disabled { opacity: .4; cursor: default; }
-.primario { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.primario:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.08); }
+.primario { border-color: var(--botao-principal); background: var(--botao-principal); color: var(--botao-principal-texto); }
+.primario:hover { background: var(--botao-principal); color: var(--botao-principal-texto); filter: brightness(1.08); }
+.perigo { border-color: var(--botao-perigo); background: var(--botao-perigo); color: var(--botao-perigo-texto); }
+.perigo:hover { background: var(--botao-perigo); color: var(--botao-perigo-texto); filter: brightness(1.08); }
 .fantasma { border-color: transparent; background: transparent; color: var(--text); }
 .fantasma:hover { background: var(--surface-2); color: var(--text); }
 .pequeno, .botaoPequeno { padding: 0 var(--esp-3); }

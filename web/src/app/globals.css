@@ -53,6 +53,12 @@
   --danger-texto: #b91c1c;
   --neutro-texto: #334155;
   --info-texto: #1642bd;
+  /* O botão principal e o destrutivo, como os do DS 1.0: no claro, azul e vermelho com texto
+     branco; no escuro, o principal fica branco com texto escuro (decisão do DS de 15/11/2026). */
+  --botao-principal: #1b50e2;
+  --botao-principal-texto: #ffffff;
+  --botao-perigo: #dc2626;
+  --botao-perigo-texto: #ffffff;
   /* anel de foco: 3:1 contra o fundo */
   --foco: #1b50e2;
   /* contorno de campo de formulário: 3:1 contra a superfície */
@@ -117,8 +123,12 @@
   --border: rgba(255, 255, 255, .1);
   --borda-suave: rgba(255, 255, 255, .06);
   --text: #eff0f3;
-  --muted: #adb1b9;
+  --muted: #c3c6cd;
   --apagado: #adb1b9;
+  --botao-principal: #ffffff;
+  --botao-principal-texto: #020617;
+  --botao-perigo: #f87171;
+  --botao-perigo-texto: #020617;
   --accent: #589cff;
   --accent-soft: rgba(88, 156, 255, .16);
   --accent-ink: #020617;

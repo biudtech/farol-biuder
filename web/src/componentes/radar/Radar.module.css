@@ -91,27 +91,30 @@
 .botao:hover { background: var(--surface-2); }
 .botao:disabled { opacity: .6; cursor: default; }
 .primario {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--botao-principal);
+  border-color: var(--botao-principal);
+  color: var(--botao-principal-texto);
   font-weight: 600;
 }
-.primario:hover { background: var(--accent); filter: brightness(1.08); }
+.primario:hover { background: var(--botao-principal); filter: brightness(1.08); }
 .primario:disabled:hover { filter: none; }
 
 .confirmacao {
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-  padding: var(--esp-3) var(--esp-4);
-  border: 1px solid var(--borda-campo);
-  border-radius: 10px;
+  max-width: 560px;
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: 16px;
   background: var(--surface-2);
+  color: var(--muted);
   font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  animation: entra var(--dur-entrada) var(--curva-entrada) both;
 }
-.confirmacaoTitulo { font-weight: 600; }
+.confirmacaoTitulo { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--text); }
+.confirmacao .botoes { margin-top: var(--esp-2); justify-content: flex-end; }
 
 /* o painel do Revisar um PR: o campo e o Revisar, e embaixo o Checar agora */
 .formDoPainel { display: flex; flex-direction: column; gap: var(--esp-3); }

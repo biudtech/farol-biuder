@@ -91,12 +91,12 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
         <p id={idDoTitulo} className={estilos.confirmacaoTitulo}>{confirmacao.titulo}</p>
         <p id={idDoTexto}>{confirmacao.texto}</p>
         <div className={estilos.botoes}>
-          <button ref={voltar} type="button" className={classes(ui.botao, pequeno && ui.pequeno)} onClick={() => setPergunta(null)}>
+          <button ref={voltar} type="button" className={classes(ui.botao, ui.fantasma, pequeno && ui.pequeno)} onClick={() => setPergunta(null)}>
             Voltar sem enviar
           </button>
           <button
             type="button"
-            className={classes(ui.botao, ui.primario, pequeno && ui.pequeno)}
+            className={classes(ui.botao, ui.perigo, pequeno && ui.pequeno)}
             aria-label={`${confirmacao.confirmar}: ${perguntando.nome}`}
             onClick={() => {
               // enviou: o botão de origem vai estar desabilitado, e o foco vai ao anúncio da
