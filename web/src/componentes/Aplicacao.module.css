@@ -23,10 +23,10 @@
 .primario {
   min-height: 44px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--botao-principal);
   border-radius: var(--radius-botao);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--botao-principal);
+  color: var(--botao-principal-texto);
   font-weight: 600;
   cursor: pointer;
 }

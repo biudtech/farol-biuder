@@ -26,7 +26,7 @@
 
 .aviso {
   padding: var(--esp-4) var(--esp-5);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   background: var(--erro-fundo);
   border: 1px solid var(--erro-borda);
   color: var(--text);
@@ -44,9 +44,13 @@
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--borda-campo);
-  border-radius: var(--radius-botao);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  border-radius: 16px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  transition: border-color var(--dur-rapida) var(--curva-entrada), box-shadow var(--dur-rapida) var(--curva-entrada);
 }
+/* o campo do DS 1.0: canto de 16, e no foco a borda azul com o anel suave, igual nos dois campos */
+.entrada:hover { border-color: var(--muted); }
+.entrada:focus-visible { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px var(--accent-soft); }
 .entrada[aria-invalid="true"] { border-color: var(--danger-texto); }
 
 .codigo {
@@ -62,7 +66,7 @@
   align-items: flex-start;
   gap: var(--esp-3);
   padding: var(--esp-4) var(--esp-5);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   background: var(--erro-fundo);
   border: 1px solid var(--erro-borda);
   color: var(--danger-texto);
@@ -80,23 +84,23 @@
   gap: var(--esp-2);
   min-height: 44px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--borda-botao);
+  border: 1px solid var(--botao-contorno-borda);
   border-radius: var(--radius-botao);
-  background: var(--surface);
+  background: var(--botao-contorno);
   color: var(--text);
   font-weight: 600;
   cursor: pointer;
 }
-.botao:hover { background: var(--hover); }
+.botao:hover { background: var(--botao-contorno-hover); }
 .botao:disabled { opacity: .7; cursor: default; }
 
 .primario {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--botao-principal);
+  border-color: var(--botao-principal);
+  color: var(--botao-principal-texto);
   font-weight: 600;
 }
-.primario:hover { background: var(--accent); filter: brightness(1.08); }
+.primario:hover { background: var(--botao-principal); filter: brightness(1.08); }
 
 @media (max-width: 480px) {
   .pagina { padding: var(--esp-6) var(--esp-4) var(--esp-8); }

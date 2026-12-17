@@ -203,10 +203,11 @@ a:hover { color: var(--link-hover); }
 button, input, select, textarea { font: inherit; }
 h1, h2, h3, p { margin: 0; }
 
+/* O anel de foco acompanha o formato de cada peça (cápsula, campo de 16, cartão): a regra não
+   muda o raio do elemento. */
 :focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 ::selection { background: var(--accent-soft); }
