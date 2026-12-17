@@ -98,7 +98,7 @@ const clicar = async (nome: string | RegExp) => { await act(async () => { fireEv
 const escolher = (rotulo: string, valor: string) => { act(() => { fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } }); }); };
 const anuncio = () => screen.getByRole('status', { name: 'Resultado da lista' }).textContent;
 const regiao = () => screen.getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
-// os cartões da grade, um por pessoa, e o nome de cada um (o título do cartão)
+// as linhas da lista, uma por pessoa, e o nome de cada uma (o título da linha)
 const cartoes = (): HTMLElement[] => {
   const lista = screen.queryByRole('list', { name: 'Pessoas do Time' });
   return lista ? within(lista).queryAllByRole('article') : [];
@@ -139,60 +139,54 @@ describe('Time: a lista', () => {
     expect(nomes()).toEqual(['Ana Souza', 'bruno', 'caio']);
   });
 
-  it('um cartão por pessoa: a foto, o nome, o login, o papel, os domínios e as ações', async () => {
+  it('uma linha por pessoa: a foto, o nome, o login, o papel e as ações', async () => {
     montar();
     await assentar();
     const ana = cartaoDe('Ana Souza');
-    // a foto do GitHub é enfeite: o nome vai escrito ao lado
-    expect(ana.querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/Ana-Souza?s=72');
-    expect(ana.querySelector('img')?.getAttribute('alt')).toBe('');
+    // o Avatar do DS é enfeite: as iniciais enquanto a foto não chega, e o nome escrito ao lado
+    const foto = ana.querySelector('[data-slot="avatar"]') as HTMLElement;
+    expect(foto.getAttribute('aria-hidden')).toBe('true');
+    expect(foto.textContent).toBe('AS');
     expect(within(ana).getByText('@Ana-Souza')).toBeTruthy();
     expect(within(ana).getByText('Sênior')).toBeTruthy();
-    expect(within(within(ana).getByRole('list', { name: 'Domínios' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Backend: Avançado']);
-    // as ações são botões de verdade, com o nome da pessoa para o leitor de tela
-    expect(within(ana).getAllByRole('button').map((b) => b.textContent)).toEqual(['Ver dossiê de Ana Souza', 'Editar papel de Ana Souza']);
+    // as ações são botões só de ícone, com o nome da pessoa para o leitor de tela
+    expect(within(ana).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Editar papel de Ana Souza', 'Ver dossiê de Ana Souza']);
     expect(botaoDe('Ana-Souza')).toBe(within(ana).getByRole('button', { name: 'Ver dossiê de Ana Souza' }));
-    // sem domínio no perfil, sem a lista
-    expect(within(cartaoDe('bruno')).queryByRole('list', { name: 'Domínios' })).toBeNull();
+    // quem só tem perfil diz que ainda não tem dossiê
+    expect(within(cartaoDe('caio')).getByText('sem dossiê ainda')).toBeTruthy();
   });
 
-  it('o que o Farol já aprendeu: os pontos mais recentes do dossiê, de markdown', async () => {
+  it('o clique na linha abre o dossiê, menos quando cai num botão', async () => {
     montar();
     await assentar();
-    const aprendeu = within(cartaoDe('Ana Souza')).getByRole('region', { name: 'O que o Farol já aprendeu' });
-    expect([...aprendeu.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
-    expect(aprendeu.querySelector('code')?.textContent).toBe('Map');
-    // só perfil, sem dossiê: diz que o dossiê nasce na primeira revisão
-    expect(within(cartaoDe('caio')).getByText(/o dossiê nasce na primeira revisão resolvida/)).toBeTruthy();
+    await act(async () => { fireEvent.click(within(cartaoDe('bruno')).getByText('@bruno')); });
+    expect(window.location.search).toBe('?autor=bruno');
+    await clicar(VOLTAR);
+    await act(async () => { fireEvent.click(within(cartaoDe('bruno')).getByRole('button', { name: 'Editar papel de bruno' })); });
+    expect(window.location.search).toBe('?autor=bruno');
+    expect(document.activeElement).toBe(screen.getByLabelText('Papel'));
   });
 
-  it('os números de 30 dias saem do motor; sem eles, o cartão diz isso em vez de mostrar zero', async () => {
+  it('os números de 30 dias saem do motor, cada um com o ícone; sem eles, a linha diz isso em vez de mostrar zero', async () => {
     const comNumeros = { ...ANA, numeros: { janelaDias: 30, prs: 14, aprovadosDePrimeira: 9, rodadas: 20, bloqueios: 4 } };
     montar({ responder: () => corpo([comNumeros, BRUNO]) });
     await assentar();
-    const caixas = cartaoDe('Ana Souza').querySelector('dl') as HTMLElement;
-    // a janela está escrita na tela, e é ela que dá nome às caixas
-    const janela = within(cartaoDe('Ana Souza')).getByText('Últimos 30 dias');
-    expect(caixas.getAttribute('aria-labelledby')).toBe(janela.id);
-    expect(caixas.hasAttribute('aria-label')).toBe(false);
-    expect([...caixas.querySelectorAll('div')].map((d) => `${d.querySelector('dt')?.textContent}: ${d.querySelector('dd')?.textContent}`)).toEqual([
-      'PRs revisados: 14', 'aprovados de primeira: 9', 'pedidos de mudança: 4',
-    ]);
+    const meta = cartaoDe('Ana Souza').querySelector('p') as HTMLElement;
+    const pedacos = [...meta.children].map((p) => p.textContent);
+    expect(pedacos).toEqual(['@Ana-Souza', '14 PRs em 30 dias', '64% de primeira', '1,4 rodada por PR', '4 bloqueios']);
+    // todo número com o ícone ao lado, decorativo
+    for (const pedaco of [...meta.children].slice(1)) expect(pedaco.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     // fora do teto do histórico, nada a avisar
     expect(within(cartaoDe('Ana Souza')).queryByText(/histórico guardado está no teto/)).toBeNull();
-    expect(cartaoDe('bruno').querySelector('dl')).toBeNull();
-    expect(within(cartaoDe('bruno')).getByText(/^Sem números dos últimos 30 dias/)).toBeTruthy();
+    expect(within(cartaoDe('bruno')).getByText('sem PR nos últimos 30 dias')).toBeTruthy();
+    expect(within(cartaoDe('bruno')).queryByText(/PRs$/)).toBeNull();
   });
 
-  it('com o histórico no teto, o cartão diz, abaixo das caixas, o que o motor manda dizer', async () => {
+  it('com o histórico no teto, a linha marca os números como parciais e diz o que o motor manda dizer', async () => {
     const noTeto = { ...ANA, numeros: { janelaDias: 30, prs: 14, aprovadosDePrimeira: 9, rodadas: 20, historicoNoTeto: true } };
     montar({ responder: () => corpo([noTeto, BRUNO]) });
     await assentar();
-    const cartao = cartaoDe('Ana Souza');
-    const aviso = within(cartao).getByText('O histórico guardado está no teto: valem para os PRs com histórico completo, e um PR com revisão anterior já descartada pode contar como novo.');
-    const caixas = cartao.querySelector('dl') as HTMLElement;
-    // abaixo das caixas
-    expect(caixas.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(cartaoDe('Ana Souza')).getByText('parcial').textContent).toBe('parcial: O histórico guardado está no teto: valem para os PRs com histórico completo, e um PR com revisão anterior já descartada pode contar como novo.');
   });
 
   it('Ver dossiê leva ao dossiê', async () => {
@@ -209,7 +203,8 @@ describe('Time: a lista', () => {
     expect(nomes()).toEqual(['dora']);
     const dora = cartaoDe('dora');
     expect(within(dora).getByText('Sem papel').closest('[data-sem-papel="sim"]')).toBeTruthy();
-    expect(within(dora).getByText('O motor ainda não anotou nenhum ponto no dossiê.')).toBeTruthy();
+    expect(within(dora).getByText('Sem papel').closest('[data-tom="aviso"]')).toBeTruthy();
+    expect(within(dora).getByText('sem PR nos últimos 30 dias')).toBeTruthy();
   });
 
   it('pessoa que chega sem login fica de fora, contada e avisada', async () => {
@@ -311,9 +306,8 @@ describe('Time: a lista', () => {
     const { container } = montar({ responder: () => corpo([{ login: 'ana', name: marcado, entries: [{ date: marcado, ref: marcado, verdict: marcado, bullets: [marcado] }] }]) });
     await assentar();
     await abrir('ana');
-    // as únicas imagens são as fotos do GitHub dos cartões; nada do texto vira marcação
+    // as únicas imagens possíveis são as fotos do GitHub das linhas; nada do texto vira marcação
     const fotos = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '');
-    expect(fotos.length).toBeGreaterThan(0);
     for (const src of fotos) expect(src).toMatch(/^https:\/\/avatars\.githubusercontent\.com\/[\w-]+\?s=72$/);
     expect(container.querySelector('b')).toBeNull();
     expect(screen.getAllByText(marcado, { exact: false }).length).toBeGreaterThan(0);
@@ -359,7 +353,7 @@ describe('Time: o dossiê', () => {
     expect(document.activeElement).toBe(titulo);
     // o papel e o que o motor sustenta: as entradas guardadas, sem número que ele não manda
     expect(subDoDossie()).toBe('@Ana-Souza · Sênior · 2 entradas na memória · a mais recente em 16/11/2026');
-    expect(within(dossie()).getByRole('button', { name: VOLTAR }).textContent).toBe('← Time');
+    expect(within(dossie()).getByRole('button', { name: VOLTAR }).textContent).toBe('Time');
     // a lista continua montada, escondida
     expect(botaoDe('bruno')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Pessoas do Time' })).toBeNull();

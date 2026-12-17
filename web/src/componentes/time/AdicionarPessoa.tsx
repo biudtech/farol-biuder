@@ -6,7 +6,8 @@
 // corpo sai dele com a pessoa nova a mais (comPessoaNova): o perfil que outra aba gravou depois
 // do último estado que chegou aqui fica. Só se oferece com o estado desta conexão já chegado. Quem
 // já está no mapa (o daqui ou o relido) não entra de novo: o perfil dela se edita no dossiê.
-import { useId, useState } from 'react';
+import { Field, FieldError, FieldLabel, Input, NativeSelect, NativeSelectOption } from '@biudtech/ui';
+import { useState } from 'react';
 import type { PessoasCruas } from '@/contratos/time';
 import { idDa, type Acao } from '@/radar/acoes';
 import { PAPEIS } from '@/time/taxonomia';
@@ -47,9 +48,6 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
   const [falhaDoEnvio, setFalhaDoEnvio] = useState('');
   const [papel, setPapel] = useState('');
   const [tentou, setTentou] = useState(false);
-  const idDoLogin = useId();
-  const idDoPapel = useId();
-  const idDoProblema = useId();
 
   const login = loginDigitado(texto);
   const problema = problemaDoLogin(login, cru, conhecidos);
@@ -66,7 +64,7 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
 
   return (
     <form
-      className={`${ui.cartao} ${estilos.novaPessoa}`}
+      className={estilos.novaPessoa}
       aria-label="Adicionar pessoa ao Time"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -83,16 +81,13 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
         });
       }}
     >
-      <h2 className={ui.grupo}>Adicionar pessoa</h2>
-      <p className={ui.mini}>
-        A pessoa entra no Time com o papel escolhido, ou sem papel. O dossiê dela começa quando a primeira revisão de um PR dela for resolvida.
-      </p>
+      <h2 className={estilos.tituloDoFormulario}>Adicionar pessoa</h2>
+      <p className={ui.mini}>O dossiê começa na primeira revisão resolvida de um PR dela.</p>
       <div className={estilos.seletores}>
-        <div className={estilos.seletor}>
-          <label className={ui.rotulo} htmlFor={idDoLogin}>Login do GitHub</label>
-          <input
-            id={idDoLogin}
-            className={ui.campo}
+        <Field invalid={mostrarProblema}>
+          <FieldLabel>Login do GitHub</FieldLabel>
+          <Input
+            size="sm"
             type="text"
             value={texto}
             maxLength={40}
@@ -100,24 +95,22 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
             autoComplete="off"
             spellCheck={false}
             placeholder="login"
-            aria-invalid={mostrarProblema}
-            aria-describedby={mostrarProblema ? idDoProblema : undefined}
             onChange={(evento) => { setTexto(evento.target.value); setErroEditado(resultado); }}
           />
-        </div>
-        <div className={estilos.seletor}>
-          <label className={ui.rotulo} htmlFor={idDoPapel}>Papel (opcional)</label>
-          <select id={idDoPapel} className={ui.campo} value={papel} onChange={(evento) => { setPapel(evento.target.value); setErroEditado(resultado); }}>
-            <option value="">Sem papel</option>
-            {PAPEIS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-          </select>
-        </div>
+          <FieldError>{mostrarProblema ? problema : null}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel>Papel (opcional)</FieldLabel>
+          <NativeSelect size="sm" value={papel} onChange={(evento) => { setPapel(evento.target.value); setErroEditado(resultado); }}>
+            <NativeSelectOption value="">Sem papel</NativeSelectOption>
+            {PAPEIS.map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
+          </NativeSelect>
+        </Field>
       </div>
-      {mostrarProblema ? <p id={idDoProblema} className={ui.erro}>{problema}</p> : null}
       {impedimento ? <p className={ui.erro}>Bloqueado: {impedimento}</p> : null}
       {falhaDoEnvio ? <p className={ui.erro} role="alert">{falhaDoEnvio}</p> : null}
       <p className={ui.mini}>
-        O motor guarda as pessoas numa lista só, e o envio a substitui inteira: antes de enviar, a tela relê a lista no motor e manda ela como está lá, com a pessoa nova a mais.
+        Antes de enviar, a tela relê a lista de pessoas no motor e manda ela inteira, com a pessoa nova a mais.
       </p>
       <div className={ui.fila}>
         <Botao type="submit" primario ocupado={relendo || (acao && enviando === idDa(acao)) ? 'Adicionando…' : false} disabled={impedimento !== null || enviando !== null || relendo}>

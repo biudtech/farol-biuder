@@ -6,7 +6,8 @@
 // alterada (comPerfil). Por isso a tela só oferece o salvar com a lista presente e com o
 // estado desta conexão já chegado (motivoQueImpedeSalvar), e avisa quando o perfil mudou no
 // motor com a edição aberta.
-import { useEffect, useId, useRef, useState } from 'react';
+import { Field, FieldLabel, NativeSelect, NativeSelectOption } from '@biudtech/ui';
+import { useEffect, useRef, useState } from 'react';
 import type { Pessoa, PessoasCruas } from '@/contratos/time';
 import { idDa, type Acao } from '@/radar/acoes';
 import { DOMINIOS, NIVEIS, PAPEIS, ehConhecido, type Opcao } from '@/time/taxonomia';
@@ -66,8 +67,6 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
   const [rascunho, setRascunho] = useState(() => rascunhoDo(perfil));
   const [relendo, setRelendo] = useState(false);
   const [falhaDaReleitura, setFalhaDaReleitura] = useState('');
-  const idDoPapel = useId();
-  const idDosDominios = useId();
 
   const noMotor = marcaDoPerfil(perfil);
   const editado = marcaDoPerfil({ papel: rascunho.papel, dominios: rascunho.dominios });
@@ -108,28 +107,27 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
       <fieldset className={estilos.perfil}>
         <legend className={ui.soLeitor}>Papel e competência de @{login}</legend>
         <div className={estilos.seletores}>
-          <div className={estilos.seletor}>
-            <label className={ui.rotulo} htmlFor={idDoPapel}>Papel</label>
-            <select ref={papel} id={idDoPapel} className={ui.campo} value={rascunho.papel} onChange={(evento) => { setRascunho({ ...rascunho, papel: evento.target.value }); setErroEditado(resultado); }}>
-              <option value="">Sem papel</option>
-              {opcoesCom(PAPEIS, rascunho.papel).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-            </select>
-          </div>
-          {dominios.map(([dominio, rotulo], i) => {
+          <Field>
+            <FieldLabel>Papel</FieldLabel>
+            <NativeSelect ref={papel} size="sm" value={rascunho.papel} onChange={(evento) => { setRascunho({ ...rascunho, papel: evento.target.value }); setErroEditado(resultado); }}>
+              <NativeSelectOption value="">Sem papel</NativeSelectOption>
+              {opcoesCom(PAPEIS, rascunho.papel).map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
+            </NativeSelect>
+          </Field>
+          {dominios.map(([dominio, rotulo]) => {
             const nivel = rascunho.dominios[dominio] ?? '';
             return (
-              <div key={dominio} className={estilos.seletor}>
-                <label className={ui.rotulo} htmlFor={`${idDosDominios}-${i}`}>Competência em {rotulo}</label>
-                <select
-                  id={`${idDosDominios}-${i}`}
-                  className={ui.campo}
+              <Field key={dominio}>
+                <FieldLabel>Competência em {rotulo}</FieldLabel>
+                <NativeSelect
+                  size="sm"
                   value={nivel}
                   onChange={(evento) => { setRascunho({ ...rascunho, dominios: { ...rascunho.dominios, [dominio]: evento.target.value } }); setErroEditado(resultado); }}
                 >
-                  <option value="">Sem informação</option>
-                  {opcoesCom(NIVEIS, nivel).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
-                </select>
-              </div>
+                  <NativeSelectOption value="">Sem informação</NativeSelectOption>
+                  {opcoesCom(NIVEIS, nivel).map(([valor, nome]) => <NativeSelectOption key={valor} value={valor}>{nome}</NativeSelectOption>)}
+                </NativeSelect>
+              </Field>
             );
           })}
         </div>

@@ -1,18 +1,19 @@
 'use client';
 
-// A grade do Time (redesenho, lote 4): um cartão por pessoa, na ordem em que o motor mandou, na
-// casca do cartão único (componentes/cartao). Cada cartão diz a foto, o nome e o login, o papel
-// ("Sem papel", em âmbar, quando não há), os números de 30 dias que o motor manda (GET /api/team,
-// `numeros`), "O que o Farol já aprendeu" (os pontos mais recentes que o motor anotou no
-// dossiê), os domínios do perfil (`config.people`) e as ações Ver dossiê e Editar papel, que
-// abrem o dossiê na própria página (Editar papel já com o papel no foco). Nada aqui é calculado:
-// sem os números do motor, o cartão diz isso em vez de mostrar zero.
-import { memo, useId } from 'react';
+// A lista do Time (redesenho no padrão do Radar, 16/12/2026): uma superfície só, com uma linha por
+// pessoa, na ordem em que o motor mandou. Cada linha diz a foto (Avatar do DS), o nome, o login e
+// os números de 30 dias que o motor manda (GET /api/team, `numeros`), cada um com o ícone dele, e
+// à direita o papel num Chip ("Sem papel", em âmbar), o Editar papel (só ícone, com Dica) e a seta
+// que abre o dossiê, onde fica o detalhe e a edição. Nada aqui é calculado: sem os números do
+// motor, a linha diz isso em vez de mostrar zero. A linha inteira abre o dossiê pelo mouse; o
+// teclado e o leitor de tela usam a seta.
+import { Avatar as AvatarDoDs, AvatarFallback, AvatarImage } from '@biudtech/ui';
+import { CircleCheck, GitPullRequest, History, OctagonX, Pencil, Repeat } from 'lucide-react';
+import { memo, useId, type MouseEvent } from 'react';
 import type { Autor, Pessoa, Pessoas } from '@/contratos/time';
-import { aprendizados, avisoDoTeto, dominiosDoCartao, iniciais, markdownDosPontos, nomeDaPessoa, numerosDoCartao, papelCurto, perfilDe, rotuloDaJanela } from '@/time/time';
-import { Avatar as FotoDoAutor, estilosDoCartao } from '../cartao/Cartao';
-import { Markdown } from '../Markdown';
-import { ui } from '../ui';
+import { urlDoAvatar } from '@/radar/cartao';
+import { FRASE_DO_TETO, iniciais, nomeDaPessoa, papelCurto, perfilDe, rodadasPorPr, taxaDePrimeira } from '@/time/time';
+import { Chip, Dica, SetaDeIr, ui } from '../ui';
 import estilos from './Time.module.css';
 
 // O id do botão Ver dossiê: é para ele que o foco volta quando o dossiê fecha.
@@ -20,12 +21,48 @@ export function idDoBotao(login: string): string {
   return `ver-dossie-${encodeURIComponent(login.toLowerCase())}`;
 }
 
-// O avatar com as iniciais, no cabeçalho do dossiê. É enfeite: o nome vai escrito ao lado.
-export function Avatar({ nome, grande }: { nome: string; grande?: boolean }) {
-  return <span className={grande ? `${estilos.avatar} ${estilos.avatarGrande}` : estilos.avatar} aria-hidden="true">{iniciais(nome)}</span>;
+// A foto do GitHub no Avatar do DS, com as iniciais enquanto ela não chega ou quando falha. É
+// enfeite: o nome vai escrito ao lado.
+export function Avatar({ login, nome, grande }: { login: string; nome: string; grande?: boolean }) {
+  const url = urlDoAvatar(login);
+  return (
+    <AvatarDoDs size={grande ? 'lg' : 'md'} className={estilos.avatar} aria-hidden="true">
+      {url ? <AvatarImage src={url} alt="" referrerPolicy="no-referrer" /> : null}
+      <AvatarFallback>{iniciais(nome)}</AvatarFallback>
+    </AvatarDoDs>
+  );
 }
 
-interface PropsDoCartao {
+// Os números de 30 dias como pedaços da meta, cada um com o ícone. Sem os números do motor, uma
+// frase curta no lugar. No celular a linha mostra só os PRs e a taxa de primeira: as rodadas e os
+// bloqueios ficam no dossiê.
+function MetaDosNumeros({ autor }: { autor: Autor | undefined }) {
+  const n = autor?.numeros;
+  if (!autor) return <span className={estilos.pedaco}>sem dossiê ainda</span>;
+  if (!n) return <span className={estilos.pedaco}>sem PR nos últimos 30 dias</span>;
+  return (
+    <>
+      <span className={estilos.pedaco}><GitPullRequest aria-hidden="true" />{n.prs === 1 ? '1 PR' : `${n.prs} PRs`}<span className={ui.soLeitor}> em {n.janelaDias} dias</span></span>
+      <span className={estilos.pedaco}><CircleCheck aria-hidden="true" />{taxaDePrimeira(n)} de primeira</span>
+      <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><Repeat aria-hidden="true" />{rodadasPorPr(n)} rodada por PR</span>
+      {n.bloqueios !== undefined ? (
+        <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><OctagonX aria-hidden="true" />{n.bloqueios === 1 ? '1 bloqueio' : `${n.bloqueios} bloqueios`}</span>
+      ) : null}
+      {n.historicoNoTeto ? (
+        <span className={`${estilos.pedaco} ${estilos.pedacoExtra}`}><History aria-hidden="true" />parcial<span className={ui.soLeitor}>: {FRASE_DO_TETO}</span></span>
+      ) : null}
+    </>
+  );
+}
+
+// O clique na linha abre o dossiê, menos quando cai num botão ou quando a pessoa seleciona texto.
+function cliqueAbre(evento: MouseEvent<HTMLElement>): boolean {
+  if ((evento.target as HTMLElement).closest('a, button')) return false;
+  const selecao = typeof window === 'undefined' ? null : window.getSelection();
+  return !selecao || selecao.isCollapsed;
+}
+
+interface PropsDaLinha {
   login: string;
   // ausente em quem só tem perfil gravado
   autor?: Autor;
@@ -34,64 +71,34 @@ interface PropsDoCartao {
   aoEditar(login: string): void;
 }
 
-const CartaoDaPessoa = memo(function CartaoDaPessoa({ login, autor, perfil, aoAbrir, aoEditar }: PropsDoCartao) {
+const LinhaDaPessoa = memo(function LinhaDaPessoa({ login, autor, perfil, aoAbrir, aoEditar }: PropsDaLinha) {
   const idDoNome = useId();
-  const idDaJanela = useId();
   const nome = nomeDaPessoa(login, autor);
-  const numeros = numerosDoCartao(autor?.numeros);
-  const teto = avisoDoTeto(autor?.numeros);
-  const pontos = aprendizados(autor);
-  const dominios = dominiosDoCartao(perfil);
-  let semNumeros = 'Sem números dos últimos 30 dias: o motor só os manda para quem teve PR com a primeira revisão publicada na janela, e com o histórico no ar.';
-  if (!autor) semNumeros = 'Sem dossiê: o motor ainda não resolveu revisão de PR desta pessoa.';
+  const semPapel = !perfil?.papel;
   return (
-    <li className={estilos.itemDaGrade}>
-      <article className={`${estilosDoCartao.cartao} ${estilos.cartaoDaPessoa}`} aria-labelledby={idDoNome}>
-        <div className={estilos.cabecaDaPessoa}>
-          <FotoDoAutor login={login} />
-          <div className={estilos.nomeDaPessoa}>
-            <h2 id={idDoNome} className={estilos.nome}>{nome}</h2>
-            <span className={estilos.login}>@{login}</span>
-          </div>
-          <span className={estilos.papel} data-sem-papel={perfil?.papel ? undefined : 'sim'}>
-            <span className={ui.soLeitor}>Papel: </span>{papelCurto(perfil)}
-          </span>
+    <li>
+      {/* o clique na linha é atalho do mouse; o teclado e o leitor de tela usam a seta */}
+      <article className={estilos.pessoa} aria-labelledby={idDoNome} onClick={(e) => { if (cliqueAbre(e)) aoAbrir(login); }}>
+        <Avatar login={login} nome={nome} />
+        <div className={estilos.corpoDaPessoa}>
+          <h2 id={idDoNome} className={estilos.nome}>{nome}</h2>
+          <p className={estilos.meta}>
+            <span className={estilos.pedaco}>@{login}</span>
+            <MetaDosNumeros autor={autor} />
+          </p>
         </div>
-
-        {numeros.length && autor?.numeros ? (
-          <div>
-            <p id={idDaJanela} className={ui.mini}>{rotuloDaJanela(autor.numeros)}</p>
-            <dl className={estilos.numerosDoCartao} aria-labelledby={idDaJanela}>
-              {numeros.map((n) => (
-                <div key={n.rotulo} className={estilos.caixa}>
-                  <dt>{n.rotulo}</dt>
-                  <dd data-tom={n.tom}>{n.valor}</dd>
-                </div>
-              ))}
-            </dl>
-            {teto ? <p className={ui.mini}>{teto}</p> : null}
-          </div>
-        ) : <p className={ui.mini}>{semNumeros}</p>}
-
-        <section className={estilos.aprendeu} aria-label="O que o Farol já aprendeu">
-          <h3 className={estilos.tituloDoAprendeu}>O que o Farol já aprendeu</h3>
-          {pontos.length ? <Markdown texto={markdownDosPontos(pontos)} nivelBase={4} /> : (
-            <p className={ui.mini}>{autor ? 'O motor ainda não anotou nenhum ponto no dossiê.' : 'Nada ainda: o dossiê nasce na primeira revisão resolvida.'}</p>
-          )}
-        </section>
-
-        {dominios.length ? (
-          <ul className={estilos.dominios} aria-label="Domínios">
-            {dominios.map((d) => <li key={d} className={estilos.dominio}>{d}</li>)}
-          </ul>
-        ) : null}
-
-        <div className={estilos.peDaPessoa}>
-          <button id={idDoBotao(login)} type="button" className={ui.botao} onClick={() => aoAbrir(login)}>
-            Ver dossiê{' '}<span className={ui.soLeitor}>de {nome}</span>
-          </button>
-          <button type="button" className={ui.botao} onClick={() => aoEditar(login)}>
-            Editar papel{' '}<span className={ui.soLeitor}>de {nome}</span>
+        <span className={estilos.papel} data-sem-papel={semPapel ? 'sim' : undefined}>
+          <span className={ui.soLeitor}>Papel: </span>
+          <Chip tom={semPapel ? 'aviso' : 'neutro'} pequeno>{papelCurto(perfil)}</Chip>
+        </span>
+        <div className={estilos.acoesDaPessoa}>
+          <Dica rotulo="Editar papel">
+            <button type="button" className={ui.botaoDeAbrir} aria-label={`Editar papel de ${nome}`} onClick={() => aoEditar(login)}>
+              <Pencil aria-hidden="true" className={estilos.iconeDaAcao} />
+            </button>
+          </Dica>
+          <button id={idDoBotao(login)} type="button" className={ui.botaoDeAbrir} aria-label={`Ver dossiê de ${nome}`} onClick={() => aoAbrir(login)}>
+            <SetaDeIr />
           </button>
         </div>
       </article>
@@ -110,9 +117,9 @@ interface Props {
 
 export const ListaDoTime = memo(function ListaDoTime({ autores, soComPerfil, pessoas, aoAbrir, aoEditar }: Props) {
   return (
-    <ul className={estilos.grade} aria-label="Pessoas do Time">
-      {autores.map((autor) => <CartaoDaPessoa key={`d:${autor.login}`} login={autor.login} autor={autor} perfil={perfilDe(pessoas, autor.login)} aoAbrir={aoAbrir} aoEditar={aoEditar} />)}
-      {soComPerfil.map((login) => <CartaoDaPessoa key={`p:${login}`} login={login} perfil={perfilDe(pessoas, login)} aoAbrir={aoAbrir} aoEditar={aoEditar} />)}
+    <ul className={estilos.linhas} aria-label="Pessoas do Time">
+      {autores.map((autor) => <LinhaDaPessoa key={`d:${autor.login}`} login={autor.login} autor={autor} perfil={perfilDe(pessoas, autor.login)} aoAbrir={aoAbrir} aoEditar={aoEditar} />)}
+      {soComPerfil.map((login) => <LinhaDaPessoa key={`p:${login}`} login={login} perfil={perfilDe(pessoas, login)} aoAbrir={aoAbrir} aoEditar={aoEditar} />)}
     </ul>
   );
 });

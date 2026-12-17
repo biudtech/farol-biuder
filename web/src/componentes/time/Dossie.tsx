@@ -11,7 +11,8 @@
 // O foco vai ao título ao abrir, e Escape fecha. Fechar com edição de perfil por salvar
 // pergunta antes de descartar (Escape e "Voltar à lista do Time"). O voltar do navegador não
 // passa por aqui: ele troca o endereço, e a edição vai embora sem pergunta.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ChartNoAxesColumn, ChevronLeft, CircleCheck, Eye, GitPullRequest, History, MessageSquareWarning, OctagonX, Repeat, SlidersHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Autor, EntradaDeMemoria, Pessoa, PessoasCruas } from '@/contratos/time';
 import { textoDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
 import { dataComAno, nomeDoPr } from '@/radar/formato';
@@ -54,6 +55,17 @@ function subDoDossie(login: string, autor: Autor | undefined, perfil: Pessoa | u
   return partes.join(' · ');
 }
 
+// O resumo da linha de uma seção: o ícone, o título e, à direita, o que ela guarda.
+function ResumoDaSecao({ icone: Icone, titulo, valor }: { icone: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>; titulo: string; valor: ReactNode }) {
+  return (
+    <>
+      <Icone aria-hidden className={estilos.iconeDaSecao} />
+      <span className={ui.t}>{titulo}</span>
+      <span className={`${ui.r} ${ui.empurra}`}>{valor}</span>
+    </>
+  );
+}
+
 // O dia, o PR e o que foi publicado, o que houver.
 function tituloDaEntrada(entrada: EntradaDeMemoria): string {
   return [dataDaEntrada(entrada.date), prDaEntrada(entrada.ref), desfechoDaEntrada(entrada.verdict)].filter(Boolean).join(', ');
@@ -65,9 +77,9 @@ function Observa({ login, autor }: { login: string; autor: Autor | undefined }) 
   let resumo = 'sem dossiê';
   if (autor) resumo = autor.entries.length ? pontos(total) : 'sem entradas';
   return (
-    <Linha aberta rotulo="O que o Farol observa" resumo={<><span className={ui.t}>O que o Farol observa</span><span className={`${ui.r} ${ui.empurra}`}>{resumo}</span></>}>
-      {!autor ? <p className={ui.vazio}>O motor não tem dossiê de @{login}: nenhuma revisão de PR desta pessoa ficou registrada na memória.</p> : null}
-      {autor && !autor.entries.length ? <p className={ui.vazio}>O dossiê de @{login} existe, mas está sem entradas.</p> : null}
+    <Linha aberta className={estilos.secao} rotulo="O que o Farol observa" resumo={<ResumoDaSecao icone={Eye} titulo="O que o Farol observa" valor={resumo} />}>
+      {!autor ? <p className={ui.mini}>O motor não tem dossiê de @{login}: nenhuma revisão de PR desta pessoa ficou registrada na memória.</p> : null}
+      {autor && !autor.entries.length ? <p className={ui.mini}>O dossiê de @{login} existe, mas está sem entradas.</p> : null}
       {autor?.entries.length && !comPontos.length ? <p className={ui.mini}>As revisões guardadas não têm pontos anotados.</p> : null}
       {comPontos.length ? (
         <>
@@ -90,11 +102,15 @@ function Observa({ login, autor }: { login: string; autor: Autor | undefined }) 
 function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }) {
   const contagem = contagemDosDesfechos(autor.entries);
   const n = autor.numeros;
-  const dosDias: Array<[string, string]> = n
-    ? [['PRs revisados', String(n.prs)], ['De primeira', taxaDePrimeira(n)], ['Rodadas por PR', rodadasPorPr(n)]]
+  const dosDias: Array<[string, string, ReactNode]> = n
+    ? [
+      ['PRs revisados', String(n.prs), <GitPullRequest key="i" aria-hidden="true" />],
+      ['De primeira', taxaDePrimeira(n), <CircleCheck key="i" aria-hidden="true" />],
+      ['Rodadas por PR', rodadasPorPr(n), <Repeat key="i" aria-hidden="true" />],
+    ]
     : [];
   // os bloqueios do período: as revisões publicadas desses PRs que pediram mudanças
-  if (n?.bloqueios !== undefined) dosDias.push(['Bloqueios', String(n.bloqueios)]);
+  if (n?.bloqueios !== undefined) dosDias.push(['Bloqueios', String(n.bloqueios), <OctagonX key="i" aria-hidden="true" />]);
   const caixas: Array<[string, number]> = [
     ['Entradas guardadas', autor.entries.length],
     ['Aprovações', contagem.aprovacao],
@@ -105,22 +121,22 @@ function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }
   if (contestacoes) caixas.push(['Contestações', contestacoes]);
   return (
     <Linha
+      className={estilos.secao}
       rotulo="Números"
       resumo={(
-        <>
-          <span className={ui.t}>Números</span>
-          <span className={`${ui.r} ${ui.empurra}`}>
-            {n ? `${rodadasPorPr(n)} rodada por PR` : `${entradas(autor.entries.length)} · ${contagem.aprovacao === 1 ? '1 aprovação' : `${contagem.aprovacao} aprovações`}`}
-          </span>
-        </>
+        <ResumoDaSecao
+          icone={ChartNoAxesColumn}
+          titulo="Números"
+          valor={n ? `${rodadasPorPr(n)} rodada por PR` : `${entradas(autor.entries.length)} · ${contagem.aprovacao === 1 ? '1 aprovação' : `${contagem.aprovacao} aprovações`}`}
+        />
       )}
     >
       {n ? (
         <>
-          <dl className={`${ui.grade4} ${estilos.numeros}`}>
-            {dosDias.map(([nome, valor]) => (
+          <dl className={estilos.numeros}>
+            {dosDias.map(([nome, valor, icone]) => (
               <div key={nome} className={estilos.numero}>
-                <dt>{nome}</dt>
+                <dt>{icone}{nome}</dt>
                 <dd>{valor}</dd>
               </div>
             ))}
@@ -131,7 +147,7 @@ function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }
           </p>
         </>
       ) : null}
-      <dl className={`${ui.grade4} ${estilos.numeros}`}>
+      <dl className={`${estilos.numeros} ${estilos.numerosMenores}`}>
         {caixas.map(([nome, valor]) => (
           <div key={nome} className={estilos.numero}>
             <dt>{nome}</dt>
@@ -148,7 +164,7 @@ function Numeros({ autor, contestacoes }: { autor: Autor; contestacoes: number }
 
 function Ultimas({ autor }: { autor: Autor }) {
   return (
-    <Linha rotulo="Últimas revisões" resumo={<><span className={ui.t}>Últimas revisões</span><span className={`${ui.r} ${ui.empurra}`}>{autor.entries.length}</span></>}>
+    <Linha className={estilos.secao} rotulo="Últimas revisões" resumo={<ResumoDaSecao icone={History} titulo="Últimas revisões" valor={autor.entries.length} />}>
       <ul className={estilos.ultimas}>
         {autor.entries.map((entrada, i) => {
           const desfecho = desfechoDaEntrada(entrada.verdict);
@@ -168,7 +184,7 @@ function Ultimas({ autor }: { autor: Autor }) {
 function Contestacoes({ registros }: { registros: readonly ContestacaoDoAutor[] }) {
   if (!registros.length) return null;
   return (
-    <Linha rotulo="Contestações" resumo={<><span className={ui.t}>Contestações</span><span className={`${ui.r} ${ui.empurra}`}>{registros.length}</span></>}>
+    <Linha className={estilos.secao} rotulo="Contestações" resumo={<ResumoDaSecao icone={MessageSquareWarning} titulo="Contestações" valor={registros.length} />}>
       <ul className={estilos.ultimas}>
         {registros.map(({ chave, registro }) => {
           const quando = dataComAno(registro.at);
@@ -279,11 +295,11 @@ export function Dossie({ login, leitura, editar, cru, ilegiveis, conexao, emDia,
       aria-busy={ocupado}
     >
       <button type="button" className={`${ui.link} ${estilos.voltar}`} onClick={pedirFechar} aria-label="Voltar à lista do Time">
-        <span aria-hidden="true">←</span> Time
+        <ChevronLeft aria-hidden="true" className={estilos.iconeDoVoltar} />Time
       </button>
 
       <div className={estilos.cabecalho}>
-        {pronto ? <Avatar nome={nome} grande /> : <span className={`${ui.esqueleto} ${estilos.avatarEsqueleto}`} aria-hidden="true" />}
+        {pronto ? <Avatar login={doMotor} nome={nome} grande /> : <span className={`${ui.esqueleto} ${estilos.avatarEsqueleto}`} aria-hidden="true" />}
         <div className={estilos.cabecalhoTexto}>
           <h1 ref={titulo} className={`${ui.titulo} ${ui.tituloMenor}`} tabIndex={-1}>{pronto ? nome : `@${login}`}</h1>
           {pronto ? <p className={ui.sub}>{subDoDossie(doMotor, pronto.autor, pronto.perfil)}</p> : null}
@@ -299,7 +315,7 @@ export function Dossie({ login, leitura, editar, cru, ilegiveis, conexao, emDia,
             O papel e a competência que você alterou não foram salvos. Voltar à lista descarta a edição: nada foi enviado ao motor, e o perfil dele continua como está.
           </p>
           <div className={ui.fila}>
-            <button ref={continuar} type="button" className={ui.botao} onClick={seguirEditando}>Continuar editando</button>
+            <button ref={continuar} type="button" className={`${ui.botao} ${ui.fantasma}`} onClick={seguirEditando}>Continuar editando</button>
             <Botao primario aria-label={`Descartar a edição do perfil de @${doMotor} e voltar à lista`} onClick={aoFechar}>
               Descartar e voltar à lista
             </Botao>
@@ -324,12 +340,13 @@ export function Dossie({ login, leitura, editar, cru, ilegiveis, conexao, emDia,
 
       {pronto ? (
         <>
-          <div className={ui.lista}>
+          <div className={estilos.secoes}>
             <Observa login={doMotor} autor={pronto.autor} />
             <Linha
               aberta={editarAoAbrir || undefined}
+              className={estilos.secao}
               rotulo="Como revisar os PRs desta pessoa"
-              resumo={<><span className={ui.t}>Como revisar os PRs desta pessoa</span><span className={`${ui.r} ${ui.empurra}`}>{resumoDaCalibracao(pronto.perfil)}</span></>}
+              resumo={<ResumoDaSecao icone={SlidersHorizontal} titulo="Como revisar os PRs desta pessoa" valor={resumoDaCalibracao(pronto.perfil)} />}
             >
               <EditorDoPerfil focar={editarAoAbrir} login={doMotor} perfil={pronto.perfil} cru={cru} ilegiveis={ilegiveis} conexao={conexao} emDia={emDia} controle={controle} relerPessoas={relerPessoas} aoMudar={setAlterado} />
             </Linha>
