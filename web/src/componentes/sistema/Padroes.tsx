@@ -5,6 +5,7 @@
 // só bloqueia quando também é defeito. O salvar manda o texto inteiro, que troca o anterior, a
 // POST /api/accounts/edit; texto vazio tira os padrões. O que foi digitado fica no campo se o
 // salvar falhar.
+import { Textarea } from '@biudtech/ui';
 import { useEffect, useId } from 'react';
 import { ui } from '@/componentes/ui';
 import type { ContaRevisora } from '@/contratos/sistema';
@@ -45,22 +46,22 @@ function EditorDosPadroes({ conta, controle, impedimento, aoMudar, ultimo }: Pro
   return (
     <>
       {conta.padroesComSegredo ? (
-        <p className={ui.nota}>
+        <p className={ui.alerta} data-tom="aviso">
           Aviso: o texto guardado no motor tem trecho com cara de credencial, mostrado aqui como [segredo omitido]. Salvar grava o texto como está neste campo, sem o segredo.
         </p>
       ) : null}
       <div className={estilos.campo}>
-        <label className={ui.rotulo} htmlFor={idDoTexto}>Texto dos padrões, um por linha</label>
-        <textarea
+        <label className={estilos.tituloDoGrupo} htmlFor={idDoTexto}>Texto dos padrões, um por linha</label>
+        <Textarea
           id={idDoTexto}
-          className={`${ui.campo} ${estilos.areaDeTexto}`}
+          className={estilos.areaDeTexto}
           rows={9}
           value={rascunho}
           maxLength={TETO_GRAVADO}
           aria-describedby={`${idDoTexto}-contagem`}
           onChange={(evento) => editar(evento.target.value)}
         />
-        <p id={`${idDoTexto}-contagem`} className={ui.mini}>{contagemDosPadroes(rascunho)}</p>
+        <p id={`${idDoTexto}-contagem`} className={estilos.rodapeDoGrupo}>{contagemDosPadroes(rascunho)}</p>
       </div>
       <PeDoFormulario
         oQue="os padrões do time"
@@ -93,8 +94,8 @@ export function Padroes({ conta, controle, impedimento, aoMudar, ultimo }: Props
   if (!conta.user) return <p className={ui.vazio}>Sem conta revisora não há padrões a editar: eles moram na conta.</p>;
   return (
     <>
-      <p className={ui.mini}>
-        O que o Farol confere em todo PR além das regras do próprio repositório: padrões de projeto, nomes, camadas, o que evitar. O texto vai à revisão como dado: desvio vira sugestão citando o padrão, e só bloqueia quando também é defeito. Se um padrão conflitar com uma regra do repositório, a do repositório vale.
+      <p className={estilos.descricaoDoAssunto}>
+        Padrões de projeto, nomes, camadas, o que evitar. Desvio vira sugestão citando o padrão e só bloqueia quando também é defeito; a regra do repositório vence.
       </p>
       <EditorDosPadroes conta={conta} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />
     </>

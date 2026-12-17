@@ -74,7 +74,7 @@ export function CredencialDoJira({ cliente, siteId, nome, impedimento }: Props) 
     <div className={estilos.bloco}>
       {!aberta ? (
         <div ref={botao} className={ui.fila}>
-          <Botao pequeno disabled={impedimento !== null} aria-label={`Trocar a credencial do Jira de ${nome}`} onClick={() => { setMensagem(null); setAberta(true); }}>
+          <Botao pequeno fantasma disabled={impedimento !== null} aria-label={`Trocar a credencial do Jira de ${nome}`} onClick={() => { setMensagem(null); setAberta(true); }}>
             Trocar credencial
           </Botao>
         </div>

@@ -378,8 +378,8 @@ describe('Sistema: conta revisora e política', () => {
       'Check que já falha na base não segura. O check obrigatório que também falha no commit atual da base é herdado e não pesa na decisão.',
       'Merge-back sem commit próprio sai limpo. No PR de sincronização entre branches contínuas, sem defeito, a falta de card e os itens de processo não viram ressalva.',
     ]);
-    expect(s.queryByRole('checkbox', { name: /falha na base|Merge-back/ })).toBeNull();
-    expect(s.getAllByRole('checkbox')).toEqual([s.getByLabelText('Revisão automática')]);
+    expect(s.queryByRole('switch', { name: /falha na base|Merge-back/ })).toBeNull();
+    expect(s.getAllByRole('switch')).toEqual([s.getByLabelText('Revisão automática')]);
     expect(s.getByText(/Não são configuração: valem sempre/)).toBeTruthy();
   });
 
@@ -391,7 +391,7 @@ describe('Sistema: conta revisora e política', () => {
     expect(s.getByText('Presente: o motor tem token do gh para esta conta.')).toBeTruthy();
     expect(s.getByText(/Do token o motor informa a presença, não a validade/)).toBeTruthy();
     expect(within(s.getByRole('list', { name: 'Organizações monitoradas' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['biudtechTirar']);
-    expect((s.getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(s.getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(campo(/revisão sai limpa/).value).toBe('approve');
     expect(campo(/revisão reprova/).value).toBe('request_changes');
     expect(s.getByText(/Publica sozinho o pedido de mudanças/)).toBeTruthy();
@@ -459,7 +459,7 @@ describe('Sistema: conta revisora e política', () => {
     await assentar();
     expect(t.envios()).toEqual([]);
     // a edição continua no formulário, e o foco volta ao Salvar
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByRole('button', { name: SALVAR }));
   });
 
@@ -589,7 +589,7 @@ describe('Sistema: conta revisora e política', () => {
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, autoReview: true, owners: ['biudtech', 'outra'] }] });
     expect(na(CONTA_E_POLITICA).getByText(/a conta e a política mudou no motor enquanto você editava.*o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito/)).toBeTruthy();
     // os campos que ela não tocou mostram o que o motor tem agora
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(within(na(CONTA_E_POLITICA).getByRole('list', { name: 'Organizações monitoradas' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['biudtechTirar', 'outraTirar']);
     expect(campo(/revisão reprova/).value).toBe('request_changes');
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
@@ -653,7 +653,7 @@ describe('Sistema: conta revisora e política', () => {
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { owners: ['biudtech', 'outra', 'acme'] } }]]);
   });
 
-  it('cada seletor e o checkbox têm o efeito ligado por aria-describedby', async () => {
+  it('cada seletor e o interruptor têm o efeito ligado por aria-describedby', async () => {
     montar();
     await assentar();
     const descricao = (elemento: HTMLElement): string => {
@@ -687,7 +687,7 @@ describe('Sistema: conta revisora e política', () => {
     await assentar();
     t.trocar({ ...BRUTO, accounts: [ABERTA] });
     expect(campo(/revisão sai limpa/).value).toBe('approve');
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(na(CONTA_E_POLITICA).queryByText(/mudou no motor enquanto você editava/)).toBeNull();
     expect(resumoDe(CONTA_E_POLITICA).textContent).toBe('OK:Conta revisora@farol-bot, publica sozinho');
   });
@@ -735,10 +735,10 @@ describe('Sistema: automação', () => {
     expect(na(AUTOMACAO).getByText('Sem alteração por salvar.')).toBeTruthy();
   });
 
-  it('não tem o controle da espera do CI: o único checkbox é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {
+  it('não tem o controle da espera do CI: o único interruptor é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {
     montar();
     await assentar();
-    expect(na(AUTOMACAO).getAllByRole('checkbox')).toEqual([na(AUTOMACAO).getByLabelText('Modo rápido')]);
+    expect(na(AUTOMACAO).getAllByRole('switch')).toEqual([na(AUTOMACAO).getByLabelText('Modo rápido')]);
     expect(na(AUTOMACAO).queryByLabelText(/CI/)).toBeNull();
     expect(secao(AUTOMACAO).textContent).not.toMatch(/CI obrigatório|antes de aprovar|Esperando o CI/);
   });
@@ -1429,7 +1429,7 @@ describe('Sistema: ritmo da revisão', () => {
     const intervalo = na(RITMO).getByLabelText('Checar o GitHub a cada') as HTMLSelectElement;
     expect([...intervalo.options].map((o) => o.textContent)).toEqual(['3 minutos', '5 minutos', '10 minutos', '15 minutos', '30 minutos', '1 hora']);
     expect(intervalo.value).toBe('300');
-    expect((na(RITMO).getByLabelText('Retomar a sessão na rodada nova') as HTMLInputElement).checked).toBe(true);
+    expect(na(RITMO).getByLabelText('Retomar a sessão na rodada nova').getAttribute('aria-checked')).toBe('true');
     expect(na(RITMO).getByText(/Nada é publicado no PR por causa dela/)).toBeTruthy();
     mudar(intervalo, '600');
     act(() => { fireEvent.click(na(RITMO).getByLabelText('Analisar sozinho a contestação do autor')); });

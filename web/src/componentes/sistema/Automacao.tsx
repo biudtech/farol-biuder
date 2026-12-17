@@ -7,6 +7,7 @@
 // alterou nesta edição, e a resposta é conferida. A espera do CI antes de aprovar não está
 // aqui: o revisor é autônomo e nunca espera (desenho de 17/11/2026), e a chave só muda pelo
 // arquivo ou pela API.
+import { NativeSelect, Switch } from '@biudtech/ui';
 import { useEffect, useId } from 'react';
 import { ui } from '@/componentes/ui';
 import type { ConfigDoSistema, Modelos } from '@/contratos/sistema';
@@ -18,6 +19,7 @@ import {
 } from '@/sistema/automacao';
 import { refazerCampos } from '@/sistema/rascunho';
 import type { ControleDeAcoes } from '../radar/useAcoes';
+import { LinhaDeAjuste } from './Ajustes';
 import { PeDoFormulario, type UltimoSalvar } from './Formulario';
 import { useRascunho } from './useRascunho';
 import estilos from './Sistema.module.css';
@@ -57,52 +59,45 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
 
   return (
     <>
-      <div className={estilos.grade}>
-        <div className={estilos.campo}>
-          <label className={ui.rotulo} htmlFor={idDoParalelo}>Revisões ao mesmo tempo</label>
-          <select id={idDoParalelo} className={ui.campo} value={String(rascunho.parallelReviews)} aria-describedby={`${idDoParalelo}-efeito`} onChange={(evento) => editar({ ...rascunho, parallelReviews: Number(evento.target.value) })}>
+      <div className={estilos.superficie}>
+        <LinhaDeAjuste rotulo="Revisões ao mesmo tempo" htmlFor={idDoParalelo} descricao={EFEITO_DO_PARALELO} idDaDescricao={`${idDoParalelo}-efeito`} largo>
+          <NativeSelect id={idDoParalelo} size="sm" value={String(rascunho.parallelReviews)} aria-describedby={`${idDoParalelo}-efeito`} onChange={(evento) => editar({ ...rascunho, parallelReviews: Number(evento.target.value) })}>
             {PARALELOS.map((n) => <option key={n} value={n}>{n}</option>)}
             {!paraleloValido(rascunho.parallelReviews) ? <option value={rascunho.parallelReviews}>{rascunho.parallelReviews} (fora da faixa que esta tela conhece)</option> : null}
-          </select>
-          <p id={`${idDoParalelo}-efeito`} className={ui.mini}>{EFEITO_DO_PARALELO}</p>
-        </div>
+          </NativeSelect>
+        </LinhaDeAjuste>
 
-        <div className={estilos.campo}>
-          <label className={ui.rotulo} htmlFor={idDoModelo}>Modelo da revisão</label>
-          <select id={idDoModelo} className={ui.campo} value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
+        <LinhaDeAjuste rotulo="Modelo da revisão" htmlFor={idDoModelo} descricao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
+          <NativeSelect id={idDoModelo} size="sm" value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
             {selecoes.map((s) => <option key={s.valor} value={s.valor}>{rotuloDoModelo(selecoes, s.valor)}</option>)}
             {!selecaoDe(selecoes, rascunho.reviewModel) ? <option value={rascunho.reviewModel}>{rotuloDoModelo(selecoes, rascunho.reviewModel)}</option> : null}
-          </select>
-          <p id={`${idDoModelo}-efeito`} className={ui.mini}>{EFEITO_DO_MODELO}</p>
-        </div>
+          </NativeSelect>
+        </LinhaDeAjuste>
 
-        <div className={estilos.campo}>
-          <label className={ui.rotulo} htmlFor={idDoEsforco}>{NOME_DO_CAMPO_DE_ESFORCO}</label>
-          <select id={idDoEsforco} className={ui.campo} value={rascunho.reviewEffort} aria-describedby={`${idDoEsforco}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewEffort: evento.target.value })}>
+        <LinhaDeAjuste rotulo={NOME_DO_CAMPO_DE_ESFORCO} htmlFor={idDoEsforco} descricao={EFEITO_DO_ESFORCO} idDaDescricao={`${idDoEsforco}-efeito`} largo>
+          <NativeSelect id={idDoEsforco} size="sm" value={rascunho.reviewEffort} aria-describedby={`${idDoEsforco}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewEffort: evento.target.value })}>
             <option value="">{rotuloDoEsforco('')}</option>
             {ESFORCOS.map((nivel) => <option key={nivel} value={nivel}>{rotuloDoEsforco(nivel)}</option>)}
             {rascunho.reviewEffort !== '' && !(ESFORCOS as readonly string[]).includes(rascunho.reviewEffort) ? <option value={rascunho.reviewEffort}>{rotuloDoEsforco(rascunho.reviewEffort)}</option> : null}
-          </select>
-          <p id={`${idDoEsforco}-efeito`} className={ui.mini}>{EFEITO_DO_ESFORCO}</p>
-        </div>
+          </NativeSelect>
+        </LinhaDeAjuste>
+
+        <LinhaDeAjuste
+          rotulo="Modo rápido"
+          htmlFor={idDoRapido}
+          descricao={<>{rascunho.reviewFast === null ? 'O motor não mandou este campo: ele não muda por aqui até o motor mandar. ' : ''}{EFEITO_DO_MODO_RAPIDO}</>}
+          idDaDescricao={`${idDoRapido}-efeito`}
+        >
+          <Switch
+            id={idDoRapido}
+            checked={rascunho.reviewFast === true}
+            disabled={rascunho.reviewFast === null}
+            aria-describedby={`${idDoRapido}-efeito`}
+            onCheckedChange={(ligado) => editar({ ...rascunho, reviewFast: ligado })}
+          />
+        </LinhaDeAjuste>
       </div>
-      <div className={estilos.opcao}>
-        <input
-          id={idDoRapido}
-          type="checkbox"
-          checked={rascunho.reviewFast === true}
-          disabled={rascunho.reviewFast === null}
-          aria-describedby={`${idDoRapido}-efeito`}
-          onChange={(evento) => editar({ ...rascunho, reviewFast: evento.target.checked })}
-        />
-        <div>
-          <label htmlFor={idDoRapido}>Modo rápido</label>
-          <p id={`${idDoRapido}-efeito`} className={ui.mini}>
-            {rascunho.reviewFast === null ? 'O motor não mandou este campo: ele não muda por aqui até o motor mandar. ' : ''}{EFEITO_DO_MODO_RAPIDO}
-          </p>
-        </div>
-      </div>
-      {nota ? <p className={ui.mini}>{nota}</p> : null}
+      {nota ? <p className={estilos.rodapeDoGrupo}>{nota}</p> : null}
       {!selecoes.length ? <p className={ui.nota}>Atenção: o motor não mandou o catálogo de modelos, então não há outra opção para escolher aqui.</p> : null}
       {!comEsforco ? <p className={ui.nota}>Aviso: com o modelo escolhido o motor não usa este valor: a seleção escolhe o effort sozinha. O valor fica gravado e volta a valer com outro modelo.</p> : null}
 

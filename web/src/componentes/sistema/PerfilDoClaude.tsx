@@ -11,6 +11,7 @@
 // Decisão de 16/11/2026: o revisor não trava por gasto. O motor não tem teto, e a tela não
 // mostra, não edita nem avisa teto. Esta tela não cria nem remove perfil, e não tem campo para
 // a chave de API.
+import { Users } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Botao, Chip, SetaDeAbrir, ui, type Tom } from '@/componentes/ui';
 import { lerTesteDePerfil, type CampoDoTeste, type ConfigDoSistema, type PerfilDoClaude as Perfil, type LimiteDoPerfil, type PerfisDoClaude, type Saude, type TesteDePerfil, type UsoDoPlano } from '@/contratos/sistema';
@@ -22,6 +23,7 @@ import { corpoDeSubir, idDoPadrao, impedimentoDaOrdem, nomeDoPerfil, ordemDeUso 
 import type { Cliente } from '@/transporte/cliente';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { AcaoComPergunta } from './AcaoComPergunta';
+import { Grupo } from './Ajustes';
 import { Par } from './Formulario';
 import { LoginWeb } from './LoginWeb';
 import { useChamada } from './useChamada';
@@ -167,7 +169,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
               <Chip pequeno tom={linha.validade.tom}>{linha.validade.selo}</Chip>
               <span className={estilos.textoDaValidade}>{linha.validade.texto}</span>
             </p>
-            {subir && !semOrdem && !impedimento ? <AcaoComPergunta acao={subir} controle={controle} ocupado="Subindo…" pequeno /> : null}
+            {subir && !semOrdem && !impedimento ? <AcaoComPergunta acao={subir} controle={controle} ocupado="Subindo…" pequeno fantasma /> : null}
           </div>
           {posicao > 1 && semOrdem ? <p className={ui.nota}>Subir na ordem fechado: {semOrdem}</p> : null}
           {posicao > 1 && !semOrdem && impedimento ? <p className={ui.nota}>Subir na ordem fechado: {impedimento}</p> : null}
@@ -189,6 +191,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
         <div className={ui.fila}>
           <Botao
             pequeno
+            fantasma
             ocupado={teste.carregando ? 'Testando…' : false}
             aria-label={teste.carregando ? `Testando o perfil ${nome}` : `Testar o perfil ${nome}`}
             onClick={() => { void teste.chamar((sinal) => cliente.post(ROTA_DO_TESTE_DE_PERFIL, { profileId: perfil.id }, lerTesteDePerfil, { sinal })); }}
@@ -242,9 +245,6 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
 
   return (
     <>
-      <p className={ui.mini}>
-        O motor começa pelo primeiro perfil da lista que não está no limite do plano e, no limite, passa sozinho para o próximo. Cada perfil mostra o uso do plano e a validade do login; Subir na ordem troca o perfil de lugar com o de cima, e o clique no nome abre o detalhe e as outras ações.
-      </p>
       {segredos > 0 ? (
         <p className={ui.erro} role="alert">
           Atenção: o motor mandou {segredos} campo(s) com cara de segredo junto dos perfis. Esta tela os descartou sem guardar nem mostrar, mas isso é defeito do motor: avise quem o mantém.
@@ -254,6 +254,7 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
       {lista && !lista.length ? <p className={ui.vazio}>O motor não tem perfil do Claude: nenhuma sessão de revisão abre até um perfil ser criado no motor, pela API.</p> : null}
       {lista?.length && !padrao ? <p className={ui.nota}>Aviso: nenhum perfil está marcado como padrão no motor: a sessão começa pelo primeiro utilizável da lista.</p> : null}
       {ordem.length ? (
+        <Grupo titulo="Perfis, na ordem de uso" icone={<Users aria-hidden="true" focusable="false" />} rodape="O motor começa pelo primeiro perfil fora do limite do plano e, no limite, passa sozinho para o próximo. Criar ou remover perfil e trocar a chave de API são só pela API do motor.">
         <ol className={estilos.perfis} aria-label="Perfis do Claude, na ordem de uso">
           {ordem.map((perfil, i) => (
             <LinhaDoPerfil
@@ -274,8 +275,8 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
             />
           ))}
         </ol>
+        </Grupo>
       ) : null}
-      <p className={ui.mini}>Criar ou remover perfil e trocar a chave de API são só pela API do motor: esta tela não tem campo para a chave.</p>
     </>
   );
 }

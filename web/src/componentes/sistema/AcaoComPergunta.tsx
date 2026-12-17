@@ -19,11 +19,14 @@ interface Props {
   ocupado: string;
   primario?: boolean;
   pequeno?: boolean;
+  // secundária em texto; `perigo` pinta o texto de vermelho (remover, revogar)
+  fantasma?: boolean;
+  perigo?: boolean;
   // o texto do botão, quando não é o rótulo da ação
   rotulo?: string;
 }
 
-export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, rotulo }: Props) {
+export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, fantasma, perigo, rotulo }: Props) {
   const [perguntando, setPerguntando] = useState(false);
   const voltar = useRef<HTMLButtonElement>(null);
   const botao = useRef<HTMLDivElement>(null);
@@ -88,21 +91,42 @@ export function AcaoComPergunta({ acao, controle, ocupado, primario, pequeno, ro
     );
   }
 
+  const aoClicar = (): void => {
+    if (confirmacao) {
+      setPerguntando(true);
+      return;
+    }
+    void controle.disparar(acao);
+  };
+
+  // a ação que remove ou encerra: o texto em vermelho, como as do Radar (AcoesDoItem)
+  if (perigo) {
+    return (
+      <div ref={botao} className={estilos.botaoDaAcao}>
+        <button
+          type="button"
+          className={`${ui.botao} ${ui.fantasma} ${ui.textoDePerigo}${pequeno ? ` ${ui.pequeno}` : ''}`}
+          disabled={enviando !== null}
+          aria-label={esteEnvia ? `${ocupado} ${nomeDa(acao)}` : nomeDa(acao)}
+          onClick={aoClicar}
+        >
+          {esteEnvia ? ocupado : rotulo ?? rotuloDa(acao)}
+        </button>
+        <ResultadoNoItem resultado={controle.resultadoDe(acao.alvo)} />
+      </div>
+    );
+  }
+
   return (
     <div ref={botao} className={estilos.botaoDaAcao}>
       <Botao
         primario={primario}
         pequeno={pequeno}
+        fantasma={fantasma}
         ocupado={esteEnvia ? ocupado : false}
         disabled={enviando !== null}
         aria-label={esteEnvia ? `${ocupado} ${nomeDa(acao)}` : nomeDa(acao)}
-        onClick={() => {
-          if (confirmacao) {
-            setPerguntando(true);
-            return;
-          }
-          void controle.disparar(acao);
-        }}
+        onClick={aoClicar}
       >
         {rotulo ?? rotuloDa(acao)}
       </Botao>

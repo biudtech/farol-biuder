@@ -1,81 +1,205 @@
-/* A tela Sistema no desenho enxuto. A linha que abre, a bolinha, o chip, o botão, o campo, a
-   nota, o erro e o vazio vêm de ui.module.css; aqui fica só o arranjo desta tela. Só as
-   variáveis de globals.css (src/tema/contraste.test.ts confere): o estado é dito pelo Chip e
-   pela Bolinha de ui, e esta folha não pinta cor de estado. */
+/* A tela Sistema no jeito dos Ajustes do iOS (redesenho de 16/12/2026): à esquerda o menu dos
+   assuntos numa superfície só; à direita o assunto aberto, sem cartão em volta, feito de grupos
+   (título curto, uma superfície com traço fino entre as linhas e uma nota curta embaixo). A
+   linha de ajuste tem o rótulo à esquerda e o controle à direita; no celular o controle largo
+   desce. Só as variáveis de globals.css (src/tema/contraste.test.ts confere): o estado é dito
+   pelo Chip e pela Bolinha de ui, e esta folha não pinta cor de estado. */
 
-/* o título da linha cresce, para o resumo e a seta ficarem à direita */
-.cabecaDaLinha { display: flex; align-items: center; gap: var(--esp-4); flex: 1 1 auto; min-width: 0; margin: 0; font-size: inherit; font-weight: inherit; }
-.tituloDaLinha { flex: 1 1 auto; }
-.resumoDaLinha { min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 55%; text-align: right; }
+/* ---------- o menu e o assunto ---------- */
 
-.subtitulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
-.regrasFixas { margin: 0; padding-left: var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-2); font-size: var(--text-subhead); line-height: 1.5; }
-
-/* pares rótulo e valor, uma linha cada */
-.pares { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; }
-.par {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--esp-1) var(--esp-4);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  overflow-wrap: anywhere;
+.sistema { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--esp-7); }
+.menu {
+  position: sticky;
+  top: var(--esp-6);
+  flex: 1 1 260px;
+  max-width: 300px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
 }
-.par dt { color: var(--muted); font-weight: 600; }
-.par dd { margin: 0; min-width: 0; text-align: right; }
+.listaDoMenu { display: flex; flex-direction: column; margin: 0; padding: var(--esp-2); list-style: none; gap: var(--esp-meio); }
+.itemDoMenu {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  grid-template-areas: "icone nome estado ir" "icone resumo estado ir";
+  align-items: center;
+  column-gap: var(--esp-3);
+  row-gap: var(--esp-meio);
+  min-height: 44px;
+  padding: var(--esp-3) var(--esp-3);
+  border-radius: var(--radius-linha);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--dur-rapida) ease;
+}
+.itemDoMenu:hover { background: var(--hover); color: var(--text); }
+.itemDoMenu[aria-current="page"] { background: var(--accent-soft); color: var(--accent-texto); }
+.itemDoMenu:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+.iconeDoMenu { grid-area: icone; align-self: start; display: inline-flex; margin-top: var(--esp-meio); color: var(--muted); }
+.iconeDoMenu > svg { width: 20px; height: 20px; }
+.itemDoMenu[aria-current="page"] .iconeDoMenu { color: var(--accent-texto); }
+.nomeDoMenu { grid-area: nome; min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
+.resumoDoMenu { grid-area: resumo; min-width: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); overflow-wrap: anywhere; }
+.itemDoMenu[aria-current="page"] .resumoDoMenu { color: var(--accent-texto); }
+/* a bolinha só aparece quando informa: o assunto em dia não leva cor (o estado vai escrito para
+   o leitor de tela do mesmo jeito) */
+.estadoDoMenu { grid-area: estado; display: inline-flex; }
+.itemDoMenu[data-tom="ok"] .estadoDoMenu > span[aria-hidden="true"] { display: none; }
+.irDoMenu { grid-area: ir; display: none; color: var(--muted); }
 
-/* a lista das sessões */
-.linhas { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.sessao {
+.paineis { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-6); }
+.voltar {
+  display: none;
+  align-self: flex-start;
+  gap: var(--esp-1);
+  margin-left: calc(var(--esp-2) * -1);
+  padding: var(--esp-2) var(--esp-2);
+  min-height: 44px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  font-weight: 500;
+  color: var(--accent-texto);
+  text-decoration: none;
+}
+.voltar > svg { width: 20px; height: 20px; }
+.assunto { display: flex; flex-direction: column; gap: var(--esp-6); min-width: 0; max-width: 760px; }
+.assunto[hidden] { display: none; }
+.cabecaDoAssunto { display: flex; flex-direction: column; gap: var(--esp-1); }
+.tituloDoAssunto { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; text-wrap: balance; }
+.tituloDoAssunto:focus { outline: none; }
+.tituloDoAssunto:focus-visible { outline: 2px solid var(--foco); outline-offset: 4px; }
+.descricaoDoAssunto { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); text-wrap: pretty; }
+
+/* ---------- o grupo e a linha de ajuste ---------- */
+
+.grupo { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.cabecaDoGrupo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); min-height: 32px; padding: 0 var(--esp-1) 0 var(--esp-4); }
+.tituloDoGrupo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0 var(--esp-4);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
+  color: var(--muted);
+}
+.cabecaDoGrupo > .tituloDoGrupo { padding: 0; }
+.tituloDoGrupo > svg { flex: none; width: 16px; height: 16px; }
+.extraDoGrupo { display: inline-flex; align-items: center; gap: var(--esp-1); }
+
+/* a superfície: uma caixa só, com o traço fino entre as linhas (a regra .linhas do Radar) */
+.superficie {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: var(--radius-linha);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+  min-width: 0;
+}
+.superficie > * + * { border-top: 1px solid var(--borda-suave); }
+/* a lista dentro da superfície (organizações, regras, sessões): o mesmo traço entre os itens */
+.listaDoGrupo { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.listaDoGrupo > * + * { border-top: 1px solid var(--borda-suave); }
+.rodapeDoGrupo {
+  margin: 0;
+  padding: 0 var(--esp-4);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.peDoGrupo { display: flex; justify-content: flex-end; }
+.acoesDoGrupo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); }
+
+.ajusteLinha {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--esp-3);
-  padding: var(--esp-3) 0;
-  border-bottom: 1px solid var(--borda-suave);
+  gap: var(--esp-2) var(--esp-5);
+  min-height: 56px;
+  padding: var(--esp-3) var(--esp-4);
   min-width: 0;
 }
-.sessao:last-child { border-bottom: 0; }
+.textoDaLinha { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-meio); overflow-wrap: anywhere; }
+.rotuloDaLinha { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.descricaoDaLinha { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); text-wrap: pretty; }
+.controleDaLinha { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--esp-2); min-width: 0; }
+.ajusteLinha[data-largo="sim"] .controleDaLinha { flex: 0 0 320px; }
+/* superfície estreita (tablet, celular): o controle largo desce para baixo do rótulo */
+@container (max-width: 620px) {
+  .ajusteLinha[data-largo="sim"] { flex-direction: column; align-items: stretch; }
+  .ajusteLinha[data-largo="sim"] .controleDaLinha { flex: 1 1 auto; width: 100%; }
+}
+.acoesDaLinha { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
+.campoComBotao { display: flex; align-items: center; gap: var(--esp-2); width: 100%; min-width: 0; }
+.campoComBotao > input { flex: 1 1 auto; }
+.campoComBotao > button { flex: none; }
+.linhaVazia, .linhaDeAviso { margin: 0; padding: var(--esp-4); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.linhaDeAviso { color: var(--text); }
+
+/* pares rótulo e valor, uma linha cada (a conta, o site do Jira, o teste do perfil) */
+.pares { display: flex; flex-direction: column; margin: 0; }
+.pares > * + * { border-top: 1px solid var(--borda-suave); }
+.par {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-1) var(--esp-5);
+  min-height: 52px;
+  padding: var(--esp-3) var(--esp-4);
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  overflow-wrap: anywhere;
+}
+.par dt { color: var(--text); font-weight: 500; }
+.par dd { margin: 0; min-width: 0; text-align: right; color: var(--muted); }
+
+/* a frase da política: o resumo do assunto, numa superfície calma com o ícone */
+.frase {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: var(--esp-4) var(--esp-5);
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  background: var(--accent-soft);
+  color: var(--accent-texto);
+  border-radius: var(--radius-linha);
+  text-wrap: pretty;
+}
+.frase > svg { flex: none; width: 20px; height: 20px; margin-top: var(--esp-meio); color: var(--accent-texto); }
+
+.subtitulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 .texto { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .nome { font-weight: 600; }
 .anuncio { display: flex; align-items: center; gap: var(--esp-2); }
+.anuncio:empty { display: none; }
+.tituloDoItem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
 
-/* os itens com detalhe: perfis do Claude e sites do Jira */
-.itens { display: flex; flex-direction: column; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
-  padding: var(--esp-4) var(--esp-4);
-  border: 1px solid var(--borda-suave);
-  border-radius: var(--radius-linha);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tituloDoItem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
+/* ---------- os formulários ---------- */
 
-/* os formulários */
 .campo { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; }
 /* O token do Jira: campo de texto com o valor em bolinhas. Campo de senha o navegador oferece
    ao gerenciador de senhas mesmo com autocomplete="off"; texto mascarado por CSS não. */
 .mascarado { -webkit-text-security: disc; }
-.grade, .desfechos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-4); }
-.opcao { display: flex; align-items: flex-start; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); min-width: 0; }
-.opcao input { flex: none; width: 18px; height: 18px; margin-top: var(--esp-meio); accent-color: var(--accent); }
-
-.orgs { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
-.org {
+.formulario {
   display: flex;
-  align-items: center;
-  gap: var(--esp-1);
-  padding: var(--esp-meio) var(--esp-1) var(--esp-meio) var(--esp-3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  overflow-wrap: anywhere;
+  flex-direction: column;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  background: var(--surface);
+  border-radius: var(--radius-linha);
+  box-shadow: 0 0 0 1px var(--border);
+  min-width: 0;
 }
-.novaOrg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--esp-2); }
-.novaOrg .campo { flex: 1 1 220px; max-width: 420px; }
+.gradeDaRegra { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--esp-3); }
+.enderecoDoLogin { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }
+.areaDeTexto { min-height: 200px; resize: vertical; line-height: 1.5; font-family: inherit; }
+.bloco { display: flex; flex-direction: column; gap: var(--esp-3); }
 
 /* o pé do formulário: a contagem à esquerda, Descartar e Salvar à direita */
 .pe { display: flex; flex-direction: column; gap: var(--esp-3); }
@@ -85,8 +209,18 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
+  padding: 0 var(--esp-4);
+  min-height: 40px;
+}
+/* com edição por salvar, o pé vira uma barra que fica à vista no fim da tela */
+.rodape[data-alterado="sim"] {
+  position: sticky;
+  bottom: var(--esp-4);
+  z-index: 1;
+  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-5);
+  background: var(--surface);
+  border-radius: var(--radius-botao);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow);
 }
 
 /* a pergunta antes do envio, no lugar do botão */
@@ -98,76 +232,18 @@
   padding: var(--esp-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-linha);
   box-shadow: var(--shadow);
   max-width: 560px;
 }
 .tituloDaPergunta { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
 .botoesDaPergunta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-2); }
 
-/* O menu dos assuntos à esquerda e o assunto aberto à direita (redesenho de 19/11/2026). */
-.sistema { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--esp-6); }
-.menu {
-  flex: 1 1 240px;
-  max-width: 290px;
-  padding: var(--esp-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.listaDoMenu { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
-.itemDoMenu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-1);
-  min-height: 44px;
-  padding: var(--esp-3) var(--esp-4);
-  border-radius: 12px;
-  color: var(--text);
-  text-decoration: none;
-}
-.itemDoMenu:hover { background: var(--hover); color: var(--text); }
-.itemDoMenu[aria-current="page"] { background: var(--accent-soft); color: var(--accent-texto); }
-.itemDoMenu:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-.nomeDoMenu { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
-.resumoDoMenu { padding-left: var(--esp-5); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-.paineis { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-.voltar { display: none; align-self: flex-start; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; padding: var(--esp-3) 0; min-height: 44px; }
-.assunto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-5);
-  padding: var(--esp-cartao);
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius);
-  min-width: 0;
-}
-.assunto[hidden] { display: none; }
-.cabecaDoAssunto { display: flex; flex-direction: column; gap: var(--esp-1); }
-.tituloDoAssunto { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
-.tituloDoAssunto:focus { outline: none; }
-.tituloDoAssunto:focus-visible { outline: 2px solid var(--foco); outline-offset: 4px; }
-.subbloco { display: flex; flex-direction: column; gap: var(--esp-3); padding-top: var(--esp-4); border-top: 1px solid var(--borda-suave); }
-.frase { margin: 0; padding: var(--esp-4) var(--esp-4); font-size: var(--text-body); font-weight: 600; line-height: 1.5; background: var(--surface-2); border-radius: 12px; }
-.bloco { display: flex; flex-direction: column; gap: var(--esp-3); }
-.formulario {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
-  padding: var(--esp-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-linha);
-  min-width: 0;
-}
-.enderecoDoLogin { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }
-.ajuste { padding: var(--esp-3) var(--esp-4); border-radius: 12px; background: var(--surface-2); }
-.areaDeTexto { min-height: 180px; resize: vertical; line-height: 1.5; font-family: inherit; }
+/* ---------- os perfis do Claude: uma superfície, uma linha por perfil, a gaveta embaixo ---------- */
 
-/* os perfis do Claude, na ordem de uso: a linha que abre e o detalhe */
-.perfis { display: flex; flex-direction: column; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
-.perfil { border: 1.5px solid var(--border); border-radius: var(--radius-linha); overflow: hidden; }
-.perfil[data-padrao="sim"] { border-color: var(--accent); }
+.perfis { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.perfis > * + * { border-top: 1px solid var(--borda-suave); }
+.perfil { min-width: 0; }
 .cabecaDoPerfil { margin: 0; font-size: inherit; font-weight: inherit; }
 .abreOPerfil {
   display: flex;
@@ -175,61 +251,85 @@
   gap: var(--esp-3);
   width: 100%;
   min-height: 56px;
-  padding: var(--esp-3) var(--esp-4);
+  padding: var(--esp-3) var(--esp-2) var(--esp-3) var(--esp-4);
   border: 0;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-rapida) ease;
 }
 .abreOPerfil:hover { background: var(--hover); }
 .abreOPerfil:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
-.posicao { flex: none; width: 22px; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
+.abreOPerfil > svg { flex: none; margin: 0 var(--esp-2); }
+.posicao {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
+  color: var(--muted);
+}
+.perfil[data-padrao="sim"] .posicao { background: var(--accent-soft); color: var(--accent-texto); }
 .nomeDoPerfil { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-meio); overflow-wrap: anywhere; }
-.detalheDoPerfil { display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-1) var(--esp-4) var(--esp-4) var(--esp-8); }
+.nomeDoPerfil > .nome { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
+.detalheDoPerfil { display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-2) var(--esp-4) var(--esp-5) calc(var(--esp-8) + var(--esp-2)); }
 .detalheDoPerfil[hidden] { display: none; }
+.detalheDoPerfil .pares { background: var(--surface-2); border-radius: var(--radius-linha); }
+.detalheDoPerfil .par { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); min-height: 44px; }
 .janela { display: flex; flex-direction: column; gap: var(--esp-2); }
 .cabecaDaJanela { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
-.barraDoUso { display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.barraDoUso svg { display: block; width: 100%; height: 8px; }
+.barraDoUso { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.barraDoUso svg { display: block; width: 100%; height: 6px; }
 .cheioDoUso { fill: var(--accent); }
 
 /* o que cada perfil mostra sem clique: janelas do plano, validade do login e o Subir na ordem */
-.resumoDoPerfil { display: flex; flex-direction: column; gap: var(--esp-3); padding: 0 var(--esp-4) var(--esp-4) var(--esp-8); }
+.resumoDoPerfil { display: flex; flex-direction: column; gap: var(--esp-3); padding: 0 var(--esp-4) var(--esp-4) calc(var(--esp-8) + var(--esp-2)); }
 .peDoResumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); }
 .validadeDoPainel { flex: 1 1 260px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .textoDaValidade { flex: 1 1 200px; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 
-/* as regras por organização e autor */
-.regra {
+/* ---------- o site do Jira ---------- */
+
+.itens { display: flex; flex-direction: column; gap: var(--esp-6); margin: 0; padding: 0; list-style: none; }
+.tituloDoSite {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-3) var(--esp-4);
-  padding: var(--esp-3) var(--esp-4);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0 var(--esp-1) 0 var(--esp-4);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
+  color: var(--muted);
 }
-.textoDaRegra { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); overflow-wrap: anywhere; }
-.gradeDaRegra { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--esp-3); }
-
-/* as organizações e os projetos de um site do Jira */
-.etiquetas { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-2); }
-.etiqueta { padding: var(--esp-1) var(--esp-3); border-radius: 999px; background: var(--surface-2); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
+.tituloDoSite > svg { flex: none; width: 16px; height: 16px; }
+/* Testar a conexão e Trocar credencial numa linha; o resultado e o formulário descem */
+.acoesDoSite { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--esp-1); padding: 0 var(--esp-2); }
+.acoesDoSite > .bloco { display: contents; }
+.acoesDoSite [role="status"], .acoesDoSite form { flex: 1 1 100%; order: 2; }
+.acoesDoSite form { margin-top: var(--esp-2); }
+.etiquetas { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-1); }
+.etiqueta { padding: var(--esp-meio) var(--esp-2); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500; }
 
 @media (max-width: 760px) {
-  .grade, .desfechos { grid-template-columns: 1fr; }
-  .resumoDaLinha { max-width: 45%; }
-  .par dd { text-align: left; }
-  .etiquetas { justify-content: flex-start; }
-  .opcao input { width: 22px; height: 22px; }
+  .sistema { gap: var(--esp-5); }
   /* no celular o menu vira a lista; com um assunto no endereço, o assunto abre no lugar dela */
-  .menu { max-width: none; flex-basis: 100%; }
+  .menu { position: static; max-width: none; flex-basis: 100%; }
+  .irDoMenu { display: inline-flex; }
   .semAssunto .paineis { display: none; }
   .comAssunto .menu { display: none; }
   .comAssunto .voltar { display: inline-flex; align-items: center; }
-  .assunto { padding: var(--esp-5) var(--esp-4); }
-  .detalheDoPerfil { padding-left: var(--esp-4); }
+  .paineis { gap: var(--esp-4); }
+  .ajusteLinha:has(.acoesDaLinha) { flex-wrap: wrap; }
+  .acoesDaLinha { justify-content: flex-start; margin-left: calc(var(--esp-3) * -1); }
+  .par dd { text-align: left; }
+  .etiquetas { justify-content: flex-start; }
+  .detalheDoPerfil, .resumoDoPerfil { padding-left: var(--esp-4); }
 }

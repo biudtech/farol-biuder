@@ -76,7 +76,7 @@ export function PeDoFormulario({ oQue, alterado, alteracoes, mudouNoMotor, confl
           {ultimo?.ok ? <Chip tom="ok" pequeno>Salvo às {ultimo.hora}</Chip> : null}
         </div>
       ) : (
-        <div className={estilos.rodape}>
+        <div className={estilos.rodape} data-alterado="sim">
           <span className={ui.mini}>{alteracoes ? contagem : 'Alteração que o motor não aceita.'}</span>
           <div className={ui.fila}>
             <button type="button" className={`${ui.botao} ${ui.fantasma}`} aria-label={`Descartar a edição de ${oQue}`} onClick={aoDescartar}>Descartar</button>

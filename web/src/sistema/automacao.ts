@@ -83,11 +83,11 @@ export function rotuloDoEsforco(valor: string): string {
 
 // O efeito de cada chave, numa linha, como o motor a usa (os arquivos são da raiz):
 // parallelLimit (lib/engine/headless-fila.js) e buildModelFlags (lib/engine/session.js).
-export const EFEITO_DO_PARALELO = `Quantas sessões de revisão a conta roda ao mesmo tempo, de ${PARALELO_MINIMO} a ${PARALELO_MAXIMO}. Mais sessões juntas esvaziam a fila mais rápido e gastam o plano ou a chave mais depressa.`;
-export const EFEITO_DO_MODELO = 'Vira a flag --model da sessão de revisão do Claude Code. As opções são apelidos de família: quem decide a versão é o Claude Code instalado no motor. O Auto é do Farol, não vira flag: o motor escolhe modelo e effort pelo PR. Um nome completo de modelo (claude-...) só entra pelo arquivo de configuração.';
+export const EFEITO_DO_PARALELO = `Quantas sessões de revisão a conta roda ao mesmo tempo, de ${PARALELO_MINIMO} a ${PARALELO_MAXIMO}. Mais sessões esvaziam a fila mais rápido e gastam o plano mais depressa.`;
+export const EFEITO_DO_MODELO = 'Vira a flag --model da sessão. No Auto, o motor escolhe modelo e effort pelo PR; a versão exata é a do Claude Code instalado.';
 export const EFEITO_DO_ESFORCO = 'Vira a flag --effort da sessão de revisão. Mais effort deixa a sessão mais longa e mais cara.';
 // lib/engine/review.js (modo rápido) e lib/modelos.js: corta o tempo sem afrouxar gate nenhum
-export const EFEITO_DO_MODO_RAPIDO = 'Corta o tempo da revisão: menos experimento para provar o que a sessão afirma, e o effort cai para medium (salvo low escolhido). Nenhum gate fica mais frouxo: o que não dá para provar a tempo vira lacuna, nunca afirmação.';
+export const EFEITO_DO_MODO_RAPIDO = 'Revisão mais curta, com effort medium. Nenhum gate fica mais frouxo: o que não dá para provar a tempo vira lacuna.';
 
 // O limite total de sessões da instância, que esta tela não edita: com ele ligado vale o menor dos dois.
 export function notaDoLimiteTotal(total: number | undefined): string | null {
