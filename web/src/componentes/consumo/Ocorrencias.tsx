@@ -51,7 +51,7 @@ export const Ocorrencias = memo(function Ocorrencias({ ocorrencias }: { ocorrenc
       >
         Revisões que não publicaram
       </Titulo>
-      {ocorrencias.length === 0 ? <p className={ui.vazio}>Nenhuma revisão terminou sem publicar no período.</p> : (
+      {ocorrencias.length === 0 ? <p className={ui.mini}>Nenhuma revisão terminou sem publicar no período.</p> : (
         <div className={estilos.grupo} role="list" aria-label="Lista das revisões que não publicaram">
           {ocorrencias.map((o, i) => {
             const quando = dataComAno(o.at, FUSO_DO_HISTORICO) || 'Sem data registrada';

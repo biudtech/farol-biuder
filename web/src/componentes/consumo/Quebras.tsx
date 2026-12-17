@@ -3,7 +3,7 @@
 // As quebras do período (redesenho, lote 5): por repositório, por modelo e por gatilho, cada uma
 // num painel com uma linha por item (nome, barra e valor). As somas são do motor. A barra é a
 // fatia do custo de cada linha sobre a maior da lista, só para desenhar; o valor está escrito ao
-// lado, então a barra é decorativa. O nome do repositório é um botão: o clique vira filtro.
+// lado, então a barra é decorativa: fina e neutra, com o azul só na maior. O nome do repositório é um botão: o clique vira filtro.
 import { memo, useMemo } from 'react';
 import type { Relatorio, SomaComNome, SomaDoModelo } from '@/contratos/consumo';
 import { dolar, fracao, inteiro, rotuloDoGatilho, rotuloDoModelo, tokensCurtos } from '@/consumo/formato';
@@ -12,16 +12,23 @@ import { ui } from '../ui';
 import { Titulo } from './Titulo';
 import estilos from './Consumo.module.css';
 
-// A barra horizontal: largura em atributo do SVG, que a CSP aceita.
-export function BarraHorizontal({ fracao: largura }: { fracao: number }) {
+// O tom da barra: neutra por padrão; destaque (o azul) só na maior da lista; aviso e perigo só
+// para o uso do plano perto do limite e no limite.
+export type TomDaBarra = 'neutro' | 'destaque' | 'aviso' | 'perigo';
+
+// A barra horizontal: largura em atributo do SVG, que a CSP aceita. `fina` é a das quebras (4 px).
+export function BarraHorizontal({ fracao: largura, tom = 'destaque', fina }: { fracao: number; tom?: TomDaBarra; fina?: boolean }) {
   return (
-    <span className={estilos.trilho} aria-hidden="true">
+    <span className={estilos.trilho} data-fina={fina ? '' : undefined} aria-hidden="true">
       <svg viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false">
-        {largura > 0 ? <rect className={estilos.cheio} x={0} y={0} width={largura} height={10} /> : null}
+        {largura > 0 ? <rect className={estilos.cheio} data-tom={tom} x={0} y={0} width={largura} height={10} /> : null}
       </svg>
     </span>
   );
 }
+
+// só a primeira linha (a de maior custo, já ordenada) leva o azul; as outras ficam neutras
+const tomDaLinha = (i: number): TomDaBarra => (i === 0 ? 'destaque' : 'neutro');
 
 // o número das quebras é de tentativas (`attempts`): cada uma é uma execução de IA, não uma sessão
 // da tabela "Cada sessão", que conta operações
@@ -59,7 +66,7 @@ export const PorRepositorio = memo(function PorRepositorio({ relatorio, escolhid
       {relatorio.repos && !ordenados.length ? <p className={ui.mini}>Nenhuma execução neste período.</p> : null}
       {ordenados.length ? (
         <ul className={estilos.quebras}>
-          {ordenados.map((repo) => (
+          {ordenados.map((repo, i) => (
             <li key={repo.name || '(sem)'} className={estilos.quebra}>
               {repo.name ? (
                 <button
@@ -72,7 +79,7 @@ export const PorRepositorio = memo(function PorRepositorio({ relatorio, escolhid
                   {repo.name.split('/').pop() || repo.name}
                 </button>
               ) : <span className={estilos.nomeDaQuebra}>Sem repositório</span>}
-              <BarraHorizontal fracao={fracao(repo.costUsd, maior)} />
+              <BarraHorizontal fina tom={repo.name ? tomDaLinha(i) : 'neutro'} fracao={fracao(repo.costUsd, maior)} />
               <span className={estilos.valorDaQuebra}><b>{dolar(repo.costUsd)}</b> · {execucoes(repo.attempts)}</span>
             </li>
           ))}
@@ -99,10 +106,10 @@ export const PorModelo = memo(function PorModelo({ relatorio }: { relatorio: Rel
       <Titulo id="consumo-por-modelo" icone={<Bot />} dica={notaDoModelo}>Por modelo</Titulo>
       {ordenados.length === 0 ? <p className={ui.mini}>Nenhum modelo com execução neste período.</p> : (
         <ul className={estilos.quebras}>
-          {ordenados.map((modelo) => (
+          {ordenados.map((modelo, i) => (
             <li key={modelo.name} className={estilos.quebra}>
               <span className={estilos.nomeDaQuebra}>{rotuloDoModelo(modelo.name)}</span>
-              <BarraHorizontal fracao={fracao(modelo.costUsd, maior)} />
+              <BarraHorizontal fina tom={tomDaLinha(i)} fracao={fracao(modelo.costUsd, maior)} />
               <span className={estilos.valorDaQuebra}><b>{dolar(modelo.costUsd)}</b> · {execucoes(modelo.attempts)}</span>
               <span className={`${ui.mini} ${estilos.notaDaQuebra}`}>{tokensDoModelo(modelo)}</span>
             </li>
@@ -129,10 +136,10 @@ export const PorGatilho = memo(function PorGatilho({ relatorio }: { relatorio: R
       {relatorio.porGatilho && !ordenados.length ? <p className={ui.mini}>Nenhuma execução neste período.</p> : null}
       {ordenados.length ? (
         <ul className={estilos.quebras}>
-          {ordenados.map((g) => (
+          {ordenados.map((g, i) => (
             <li key={g.name || '(sem)'} className={estilos.quebra}>
               <span className={estilos.nomeDaQuebra}>{rotuloDoGatilho(g.name)}</span>
-              <BarraHorizontal fracao={fracao(g.costUsd, maior)} />
+              <BarraHorizontal fina tom={g.name ? tomDaLinha(i) : 'neutro'} fracao={fracao(g.costUsd, maior)} />
               <span className={estilos.valorDaQuebra}><b>{dolar(g.costUsd)}</b> · {execucoes(g.attempts)}</span>
             </li>
           ))}

@@ -130,7 +130,7 @@ describe('Consumo: a tela', () => {
     montar();
     await assentar();
     expect(numeros()).toEqual([
-      'Custo estimado|US$ 12,50|Estimativa, não é cobrança',
+      'Custo estimado|US$ 12,50|Estimativa',
       'Revisões concluídas|3|Em 2 PRs',
       'Execuções de IA|5|1 retentativa',
       'Tokens de saída|2 mil|Mais 0 de pensamento',
@@ -157,6 +157,16 @@ describe('Consumo: a tela', () => {
     expect(painel('Plano de cada perfil do Claude').textContent).toContain('O estado do motor ainda não chegou.');
   });
 
+  it('o plano perto do limite e no limite ganha o chip com o estado, além da cor da barra', async () => {
+    const uso = { 'perfil-a': { lido: true, ok: true, janelas: [{ nome: 'Sessão', usado: 1, resetTexto: '18:00' }, { nome: 'Semana', usado: 0.85 }] } };
+    montar({ snapshot: snapshotCom(consumoDoMotor(), { ...PERFIS_DO_MOTOR, claudePerfis: { problemas: [], uso } }) });
+    await assentar();
+    const cartao = within(painel('Plano de cada perfil do Claude')).getAllByRole('listitem')[0] as HTMLElement;
+    expect(cartao.textContent).toContain('SessãoNo limite100% usado, volta 18:00');
+    expect(cartao.textContent).toContain('SemanaPerto do limite85% usado');
+    expect([...cartao.querySelectorAll('rect')].map((r) => r.getAttribute('data-tom'))).toEqual(['perigo', 'aviso']);
+  });
+
   it('o gráfico por dia tem a frase para o leitor e a tabela como alternativa em texto', async () => {
     montar();
     await assentar();
@@ -167,7 +177,7 @@ describe('Consumo: a tela', () => {
     expect(barras).toHaveLength(30);
     expect(barras.at(-2)?.getAttribute('aria-label')).toBe('Filtrar pelo dia 15/11/2026: US$ 9,10');
     expect(barras[0]?.getAttribute('aria-label')).toBe('Filtrar pelo dia 18/10/2026: sem execução');
-    expect(resumoDa('Ver em tabela')).toBe('Ver em tabela3 dias');
+    expect(resumoDa('Ver em tabela')).toBe('Ver em tabela3 dias com execução');
     expect(linhasDa('Tabela do consumo por dia').map((l) => l.slice(0, 3))).toEqual([['14/11/2026', 'US$ 2,00', '1'], ['15/11/2026', 'US$ 9,10', '3'], ['16/11/2026', 'US$ 1,40', '1']]);
   });
 
@@ -340,7 +350,7 @@ describe('Consumo: as pílulas e os filtros no endereço', () => {
     expect((screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).value).toBe('perfil-a');
     expect((screen.getByLabelText('Buscar sessão') as HTMLInputElement).value).toBe('repo#12');
     // o perfil aparece com o nome que a configuração dá
-    expect([...(screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['Perfil: todos', 'Assinatura A', 'Assinatura B']);
+    expect([...(screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['Todos', 'Assinatura A', 'Assinatura B']);
     const grupo = screen.getByRole('group', { name: 'Filtros ativos' });
     expect(within(grupo).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
       'Tirar o filtro Repositório: dono/repo', 'Tirar o filtro Autor: ana', 'Tirar o filtro Modelo: Sonnet 5', 'Tirar o filtro Perfil: Assinatura A', 'Tirar o filtro Busca: repo#12', 'Limpar filtros',
@@ -420,13 +430,13 @@ describe('Consumo: as pílulas e os filtros no endereço', () => {
     expect(window.location.search).toBe('?inicio=2026-11-16&fim=2026-11-16');
   });
 
-  it('período fora dos prontos não marca nenhum, vira pílula e abre Outro período', async () => {
+  it('período fora dos prontos não marca nenhum, vira pílula e conta no Filtrar', async () => {
     montar({ url: '/consumo?inicio=2026-11-10', responder: seguindo('2026-11-17') });
     await assentar();
     expect(anuncio()).toMatch(/^Período de 10\/11\/2026 a 17\/11\/2026 \(8 dias\)/);
     expect(within(screen.getByRole('group', { name: 'Período' })).getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'false']);
     expect(screen.getByRole('button', { name: 'Tirar o filtro Período: de 10/11/2026 até o hoje do motor' })).toBeTruthy();
-    expect((screen.getByText('Outro período').closest('details') as HTMLDetailsElement).open).toBe(true);
+    expect(screen.getByText(/^Filtrar/).closest('summary')?.getAttribute('aria-label')).toBe('Filtrar, 1 filtro(s) valendo');
     expect(dica()).toBe('Só com "De", o período vai dessa data até o hoje do motor e cresce a cada dia. Agora ele termina em 17/11/2026.');
   });
 
@@ -514,8 +524,10 @@ describe('Consumo: cada sessão', () => {
       ['Contestação do autor', 'dono/repo#7 (abre em nova aba)', '15/11/2026, 11:30', 'Opus 5', 'sem dado'],
     ]);
     // à direita, o custo, os tokens da linha e o desfecho
-    expect(linhas.map((l) => l.querySelector('[class*="resumo"]')?.textContent)).toEqual(['US$ 1,5094,1 mil tokensConcluída', 'Desconhecido94,1 mil tokensErro']);
-    // o desfecho também vai no nome da linha, para quem não vê o ícone nem o chip
+    expect(linhas.map((l) => l.querySelector('[class*="resumo"]')?.textContent)).toEqual(['US$ 1,5094,1 mil tokens', 'Desconhecido94,1 mil tokensErro']);
+    // o chip só aparece quando o desfecho foge do normal; o desfecho vai sempre no nome da linha,
+    // para quem não vê o ícone nem o chip
+    expect(linhas[0]?.getAttribute('aria-label')).toMatch(/^dono\/repo#12: Concluída/);
     expect(linhas[1]?.getAttribute('aria-label')).toMatch(/^dono\/repo#7: Erro/);
   });
 
@@ -532,7 +544,7 @@ describe('Consumo: cada sessão', () => {
     await assentar();
     const abrir = screen.getByRole('button', { name: 'Ver os detalhes de dono/repo#12' });
     expect(abrir.getAttribute('aria-expanded')).toBe('false');
-    expect(metaDa(sessoes()[0] as HTMLElement)).toContain('última de 2 tentativas');
+    expect(metaDa(sessoes()[0] as HTMLElement)).toContain('2 tentativas');
     const detalhe = document.getElementById(abrir.getAttribute('aria-controls') ?? '') as HTMLElement;
     // fechada, a gaveta fica fora do teclado e do leitor de tela
     expect(detalhe.hasAttribute('inert')).toBe(true);
@@ -546,7 +558,8 @@ describe('Consumo: cada sessão', () => {
     ]);
     expect(detalhe.textContent).toContain('Fontes42 s');
     expect(detalhe.textContent).toContain('Código4 min 50 s');
-    expect(detalhe.textContent).toContain('Tentativas: 2: Parcial (a sessão morreu antes do fim), depois Concluída');
+    expect(detalhe.textContent).toContain('Tentativas: 2');
+    expect(within(detalhe).getByRole('list', { name: 'Cada tentativa' }).textContent).toMatch(/Tentativa 1.*Parcial \(a sessão morreu antes do fim\).*Tentativa 2.*Concluída/);
     expect(detalhe.textContent).toContain('Arquivos lidos: 18');
     expect(detalhe.textContent).toContain('Card: PROJ-9');
     expect(detalhe.textContent).toContain('Autor do PR: ana');
@@ -727,12 +740,18 @@ describe('Consumo: estados', () => {
     await assentar();
     expect(anuncio()).toBe('Período de 18/10/2026 a 16/11/2026 (30 dias): nenhuma execução de IA.');
     expect(screen.getByText('Nenhuma execução de IA neste período.')).toBeTruthy();
-    expect(screen.getByText('Nenhuma operação neste período.')).toBeTruthy();
+    // um vazio só: sem os números zerados, os gráficos vazios e a lista de sessões vazia
+    expect(faixa()).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Custo por dia' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cada sessão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).toBeNull();
     expect(() => linha('Detalhes do período')).toThrow();
     cleanup();
     montar({ url: '/consumo?perfil=perfil-b', responder: vazio });
     await assentar();
     expect(screen.getByText('Nenhuma execução de IA neste período com os filtros escolhidos.')).toBeTruthy();
+    // com filtro, o vazio traz a próxima ação
+    expect(screen.getAllByRole('button', { name: 'Limpar filtros' }).length).toBeGreaterThan(0);
   });
 
   it('falha de rede: diz o erro, e Tentar de novo pede outra vez', async () => {
@@ -817,7 +836,7 @@ describe('Consumo: estados', () => {
     await assentar();
     expect(resumoDa('Detalhes do período')).toBe('Detalhes do período3 revisões concluídas · 2 avisos');
     expect(linha('Detalhes do período').textContent).toContain('Por assinatura: 5 execuções.');
-    expect(numeros()[0]).toBe('Custo estimado|US$ 12,50|Estimativa, não é cobrança');
+    expect(numeros()[0]).toBe('Custo estimado|US$ 12,50|Estimativa');
     // a frase inteira, com o calculado e o desconhecido, é a da dica do (i)
     expect(numerosDoPeriodo(relatorioLido({ totals: somaDoMotor({ attempts: 5, costUsd: 12.5, estimatedUsd: 0.5, unknownCost: 1, subscription: 5 }) }))[0]?.nota)
       .toBe('O valor que cada sessão informa, não cobrança, US$ 0,50 calculados pelo motor; 1 de custo desconhecido fora da soma. Só mede: nada aqui segura revisão.');

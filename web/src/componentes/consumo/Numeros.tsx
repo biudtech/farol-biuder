@@ -8,9 +8,9 @@ import { CircleCheckBig, CircleDollarSign, Cpu, Gauge, Sparkles } from 'lucide-r
 import { memo, type ReactNode } from 'react';
 import type { Relatorio } from '@/contratos/consumo';
 import { dolar, inteiro, tokensCurtos } from '@/consumo/formato';
-import type { PerfilNoPlano } from '@/consumo/plano';
-import { Chip, ui } from '../ui';
-import { BarraHorizontal } from './Quebras';
+import type { NivelDaJanela, PerfilNoPlano } from '@/consumo/plano';
+import { Chip, ui, type Tom } from '../ui';
+import { BarraHorizontal, type TomDaBarra } from './Quebras';
 import { Titulo } from './Titulo';
 import estilos from './Consumo.module.css';
 
@@ -18,8 +18,8 @@ interface Numero {
   id: string;
   rotulo: string;
   valor: string;
-  // a linha curta embaixo do número
-  apoio: string;
+  // a linha curta embaixo do número (sem ela, só o rótulo)
+  apoio?: string;
   // a frase inteira, que vai na dica do (i)
   nota: string;
   icone: ReactNode;
@@ -34,7 +34,7 @@ export function numerosDoPeriodo(relatorio: Relatorio): Numero[] {
       id: 'custo',
       rotulo: 'Custo estimado',
       valor: dolar(totals.costUsd),
-      apoio: 'Estimativa, não é cobrança',
+      apoio: 'Estimativa',
       nota: `O valor que cada sessão informa, não cobrança${calculado}${desconhecido}. Só mede: nada aqui segura revisão.`,
       icone: <CircleDollarSign />,
     },
@@ -84,6 +84,14 @@ export const Numeros = memo(function Numeros({ relatorio }: { relatorio: Relator
   );
 });
 
+// Perto do limite (80% ou mais) e no limite (100%): a barra muda de cor e ganha um chip com o
+// estado, que não fica só na cor. A hora em que a janela volta já está no texto ao lado.
+const NIVEL: Record<NivelDaJanela, { texto: string; chip: Tom; barra: TomDaBarra }> = {
+  normal: { texto: '', chip: 'neutro', barra: 'destaque' },
+  perto: { texto: 'Perto do limite', chip: 'aviso', barra: 'aviso' },
+  limite: { texto: 'No limite', chip: 'ruim', barra: 'perigo' },
+};
+
 interface PropsDoPlano {
   perfis: PerfilNoPlano[];
   // o snapshot ainda não chegou
@@ -112,8 +120,14 @@ export const PlanoDosPerfis = memo(function PlanoDosPerfis({ perfis, semSnapshot
               </div>
               {perfil.janelas.map((janela) => (
                 <div key={janela.nome} className={estilos.janela}>
-                  <div className={estilos.textoDaJanela}><span>{janela.nome}</span><span>{janela.texto}</span></div>
-                  <BarraHorizontal fracao={janela.fracao} />
+                  <div className={estilos.textoDaJanela}>
+                    <span className={estilos.nomeDaJanela}>
+                      {janela.nome}
+                      {janela.nivel === 'normal' ? null : <Chip pequeno tom={NIVEL[janela.nivel].chip}>{NIVEL[janela.nivel].texto}</Chip>}
+                    </span>
+                    <span>{janela.texto}</span>
+                  </div>
+                  <BarraHorizontal fracao={janela.fracao} tom={NIVEL[janela.nivel].barra} />
                 </div>
               ))}
               {perfil.aviso ? <p className={ui.mini}>{perfil.aviso}</p> : null}

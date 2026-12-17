@@ -48,7 +48,7 @@ export const AuditoriaDoRegistro = memo(function AuditoriaDoRegistro({ auditoria
             </div>
           ))}
         </dl>
-      ) : <p className={ui.vazio}>A auditoria do registro ainda não chegou do motor.</p>}
+      ) : <p className={ui.mini}>A auditoria do registro ainda não chegou do motor.</p>}
     </Linha>
   );
 });

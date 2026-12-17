@@ -117,8 +117,8 @@ export const SessoesRecentes = memo(function SessoesRecentes({ sessoes, descarta
   const explicacao = `As mais recentes que o motor registrou, a mais nova primeiro. A hora é a do fim de cada sessão, no fuso deste navegador. O motor manda no máximo as 100 mais recentes; o registro inteiro fica nele, sem poda${primeira ? `, e começa em ${primeira}` : ''}. Para ver as mais antigas, use Cada sessão, acima.`;
   return (
     <Linha resumo={resumo}>
-      {sessoes === undefined ? <p className={ui.vazio}>As sessões recentes ainda não chegaram do motor.</p> : null}
-      {sessoes !== undefined && linhas.length === 0 && !descartadas ? <p className={ui.vazio}>Nenhuma sessão registrada ainda.</p> : null}
+      {sessoes === undefined ? <p className={ui.mini}>As sessões recentes ainda não chegaram do motor.</p> : null}
+      {sessoes !== undefined && linhas.length === 0 && !descartadas ? <p className={ui.mini}>Nenhuma sessão registrada ainda.</p> : null}
       {descartadas ? (
         <p className={ui.nota}>
           <TriangleAlert aria-hidden="true" />

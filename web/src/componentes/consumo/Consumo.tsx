@@ -14,19 +14,20 @@
 //
 // O relatório não se refaz a cada evento do fluxo: quando o snapshot passa a contar sessão que
 // o relatório não viu, aparece um aviso com o botão Atualizar, e a pessoa decide quando.
-import { OctagonAlert, TriangleAlert } from 'lucide-react';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@biudtech/ui';
+import { ChartColumn, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import {
-  CONSULTA_VAZIA, caminhoDoPeriodo, caminhoDoRelatorio, comDia, ehRecusaDeCampo, marcaDoConsumo, mensagemDaFalha, temPeriodo, textoDoDiarioVazio, textoDoPeriodo, textoDoResultado, textoDoVazio, type Consulta,
+  CONSULTA_VAZIA, caminhoDoPeriodo, caminhoDoRelatorio, comDia, ehRecusaDeCampo, marcaDoConsumo, mensagemDaFalha, temFiltro, temPeriodo, textoDoDiarioVazio, textoDoPeriodo, textoDoResultado, textoDoVazio, type Consulta,
 } from '@/consumo/consulta';
 import { perfisDoPlano } from '@/consumo/plano';
 import type { Relatorio } from '@/contratos/consumo';
 import { AnuncioDaTela } from '../radar/AnuncioDaTela';
 import { BarraDeCarga, Botao, Esqueleto, Pagina, ui } from '../ui';
 import { AuditoriaDoRegistro } from './AuditoriaDoRegistro';
-import { CustoPorDia } from './CustoPorDia';
+import { CustoPorDia, TabelaPorDia } from './CustoPorDia';
 import { BarraDeFiltros, Periodos, Pilulas } from './Filtros';
 import { Numeros, PlanoDosPerfis } from './Numeros';
 import { Ocorrencias } from './Ocorrencias';
@@ -180,9 +181,21 @@ export function Consumo({ app = appDoNavegador }: Props) {
             {relatorio.descartados ? (
               <p className={ui.nota}><TriangleAlert aria-hidden="true" /><span>Atenção: {relatorio.descartados} linha(s) deste relatório chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
             ) : null}
-            {semExecucao ? <p className={ui.vazio}>{textoDoVazio(consulta)}</p> : null}
             {notas.map((nota) => <p key={nota} className={ui.nota}><TriangleAlert aria-hidden="true" /><span>{nota}</span></p>)}
-            <Numeros relatorio={relatorio} />
+            {semExecucao ? (
+              // sem execução no período: um vazio só, no lugar dos números, dos quatro gráficos e da
+              // lista de sessões zerados
+              <Empty className={estilos.vazio}>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon"><ChartColumn aria-hidden="true" /></EmptyMedia>
+                  <EmptyTitle>{textoDoVazio(consulta)}</EmptyTitle>
+                  <EmptyDescription>{temFiltro(consulta) ? 'Tire os filtros para ver o período inteiro.' : 'O gasto aparece aqui quando o Farol revisar um PR.'}</EmptyDescription>
+                </EmptyHeader>
+                {temFiltro(consulta) ? (
+                  <EmptyContent><Botao onClick={aoLimpar}>Limpar filtros</Botao></EmptyContent>
+                ) : null}
+              </Empty>
+            ) : <Numeros relatorio={relatorio} />}
           </div>
         </>
       ) : null}
@@ -191,23 +204,28 @@ export function Consumo({ app = appDoNavegador }: Props) {
 
       {relatorio ? (
         <div className={`${ui.lista} ${esperando ? ui.apagada : ''}`} aria-busy={esperando}>
-          <div className={estilos.grade2}>
-            {relatorioDoPeriodo ? <CustoPorDia relatorio={relatorioDoPeriodo} dia={consulta.dia} aoEscolher={aoEscolherDia} /> : null}
-            <PorRepositorio relatorio={relatorio} escolhido={consulta.repo} aoEscolher={aoEscolherRepo} />
-          </div>
-          <div className={estilos.grade2}>
-            <PorModelo relatorio={relatorio} />
-            <PorGatilho relatorio={relatorio} />
-          </div>
-          <Sessoes
-            diario={relatorio.history}
-            vazio={textoDoDiarioVazio(consulta)}
-            ocupado={esperando}
-            aoIr={aoIrParaPagina}
-            refDoTitulo={tituloDasSessoes}
-            rotuloDoPerfil={rotuloDoPerfil}
-            baixar={<BaixarCsv cliente={app.cliente} consulta={consulta} esperando={esperando} />}
-          />
+          {semExecucao ? null : (
+            <>
+              <div className={estilos.grade2}>
+                {relatorioDoPeriodo ? <CustoPorDia relatorio={relatorioDoPeriodo} dia={consulta.dia} aoEscolher={aoEscolherDia} /> : null}
+                <PorRepositorio relatorio={relatorio} escolhido={consulta.repo} aoEscolher={aoEscolherRepo} />
+              </div>
+              {relatorioDoPeriodo ? <TabelaPorDia relatorio={relatorioDoPeriodo} /> : null}
+              <div className={estilos.grade2}>
+                <PorModelo relatorio={relatorio} />
+                <PorGatilho relatorio={relatorio} />
+              </div>
+              <Sessoes
+                diario={relatorio.history}
+                vazio={textoDoDiarioVazio(consulta)}
+                ocupado={esperando}
+                aoIr={aoIrParaPagina}
+                refDoTitulo={tituloDasSessoes}
+                rotuloDoPerfil={rotuloDoPerfil}
+                baixar={<BaixarCsv cliente={app.cliente} consulta={consulta} esperando={esperando} />}
+              />
+            </>
+          )}
           {relatorio.ocorrencias ? <Ocorrencias ocorrencias={relatorio.ocorrencias} /> : null}
           {semExecucao ? null : <DetalhesDoPeriodo relatorio={relatorio} />}
         </div>

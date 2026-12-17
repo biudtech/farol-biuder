@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ConfigDoMotor } from '@/contratos/time';
 import type { PerfisDoClaude } from '@/contratos/sistema';
 import { duracao, fracao, rotuloDoGatilho, tokensCurtos } from './formato';
-import { perfisDoPlano } from './plano';
+import { nivelDoUso, perfisDoPlano } from './plano';
 import { barrasDasEtapas, partesDosTokens, somaDosTokens, textoDasTentativas } from './sessao';
 
 const RAIZ = path.resolve(import.meta.dirname, '../../..');
@@ -88,10 +88,10 @@ describe('o plano de cada perfil do Claude', () => {
       ['k', 'Chave', 'Sem uso agora', 'neutro'],
     ]);
     expect(lista[0]?.janelas).toEqual([
-      { nome: 'Sessão', texto: '22% usado, volta 17:00', fracao: 22 },
-      // passou do teto: a barra fica cheia e o número aparece como veio
-      { nome: 'Semana', texto: '140% usado', fracao: 100 },
-      { nome: 'Opus', texto: 'sem dado', fracao: 0 },
+      { nome: 'Sessão', texto: '22% usado, volta 17:00', fracao: 22, nivel: 'normal' },
+      // passou do teto: a barra fica cheia, no limite, e o número aparece como veio
+      { nome: 'Semana', texto: '140% usado', fracao: 100, nivel: 'limite' },
+      { nome: 'Opus', texto: 'sem dado', fracao: 0, nivel: 'normal' },
     ]);
     expect(lista[1]?.aviso).toBe('O motor não conseguiu ler o uso do plano: sem login.');
     expect(lista[2]?.aviso).toBe('Perfil de chave de API: não tem janela de plano.');
@@ -99,13 +99,17 @@ describe('o plano de cada perfil do Claude', () => {
 
   it('o padrão sem sessão aparece como padrão, e o uso que ainda não foi lido é dito', () => {
     const lista = perfisDoPlano({ claudeProfiles: [{ id: 'b', kind: 'dir' }], claudeProfileId: 'b' } as ConfigDoMotor, { problemas: [], uso: {} }, []);
-    expect(lista[0]?.selo).toEqual({ texto: 'Perfil padrão', tom: 'ok' });
+    expect(lista[0]?.selo).toEqual({ texto: 'Perfil padrão', tom: 'neutro' });
     expect(lista[0]?.aviso).toBe('O motor ainda não leu o uso do plano deste perfil.');
   });
 
   it('sem a lista de perfis na configuração, valem os do uso; sem nada, lista vazia', () => {
     expect(perfisDoPlano(undefined, perfis, []).map((p) => p.id)).toEqual(['a', 'b']);
     expect(perfisDoPlano(undefined, undefined, [])).toEqual([]);
+  });
+
+  it('o uso de 80% em diante fica perto do limite, e de 100% em diante no limite', () => {
+    expect([0, 0.79, 0.8, 0.99, 1, 1.4].map(nivelDoUso)).toEqual(['normal', 'normal', 'perto', 'perto', 'limite', 'limite']);
   });
 
   it('a leitura desatualizada é dita', () => {
