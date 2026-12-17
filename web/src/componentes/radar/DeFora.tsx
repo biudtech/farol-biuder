@@ -4,7 +4,8 @@
 // sozinho (`deFora`, lib/engine/de-fora.js). Eles não aparecem na Fila nem na contagem dela; aqui
 // ficam três peças que abrem o mesmo painel:
 // - a pílula ao lado do título da Fila, com o número;
-// - o painel lateral: os filtros por motivo, um cartão por PR com o motivo em destaque (em frase,
+// - o painel lateral: a lista inteira, com os PRs do mesmo motivo juntos, um cartão por PR com o
+//   motivo em destaque acima do título (em frase,
 //   src/radar/de-fora.ts), quando volta à fila e "Revisar mesmo assim", que é o mesmo pedido do
 //   Revisar de hoje (POST /api/review com a URL do PR).
 // Com zero PRs de fora, o botão e a pílula não aparecem. O painel é um diálogo modal: fecha no X,
@@ -14,10 +15,9 @@
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
 import { RotateCcw } from 'lucide-react';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { MotivoDeFora, PrDeFora } from '@/contratos/de-fora';
-import { contarPorMotivo, filtrarDeFora, fraseDoMotivo } from '@/radar/de-fora';
+import type { PrDeFora } from '@/contratos/de-fora';
+import { agruparPorMotivo, fraseDoMotivo } from '@/radar/de-fora';
 import { nomeDoPr } from '@/radar/formato';
-import { Chip as ChipDoDs } from '@biudtech/ui';
 import { SetaDeIr, ui } from '@/componentes/ui';
 import { AbrirNoGitHub, Cartao } from '@/componentes/cartao/Cartao';
 import { AcoesDoItem } from './AcoesDoItem';
@@ -65,7 +65,7 @@ export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
 
 
 // Uma linha que abre por PR: fechada, o título e, na meta, o motivo escrito (sem ícone colorido:
-// o filtro de cima já agrupa por motivo); aberta, o que
+// a lista já vem agrupada por motivo); aberta, o que
 // aconteceu, quando volta e as ações (Revisar mesmo assim, Restaurar, Abrir no GitHub).
 const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDeFora; controle: ControleDeAcoes }) {
   const nome = nomeDoPr(item.key);
@@ -115,11 +115,7 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
   const idDaFrase = useId();
   const caixa = useRef<HTMLDivElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
-  const [escolhido, setEscolhido] = useState<MotivoDeFora | null>(null);
-  const contagens = useMemo(() => contarPorMotivo(itens), [itens]);
-  // o motivo escolhido que ficou sem PR volta a "Todos"
-  const filtro = escolhido !== null && contagens.some((c) => c.motivo === escolhido) ? escolhido : null;
-  const visiveis = useMemo(() => filtrarDeFora(itens, filtro), [itens, filtro]);
+  const visiveis = useMemo(() => agruparPorMotivo(itens), [itens]);
   const lista = useRef<HTMLDivElement>(null);
   // a posição do cartão que tem o foco, para saber aonde ir quando ele sai
   const posicaoDoFoco = useRef<number | null>(null);
@@ -203,19 +199,6 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
             </svg>
           </button>
         </div>
-
-        {itens.length ? (
-          <div className={estilos.filtros} role="group" aria-label="Filtrar por motivo">
-            <ChipDoDs pressed={filtro === null} onPressedChange={() => setEscolhido(null)}>
-              Todos <span className={estilos.numeroDoFiltro}>{itens.length}</span>
-            </ChipDoDs>
-            {contagens.map((c) => (
-              <ChipDoDs key={c.motivo} pressed={filtro === c.motivo} onPressedChange={() => setEscolhido(c.motivo)}>
-                {c.rotulo} <span className={estilos.numeroDoFiltro}>{c.n}</span>
-              </ChipDoDs>
-            ))}
-          </div>
-        ) : null}
 
         <div ref={lista} className={estilos.lista}>
           {visiveis.length ? <div className={estilos.linhasDoPainel}>{visiveis.map((item) => <CartaoDeFora key={item.key} item={item} controle={controle} />)}</div> : (

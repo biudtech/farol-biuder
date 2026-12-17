@@ -101,7 +101,8 @@ describe('De fora da fila: o painel', () => {
   it('cada cartão abre com o motivo em destaque, o que aconteceu e quando volta', () => {
     montar();
     fireEvent.click(pilula());
-    const [primeiro, segundo] = within(painel()).getAllByRole('article');
+    // agrupado por motivo: "Outra conta revisando" vem antes de "Revisado por gente"
+    const [segundo, primeiro] = within(painel()).getAllByRole('article');
     expect(within(primeiro as HTMLElement).getByText('bia aprovou este commit')).toBeTruthy();
     expect(within(primeiro as HTMLElement).getByText('bia aprovou o head 30438ba. O Farol não revisa por cima.')).toBeTruthy();
     expect(within(primeiro as HTMLElement).getByText('Volta à fila no próximo commit.')).toBeTruthy();
@@ -109,21 +110,18 @@ describe('De fora da fila: o painel', () => {
     expect(within(segundo as HTMLElement).getByText('Outra conta está revisando')).toBeTruthy();
   });
 
-  it('os filtros por motivo, com a contagem; o escolhido fica pressionado e corta a lista', () => {
+  it('sem filtro: a lista inteira, com os PRs do mesmo motivo juntos, na ordem de precedência do motor', () => {
     montar();
     fireEvent.click(pilula());
-    const filtros = within(painel()).getByRole('group', { name: 'Filtrar por motivo' });
-    expect(within(filtros).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos 3', 'Outra conta revisando 1', 'Revisado por gente 2']);
-    expect(within(filtros).getByRole('button', { name: /^Todos/ }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(filtros).getByRole('button', { name: /^Revisado por gente/ }));
-    expect(within(filtros).getByRole('button', { name: /^Revisado por gente/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(painel()).getAllByRole('article').map((a) => within(a).getByRole('heading', { level: 3 }).textContent)).toEqual(['Corrige o cálculo', 'Ajuste']);
+    expect(within(painel()).queryByRole('group', { name: 'Filtrar por motivo' })).toBeNull();
+    expect(within(painel()).queryAllByRole('button', { pressed: true })).toEqual([]);
+    expect(within(painel()).getAllByRole('article').map((a) => within(a).getByRole('heading', { level: 3 }).textContent)).toEqual(['Nova tela', 'Corrige o cálculo', 'Ajuste']);
   });
 
   it('Revisar mesmo assim manda o mesmo pedido do Revisar de hoje, pela URL do PR', () => {
     const { disparar } = montar();
     fireEvent.click(pilula());
-    const primeiro = within(painel()).getAllByRole('article')[0] as HTMLElement;
+    const primeiro = within(painel()).getAllByRole('article')[1] as HTMLElement;
     // além da seta que abre a linha, a ação do PR
     expect(nomes(within(primeiro).getAllByRole('button')).filter((n) => !n.startsWith('Ver os detalhes'))).toEqual(['Revisar mesmo assim PR #12 de dono/repo']);
     fireEvent.click(within(primeiro).getByRole('button', { name: 'Revisar mesmo assim PR #12 de dono/repo' }));
@@ -155,10 +153,11 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
     fireEvent.click(pilula());
     revisar(12).focus();
     trocar(ITENS.slice(1));
-    const primeiro = within(painel()).getAllByRole('article')[0] as HTMLElement;
+    // na lista agrupada o #12 era o segundo; o seguinte, que ficou no lugar dele, é o #14
+    const seguinte = within(painel()).getAllByRole('article')[1] as HTMLElement;
     expect(document.activeElement).not.toBe(document.body);
-    expect(primeiro.contains(document.activeElement)).toBe(true);
-    expect(within(primeiro).getByRole('heading', { level: 3 }).textContent).toBe('Nova tela');
+    expect(seguinte.contains(document.activeElement)).toBe(true);
+    expect(within(seguinte).getByRole('heading', { level: 3 }).textContent).toBe('Ajuste');
   });
 
   it('o último cartão saiu: o foco vai ao que ficou por último', () => {
@@ -181,10 +180,10 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
   it('o foco fora dos cartões não muda quando a lista muda', () => {
     const { trocar } = montar();
     fireEvent.click(pilula());
-    const filtroTodos = within(painel()).getByRole('button', { name: /^Todos/ });
+    const fechar = within(painel()).getByRole('button', { name: 'Fechar o painel e voltar à fila' });
     revisar(12).focus();
-    filtroTodos.focus();
+    fechar.focus();
     trocar(ITENS.slice(1));
-    expect(document.activeElement).toBe(filtroTodos);
+    expect(document.activeElement).toBe(fechar);
   });
 });

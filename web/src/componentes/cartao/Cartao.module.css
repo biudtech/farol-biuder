@@ -54,7 +54,7 @@
 }
 .cartao[data-linha="sim"]:hover { background-color: var(--hover); }
 .cartao[data-linha="sim"] .cabeca { align-items: center; gap: var(--esp-3); }
-.cartao[data-linha="sim"] .titulo { font-size: var(--text-body); line-height: var(--text-body--line-height); }
+.cartao[data-linha="sim"] .titulo { font-size: var(--text-headline); line-height: var(--text-headline--line-height); }
 .cartao[data-linha="sim"] .corpo { gap: var(--esp-1); }
 /* a meta da linha fica numa linha só, com reticências: nunca quebra com o ponto abrindo a linha */
 .cartao[data-linha="sim"] .linhaDaChave {

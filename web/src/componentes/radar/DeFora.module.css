@@ -70,17 +70,6 @@
 }
 .fechar:hover { background: var(--hover); }
 
-/* os filtros numa fileira só, que rola para o lado (os chips nunca quebram de linha) */
-.filtros {
-  flex: none;
-  display: flex;
-  /* os chips quebram em linhas: todos à vista, sem rolagem de lado escondida */
-  flex-wrap: wrap;
-  gap: var(--esp-2);
-  padding: var(--esp-3) var(--esp-6);
-  background: var(--surface);
-}
-.numeroDoFiltro { opacity: .72; font-variant-numeric: tabular-nums; }
 
 .lista { flex: 1 1 auto; overflow: auto; display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-5) var(--esp-6) var(--esp-7); }
 /* o resultado da última ação, preso ao pé do painel enquanto ele está aberto */
@@ -107,7 +96,8 @@
 
 /* Tela de celular: o painel ocupa a tela inteira. */
 @media (max-width: 760px) {
-  .cabecaDoPainel, .filtros { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+  .cabecaDoPainel { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+  .lista { padding-left: var(--esp-3); padding-right: var(--esp-3); }
   .lista { padding: var(--esp-4) var(--esp-4) var(--esp-6); }
   .peDoPainel { padding: 0 var(--esp-4) var(--esp-3); }
 }
