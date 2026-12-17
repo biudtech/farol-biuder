@@ -136,6 +136,19 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); flex-shrink: 0; }
 .botaoLink { text-decoration: none; white-space: nowrap; }
 .iconeDoLink { width: 16px; height: 16px; flex: none; }
+/* o Abrir no GitHub com texto é navegação, não ação: um link discreto na cor de apoio, abaixo do
+   botão da gaveta na hierarquia; no ponteiro ganha a cor do texto e o ícone anda para o canto */
+.linkDoGithub {
+  display: inline-flex; align-items: center; gap: var(--esp-1);
+  min-height: 40px; padding: 0 var(--esp-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-radius: 999px;
+  transition: color var(--dur-rapida) var(--curva-entrada);
+}
+.linkDoGithub:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.linkDoGithub .iconeDoLink { transition: transform var(--dur-entrada) var(--curva-mola); }
+.linkDoGithub:hover .iconeDoLink { transform: translate(2px, -2px); }
 .botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
 

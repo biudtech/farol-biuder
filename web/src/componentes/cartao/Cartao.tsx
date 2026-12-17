@@ -87,7 +87,7 @@ export function AbrirNoGitHub({ chave, url, icone }: { chave: string; url: strin
     );
   }
   return (
-    <a className={classes(ui.botao, ui.fantasma, ui.pequeno, estilos.botaoLink)} href={href} target="_blank" rel="noreferrer noopener">
+    <a className={estilos.linkDoGithub} href={href} target="_blank" rel="noreferrer noopener">
       Abrir no GitHub
       <ExternalLink aria-hidden="true" className={estilos.iconeDoLink} data-ir="fora" />
       <span className={ui.soLeitor}>: {chave} (abre em nova aba)</span>

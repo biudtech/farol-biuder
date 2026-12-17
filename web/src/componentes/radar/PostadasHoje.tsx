@@ -128,7 +128,7 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
         {checks && card ? <Pilulas pilulas={[checks, card]} /> : <span />}
         <div className={estilos.acoesDaGaveta}>
           {!iniciando && p.url && controle ? (
-            <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome }, fantasma: true }]} controle={controle} />
+            <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />
           ) : null}
           <AbrirNoGitHub chave={p.chave} url={p.url} />
         </div>
