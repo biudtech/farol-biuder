@@ -140,7 +140,8 @@ export function Pilulas({ pilulas }: { pilulas: readonly Pilula[] }) {
       {pilulas.map((p) => (
         <li key={p.rotulo} className={estilos.pilula} data-tom={p.tom}>
           <span className={estilos.iconeDaPilula} aria-hidden="true">{ICONE_DA_PILULA[p.icone] ?? p.icone}</span>
-          <span className={estilos.rotuloDaPilula}>{p.rotulo}</span>
+          {/* o título fica só para o leitor de tela: o valor à vista se explica sozinho */}
+          <span className={ui.soLeitor}>{p.rotulo}</span>
           <span className={estilos.valorDaPilula}>{p.texto}</span>
         </li>
       ))}

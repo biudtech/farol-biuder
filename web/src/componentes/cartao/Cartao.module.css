@@ -196,8 +196,6 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .pilula[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
 .iconeDaPilula { display: inline-flex; margin-right: var(--esp-1); }
 .iconeDaPilula > svg { width: 14px; height: 14px; stroke-width: 2.25; }
-.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; }
-.rotuloDaPilula::after { content: ":"; }
 
 /* a faixa: a barra única com a porcentagem e quando termina na mesma linha, e o rodapé */
 .faixa { display: flex; flex-direction: column; gap: var(--esp-3); }

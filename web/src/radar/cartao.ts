@@ -238,26 +238,27 @@ function pilula(rotulo: Pilula['rotulo'], tom: TomDaPilula, texto: string): Pilu
   return { rotulo, tom, icone: ICONE[tom], texto };
 }
 
+// O texto dos chips diz só o estado de agora, em duas ou três palavras (o nome do chip fica para o
+// leitor de tela): "Checks ok", "Card 2/3", "Aprovado". O detalhe (quais checks, quais critérios)
+// fica na gaveta.
 function herdados(c: ChecksDoHead): string {
   if (!c.herdados.length) return '';
-  const nomes = c.herdados.slice(0, 2).map((h) => h.nome).join(', ');
-  const resto = c.herdados.length > 2 ? ` e mais ${c.herdados.length - 2}` : '';
-  return ` · ${nomes}${resto} ${c.herdados.length === 1 ? 'herdado' : 'herdados'} da base`;
+  return ` · ${c.herdados.length} ${c.herdados.length === 1 ? 'herdado' : 'herdados'}`;
 }
 
 export function pilulaDosChecks(c: ChecksDoHead | undefined, semDado: string): Pilula {
   if (!c) return pilula('Checks obrigatórios', 'neutro', semDado);
-  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Não conferidos no commit revisado');
-  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'A base não exige check');
-  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} fora do verde${herdados(c)}`);
-  return pilula('Checks obrigatórios', 'ok', `Verdes${herdados(c)}`);
+  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Checks pendentes');
+  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem checks exigidos');
+  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} ${c.naoVerdes.length === 1 ? 'check falhando' : 'checks falhando'}${herdados(c)}`);
+  return pilula('Checks obrigatórios', 'ok', `Checks ok${herdados(c)}`);
 }
 
 export function pilulaDosCriterios(criterios: readonly CriterioDoCard[] | undefined, card: string | undefined, semDado: string): Pilula {
-  if (!criterios?.length) return pilula('Card', 'neutro', card ? `${card}: critérios não declarados` : semDado);
+  if (!criterios?.length) return pilula('Card', 'neutro', card ? 'Card sem critérios' : semDado);
   const atendidos = criterios.filter((c) => c.atende === true).length;
-  const texto = `${atendidos} de ${criterios.length} ${criterios.length === 1 ? 'critério atendido' : 'critérios atendidos'}`;
-  return pilula('Card', atendidos === criterios.length ? 'ok' : 'aviso', texto);
+  if (atendidos === criterios.length) return pilula('Card', 'ok', 'Card ok');
+  return pilula('Card', 'aviso', `Card ${atendidos}/${criterios.length}`);
 }
 
 export function pilulaDoParecer(acao: string | undefined): Pilula {
@@ -265,35 +266,34 @@ export function pilulaDoParecer(acao: string | undefined): Pilula {
   // o chip diz só o parecer; quantos bloqueios e quais ficam no bloco da gaveta
   if (acao === 'request_changes') return pilula('Parecer', 'falha', 'Pediu mudanças');
   if (acao === 'comment') return pilula('Parecer', 'aviso', 'Comentado');
-  return pilula('Parecer', 'neutro', 'Nada foi publicado');
+  return pilula('Parecer', 'neutro', 'Não publicado');
 }
 
 // Enquanto roda: os checks só são lidos no fim; o card, pela etapa e pela chave que o motor grava
 // logo depois de ler (`card` da sessão; ausente depois da etapa, nenhum card foi lido); o parecer,
 // em análise.
 export function pilulasDaSessao(etapa: number, card?: string): Pilula[] {
-  let doCard = pilula('Card', 'neutro', 'Nenhum card lido');
-  if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Ainda não lido');
-  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo os critérios');
-  else if (card) doCard = pilula('Card', 'ok', `${card} lido`);
-  return [pilula('Checks obrigatórios', 'neutro', 'Lidos no fim da revisão'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
+  let doCard = pilula('Card', 'neutro', 'Sem card');
+  if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Card pendente');
+  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo card');
+  else if (card) doCard = pilula('Card', 'ok', 'Card lido');
+  return [pilula('Checks obrigatórios', 'neutro', 'Checks no fim'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
 }
 
 export function pilulasDaFalha(etapa: number): Pilula[] {
   return [
-    pilula('Checks obrigatórios', 'neutro', 'Não lidos'),
-    pilula('Card', 'neutro', etapa > CARD ? 'Lido, sem parecer' : 'Ainda não lido'),
-    pilula('Parecer', 'neutro', 'Nada foi publicado'),
+    pilula('Checks obrigatórios', 'neutro', 'Checks não lidos'),
+    pilula('Card', 'neutro', etapa > CARD ? 'Card lido' : 'Card pendente'),
+    pilula('Parecer', 'neutro', 'Não publicado'),
   ];
 }
 
 // A postada: com o detalhe de GET /api/decision, os checks e os critérios; sem ele (carregando,
 // falhou ou revisão anterior a 17/11/2026), o traço com o que se sabe.
 export function pilulasDaPostada(acao: string | undefined, card: string | undefined, detalhe: Revisao | undefined, carregando: boolean): Pilula[] {
-  const semDado = carregando ? 'Carregando' : 'Sem leitura gravada';
   return [
-    pilulaDosChecks(detalhe?.checks, semDado),
-    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Carregando' : 'Sem card'),
+    pilulaDosChecks(detalhe?.checks, carregando ? 'Lendo checks' : 'Checks sem registro'),
+    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Lendo card' : 'Sem card'),
     pilulaDoParecer(acao),
   ];
 }

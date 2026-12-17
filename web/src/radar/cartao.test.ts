@@ -77,33 +77,33 @@ describe('o cartão do Radar, sem React', () => {
   });
 
   it('a pílula do card na sessão: pela etapa, e o card lido pela chave que o motor grava', () => {
-    expect(pilulasDaSessao(0)[1]?.texto).toBe('Ainda não lido');
-    expect(pilulasDaSessao(1, 'BT-1')[1]?.texto).toBe('Lendo os critérios');
-    expect(pilulasDaSessao(2, 'BT-1')[1]).toMatchObject({ tom: 'ok', icone: '✓', texto: 'BT-1 lido' });
-    expect(pilulasDaSessao(2)[1]).toMatchObject({ tom: 'neutro', texto: 'Nenhum card lido' });
+    expect(pilulasDaSessao(0)[1]?.texto).toBe('Card pendente');
+    expect(pilulasDaSessao(1, 'BT-1')[1]?.texto).toBe('Lendo card');
+    expect(pilulasDaSessao(2, 'BT-1')[1]).toMatchObject({ tom: 'ok', icone: '✓', texto: 'Card lido' });
+    expect(pilulasDaSessao(2)[1]).toMatchObject({ tom: 'neutro', texto: 'Sem card' });
   });
 
   it('pílulas sem dado: o traço neutro, com o texto do que falta', () => {
     for (const p of pilulasDaSessao(0)) expect([p.icone, p.tom]).toEqual(['\u2013', 'neutro']);
     expect(pilulasDaPostada(undefined, undefined, undefined, false).map((p) => [p.icone, p.texto])).toEqual([
-      ['\u2013', 'Sem leitura gravada'], ['\u2013', 'Sem card'], ['\u2013', 'Nada foi publicado'],
+      ['\u2013', 'Checks sem registro'], ['\u2013', 'Sem card'], ['\u2013', 'Não publicado'],
     ]);
-    expect(pilulasDaPostada('approve', undefined, undefined, true).map((p) => p.texto)).toEqual(['Carregando', 'Carregando', 'Aprovado']);
+    expect(pilulasDaPostada('approve', undefined, undefined, true).map((p) => p.texto)).toEqual(['Lendo checks', 'Lendo card', 'Aprovado']);
   });
 
   it('pílula dos checks pelo que o motor leu', () => {
     const checks = { conferidoNoHead: true, semExigencia: false, naoVerdes: [], herdados: [] };
-    expect(pilulaDosChecks(checks, '')).toMatchObject({ tom: 'ok', icone: '✓', texto: 'Verdes' });
-    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }] }, '')).toMatchObject({ tom: 'falha', icone: '✕', texto: '1 fora do verde' });
+    expect(pilulaDosChecks(checks, '')).toMatchObject({ tom: 'ok', icone: '✓', texto: 'Checks ok' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }] }, '')).toMatchObject({ tom: 'falha', icone: '✕', texto: '1 check falhando' });
     expect(pilulaDosChecks({ ...checks, conferidoNoHead: false }, '').tom).toBe('neutro');
-    expect(pilulaDosChecks({ ...checks, semExigencia: true }, '').texto).toBe('A base não exige check');
+    expect(pilulaDosChecks({ ...checks, semExigencia: true }, '').texto).toBe('Sem checks exigidos');
     const tres = [{ nome: 'a', estado: '' }, { nome: 'b', estado: '' }, { nome: 'c', estado: '' }];
-    expect(pilulaDosChecks({ ...checks, herdados: tres }, '').texto).toBe('Verdes · a, b e mais 1 herdados da base');
+    expect(pilulaDosChecks({ ...checks, herdados: tres }, '').texto).toBe('Checks ok · 3 herdados');
   });
 
   it('pílula do card pelos critérios', () => {
-    expect(pilulaDosCriterios([{ texto: 'a', atende: true }], undefined, '')).toMatchObject({ tom: 'ok', texto: '1 de 1 critério atendido' });
-    expect(pilulaDosCriterios([{ texto: 'a', atende: true }, { texto: 'b', atende: null }], undefined, '')).toMatchObject({ tom: 'aviso', icone: '!' });
+    expect(pilulaDosCriterios([{ texto: 'a', atende: true }], undefined, '')).toMatchObject({ tom: 'ok', texto: 'Card ok' });
+    expect(pilulaDosCriterios([{ texto: 'a', atende: true }, { texto: 'b', atende: null }], undefined, '')).toMatchObject({ tom: 'aviso', icone: '!', texto: 'Card 1/2' });
   });
 
   it('linhas de contexto: só o que existe', () => {
