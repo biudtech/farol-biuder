@@ -117,8 +117,10 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); flex-shrink: 0; }
 .botaoLink { text-decoration: none; white-space: nowrap; }
-.botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
-.botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
+/* o estado que roda (Revisando, Postando) no chip forte: azul cheio, texto e spinner brancos */
+.botaoOcupado { gap: var(--esp-2); background: var(--chip-marca); border-color: transparent; color: var(--chip-texto); font-weight: 600; }
+.botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--chip-marca); color: var(--chip-texto); }
+.botaoOcupado [data-slot="spinner"] { color: var(--chip-texto); }
 
 /* o "Abrir no GitHub" em ícone: o mesmo alvo de 40 px dos botões, sem texto à vista */
 .icone {
@@ -141,18 +143,19 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
   min-width: 0;
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
+  background: var(--chip-neutro);
+  color: var(--chip-texto);
   font-size: var(--text-footnote);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--text-footnote--line-height);
   overflow-wrap: anywhere;
 }
-.pilula[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
-.pilula[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
-.pilula[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
+/* o chip forte: fundo cheio na cor do estado, texto branco */
+.pilula[data-tom="ok"] { background: var(--chip-ok); }
+.pilula[data-tom="aviso"] { background: var(--chip-aviso); }
+.pilula[data-tom="falha"] { background: var(--chip-ruim); }
 .iconeDaPilula { margin-right: var(--esp-1); font-weight: 600; }
-.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; }
+.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; opacity: .9; }
 .rotuloDaPilula::after { content: ":"; }
 
 /* a faixa: a barra única com a porcentagem e quando termina na mesma linha, e o rodapé */

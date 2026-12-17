@@ -7,8 +7,7 @@
 // e cujo PR não está mais na fila (com o PR na fila, a falha aparece no cartão da fila).
 import { memo, useState, type ReactNode } from 'react';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
-import { Botao, Secao, ui } from '@/componentes/ui';
-import { Badge } from '@biudtech/ui';
+import { Botao, Chip, Secao, ui } from '@/componentes/ui';
 import { AtSign, FileCode, Info, Ticket } from 'lucide-react';
 import {
   andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, faltaCurto,
@@ -76,9 +75,9 @@ function ChipsDaSessao({ sessao: s, etapa }: { sessao: SessaoAtiva; etapa: numbe
   return (
     <span className={estilos.chips}>
       {s.card && etapa > CARD
-        ? <Badge variant="success"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />Card {s.card} lido</Badge>
-        : <Badge variant="neutral"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />{etapa > CARD ? 'Nenhum card lido' : 'Lendo o card'}</Badge>}
-      {s.arquivosPr ? <Badge variant="neutral"><FileCode aria-hidden="true" className={estilos.iconeDoChip} />{s.arquivosPr} {s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}</Badge> : null}
+        ? <Chip tom="ok"><Ticket aria-hidden="true" />Card {s.card} lido</Chip>
+        : <Chip><Ticket aria-hidden="true" />{etapa > CARD ? 'Nenhum card lido' : 'Lendo o card'}</Chip>}
+      {s.arquivosPr ? <Chip><FileCode aria-hidden="true" />{s.arquivosPr} {s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}</Chip> : null}
     </span>
   );
 }

@@ -62,8 +62,16 @@
   /* o botão de contorno (o outline do DS): no claro, branco com borda clara; no escuro, um degrau
      acima do cartão com borda visível */
   --botao-contorno: #ffffff;
-  --botao-contorno-borda: #cbd5e1;
+  --botao-contorno-borda: #788699;
   --botao-contorno-hover: #f1f5f9;
+  /* O chip forte (regra de design: o estado que a pessoa precisa ver tem fundo cheio na cor dele e
+     texto branco, nunca o fundo claro com texto do mesmo tom). Texto branco a 4,5:1 nos dois temas. */
+  --chip-ok: #15803d;
+  --chip-ruim: #b91c1c;
+  --chip-aviso: #c2410c;
+  --chip-marca: #1b50e2;
+  --chip-neutro: #475569;
+  --chip-texto: #ffffff;
   /* anel de foco: 3:1 contra o fundo */
   --foco: #1b50e2;
   /* contorno de campo de formulário: 3:1 contra a superfície */
@@ -135,7 +143,7 @@
   --botao-perigo: #f87171;
   --botao-perigo-texto: #020617;
   --botao-contorno: #313439;
-  --botao-contorno-borda: #4f5359;
+  --botao-contorno-borda: #7a7f88;
   --botao-contorno-hover: #3d4046;
   --accent: #589cff;
   --accent-soft: rgba(88, 156, 255, .16);

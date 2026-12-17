@@ -8,8 +8,8 @@
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
+  background: var(--chip-neutro);
+  color: var(--chip-texto);
 }
 
 .oculto {
@@ -28,16 +28,13 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--neutro);
+  background: var(--chip-texto);
   animation: pulsar 1.2s ease-in-out infinite;
 }
 
-.indicador[data-conexao="conectado"] { background: var(--ok-soft); color: var(--ok-texto); }
-.indicador[data-conexao="conectado"] .ponto { background: var(--ok); animation: none; }
-.indicador[data-conexao="reconectando"] { background: var(--aviso-soft); color: var(--aviso-texto); }
-.indicador[data-conexao="reconectando"] .ponto { background: var(--aviso); }
-.indicador[data-conexao="sem-motor"] { background: var(--danger-soft); color: var(--danger-texto); }
-.indicador[data-conexao="sem-motor"] .ponto { background: var(--danger); animation: none; }
+.indicador[data-conexao="conectado"] { background: var(--chip-ok); }
+.indicador[data-conexao="reconectando"] { background: var(--chip-aviso); }
+.indicador[data-conexao="sem-motor"] { background: var(--chip-ruim); }
 
 @keyframes pulsar {
   0%, 100% { opacity: 1; }

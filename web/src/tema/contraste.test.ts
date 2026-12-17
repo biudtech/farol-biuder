@@ -62,6 +62,18 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
     }
   });
 
+  it('chip forte: texto branco sobre o fundo cheio de cada estado, 4,5:1', () => {
+    for (const fundo of ['--chip-ok', '--chip-ruim', '--chip-aviso', '--chip-marca', '--chip-neutro']) {
+      expect(contraste(de('--chip-texto'), de(fundo)), `--chip-texto sobre ${fundo}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('a borda do botão de contorno separa o botão do cartão e do fundo: 3:1', () => {
+    for (const fundo of ['--surface', '--bg']) {
+      expect(contraste(de('--botao-contorno-borda'), de(fundo)), `--botao-contorno-borda sobre ${fundo}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('botão principal e botão destrutivo (os do DS 1.0): texto 4,5:1 e o botão 3:1 contra os fundos', () => {
     for (const [botao, texto] of [['--botao-principal', '--botao-principal-texto'], ['--botao-perigo', '--botao-perigo-texto']] as const) {
       expect(contraste(de(texto), de(botao)), `${texto} sobre ${botao}`).toBeGreaterThanOrEqual(4.5);

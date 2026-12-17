@@ -42,13 +42,13 @@
   flex: none;
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
+  background: var(--chip-neutro);
+  color: var(--chip-texto);
   font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   font-weight: 600;
   white-space: nowrap;
 }
-.papel[data-sem-papel="sim"] { background: var(--aviso-soft); color: var(--aviso-texto); }
+.papel[data-sem-papel="sim"] { background: var(--chip-aviso); }
 
 .numerosDoCartao { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; }
 .caixa { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--esp-meio); padding: var(--esp-3) var(--esp-3); border-radius: 12px; background: var(--surface-2); min-width: 0; }
