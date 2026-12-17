@@ -102,14 +102,14 @@ describe('seção Postadas hoje', () => {
     ]);
   });
 
-  it('com o detalhe de GET /api/decision: a rodada, os bloqueios no chip e o bloqueio embaixo', async () => {
+  it('com o detalhe de GET /api/decision: a rodada, o parecer no chip e o bloqueio embaixo', async () => {
     const cliente = clienteCom({ d1: DETALHE });
     render(<PostadasHoje resolvidas={[resolvida({ action: 'request_changes' })]} cliente={cliente} agora={AGORA} />);
     const cartao = screen.getByRole('article');
     await act(async () => {});
     expect(cliente.get).toHaveBeenCalledTimes(1);
     expect(cliente.get.mock.calls[0]?.[0]).toBe('/api/decision?key=dono%2Frepo%2312&id=d1');
-    expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('ruim');
+    expect(parecer(cartao, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
     // a gaveta traz os chips dos checks e do card
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Checks obrigatóriosVerdes · osv herdado da base',

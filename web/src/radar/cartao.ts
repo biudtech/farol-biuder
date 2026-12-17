@@ -260,14 +260,10 @@ export function pilulaDosCriterios(criterios: readonly CriterioDoCard[] | undefi
   return pilula('Card', atendidos === criterios.length ? 'ok' : 'aviso', texto);
 }
 
-function bloqueios(detalhe: Revisao | undefined): string {
-  const n = detalhe?.achados?.filter((a) => a.severidade === 'blocking').length ?? 0;
-  return n ? ` · ${n} ${n === 1 ? 'bloqueio' : 'bloqueios'}` : '';
-}
-
-export function pilulaDoParecer(acao: string | undefined, detalhe: Revisao | undefined): Pilula {
+export function pilulaDoParecer(acao: string | undefined): Pilula {
   if (acao === 'approve') return pilula('Parecer', 'ok', 'Aprovado');
-  if (acao === 'request_changes') return pilula('Parecer', 'falha', `Pediu mudanças${bloqueios(detalhe)}`);
+  // o chip diz só o parecer; quantos bloqueios e quais ficam no bloco da gaveta
+  if (acao === 'request_changes') return pilula('Parecer', 'falha', 'Pediu mudanças');
   if (acao === 'comment') return pilula('Parecer', 'aviso', 'Comentado');
   return pilula('Parecer', 'neutro', 'Nada foi publicado');
 }
@@ -298,7 +294,7 @@ export function pilulasDaPostada(acao: string | undefined, card: string | undefi
   return [
     pilulaDosChecks(detalhe?.checks, semDado),
     pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Carregando' : 'Sem card'),
-    pilulaDoParecer(acao, detalhe),
+    pilulaDoParecer(acao),
   ];
 }
 

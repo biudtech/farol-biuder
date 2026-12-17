@@ -178,7 +178,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 /* as pílulas: chips arredondados na cor do estado, com o texto do mesmo estado */
 .pilulas { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
 .pilula {
-  display: inline-block;
+  /* o ícone e o texto centrados na mesma linha */
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
