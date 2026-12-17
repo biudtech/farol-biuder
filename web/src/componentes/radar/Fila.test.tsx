@@ -118,15 +118,16 @@ describe('seção Fila', () => {
     expect(screen.queryByText('vazio')).toBeNull();
   });
 
-  it('um botão cheio só: o Revisar agora do 1º; nos outros e no PR seguro, texto (fantasma)', () => {
+  it('Revisar agora é o botão cheio em toda linha, também no PR seguro; Ignorar em texto', () => {
     const { controle } = controleFalso();
     const segundo = { ...item(), key: 'dono/outro#3', url: 'https://github.com/dono/outro/pull/3', title: 'Outro' };
     render(<Fila fila={[item(), segundo]} emEspera={[]} vazio="" controle={controle} />);
     const revisar = screen.getAllByRole('button', { name: /^Revisar agora / });
-    expect(revisar.map((b) => b.className.includes('fantasma'))).toEqual([false, true]);
+    expect(revisar.map((b) => b.className.includes('fantasma'))).toEqual([false, false]);
+    expect(screen.getAllByRole('button', { name: /^Ignorar / }).every((b) => b.className.includes('fantasma'))).toBe(true);
     cleanup();
     render(<Fila fila={[item()]} emEspera={[]} emConflito={{ 'dono/repo#12': {} }} vazio="" controle={controle} />);
-    expect(screen.getByRole('button', { name: /^Revisar agora / }).className).toContain('fantasma');
+    expect(screen.getByRole('button', { name: /^Revisar agora / }).className).not.toContain('fantasma');
     // o que segura o PR vem com o ícone do tipo, não só a cor
     const aviso = screen.getByText(/^Em conflito com a base/).closest('p');
     expect(aviso?.getAttribute('data-tom')).toBe('aviso');

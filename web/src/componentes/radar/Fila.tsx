@@ -116,7 +116,7 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
             {github}
             <AcoesDoItem
               pequeno
-              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true }, fantasma: posicao !== 1 }]}
+              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }]}
               controle={controle}
             />
           </>
@@ -132,10 +132,9 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
   }
   const espera = { parada: parada ? textoDoEstacionado(parada) : undefined, conflito, manual, retentativa };
   const texto = textoDaFila(posicao, espera);
-  // o único botão cheio da Fila: o do 1º, quando nada o segura (o "só no clique" não segura: é
-  // justamente o clique que ele espera)
+  // Revisar agora é o botão cheio em toda linha da Fila (decisão do dono); Ignorar fica em texto
   const seguro = Boolean(espera.parada || espera.conflito || espera.retentativa);
-  const destaque = posicao === 1 && !seguro;
+  const destaque = true;
   // Uma linha só: a posição, o PR e as ações à direita. O rodapé aparece só quando há algo
   // segurando o PR (seguir na vez dele é o normal, e a posição já diz isso).
   return (
