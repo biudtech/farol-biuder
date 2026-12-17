@@ -13,6 +13,7 @@
 // PR cuja última sessão sumiu sem resultado mostra a falha no próprio cartão, com Tentar de novo;
 // ela some sozinha (useFalhas), sem botão de dispensar.
 import { Clock, Hourglass } from 'lucide-react';
+import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { memo, type ReactNode } from 'react';
 import type { Retentativa } from '@/contratos/de-fora';
 import type { DetalheDaEspera, EsperaConflito, Estacionado, InicioAutomatico, ItemDaFila, PrEmEspera } from '@/contratos/radar';
@@ -139,6 +140,8 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
 export const Fila = memo(function Fila({
   fila, emEspera, detalhes, estacionados, inicioAutomatico, emConflito, emRetentativa, extra, vazio, checando, falhas = NENHUMA, iniciadas = NENHUMA, controle,
 }: Props) {
+  // o PR que sai da fila (foi para a revisão, saiu de cena) fica um instante saindo
+  const filaComSaida = useComSaida(fila, (pr) => pr.key);
   if (!fila.length && !emEspera.length) {
     return (
       <Secao titulo="Fila" extra={extra}>
@@ -149,9 +152,9 @@ export const Fila = memo(function Fila({
   return (
     <Secao titulo="Fila" extra={extra} contagem={{ n: fila.length + emEspera.length, rotulo: fila.length + emEspera.length === 1 ? 'PR na fila' : 'PRs na fila' }}>
       <div className={estilos.linhas}>
-        {fila.map((pr, i) => (
+        {filaComSaida.map(({ item: pr, saindo }, i) => (
+          <SaindoDaLista.Provider key={pr.key} value={saindo}>
           <CartaoDaFila
-            key={pr.key}
             pr={pr}
             posicao={i + 1}
             parada={de(estacionados, pr.key)}
@@ -162,6 +165,7 @@ export const Fila = memo(function Fila({
             iniciadaEm={iniciadas.get(pr.key)}
             controle={controle}
           />
+          </SaindoDaLista.Provider>
         ))}
         {emEspera.map((pr) => {
           const nome = nomeDoPr(pr.key);

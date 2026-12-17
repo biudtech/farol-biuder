@@ -347,3 +347,4 @@
     padding-bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
   }
 }
+.recado[data-saindo="sim"] { animation: sai var(--dur-saida) var(--curva-saida) both; }

@@ -258,6 +258,11 @@ h1, h2, h3, p { margin: 0; }
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+/* A saída comum: o bloco some e anda 8 px para a direita, mais rápido que a entrada. */
+@keyframes sai {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(8px) scale(.98); }
+}
 @keyframes aparece {
   from { opacity: 0; }
   to { opacity: 1; }

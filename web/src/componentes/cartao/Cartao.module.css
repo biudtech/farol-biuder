@@ -393,3 +393,7 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(2) { animation-delay: calc(var(--passo-cascata) * 3); }
 .cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 4); }
 .cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(n+4) { animation-delay: calc(var(--passo-cascata) * 5); }
+
+/* A saída: o item que saiu da lista some com um fade curto e anda um pouco para a direita, antes de
+   sair do DOM (useComSaida, src/movimento/saida.ts). */
+.cartao[data-saindo="sim"] { animation: sai var(--dur-saida) var(--curva-saida) both; animation-delay: 0s; pointer-events: none; }

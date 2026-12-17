@@ -14,6 +14,7 @@
 // para ser visto e anunciado no modal; e quando o cartão com o foco sai (o PR foi para a revisão),
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
 import { RotateCcw } from 'lucide-react';
+import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { PrDeFora } from '@/contratos/de-fora';
 import { agruparPorMotivo, fraseDoMotivo } from '@/radar/de-fora';
@@ -116,6 +117,7 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
   const caixa = useRef<HTMLDivElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
   const visiveis = useMemo(() => agruparPorMotivo(itens), [itens]);
+  const visiveisComSaida = useComSaida(visiveis, (item) => item.key);
   const lista = useRef<HTMLDivElement>(null);
   // a posição do cartão que tem o foco, para saber aonde ir quando ele sai
   const posicaoDoFoco = useRef<number | null>(null);
@@ -201,7 +203,7 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
         </div>
 
         <div ref={lista} className={estilos.lista}>
-          {visiveis.length ? <div className={estilos.linhasDoPainel}>{visiveis.map((item) => <CartaoDeFora key={item.key} item={item} controle={controle} />)}</div> : (
+          {visiveis.length ? <div className={estilos.linhasDoPainel}>{visiveisComSaida.map(({ item, saindo }) => <SaindoDaLista.Provider key={item.key} value={saindo}><CartaoDeFora item={item} controle={controle} /></SaindoDaLista.Provider>)}</div> : (
             <p className={ui.vazio}>Nenhum PR de fora da fila agora.</p>
           )}
         </div>

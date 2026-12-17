@@ -9,6 +9,7 @@
 // mais recentes: num dia cheio, as mais antigas do dia ficam só no Histórico, e o link do
 // cabeçalho leva para lá.
 import Link from 'next/link';
+import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Ticket } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
@@ -156,6 +157,7 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
   // véspera troca de dia quando chega a próxima revisão resolvida.
   const { postadas, ilegiveis } = useMemo(() => postadasDeHoje(resolvidas, agora), [resolvidas, agora]);
   const detalhes = useDetalhes(postadas, cliente);
+  const postadasComSaida = useComSaida(postadas, (p) => p.id);
   return (
     <Secao titulo="Postadas hoje" contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
       {ilegiveis ? (
@@ -167,15 +169,16 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
       ) : null}
       {postadas.length ? (
         <div className={estilos.linhas}>
-          {postadas.map((p) => (
+          {postadasComSaida.map(({ item: p, saindo }) => (
+            <SaindoDaLista.Provider key={p.id} value={saindo}>
             <CartaoDaPostada
-              key={p.id}
               p={p}
               detalhe={detalhes.get(p.id) ?? undefined}
               carregando={Boolean(cliente) && !detalhes.has(p.id)}
               iniciadaEm={iniciadas.get(p.chave)}
               controle={controle}
             />
+            </SaindoDaLista.Provider>
           ))}
         </div>
       ) : (

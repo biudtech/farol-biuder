@@ -10,10 +10,11 @@
 // recusa, e a largura das barras vai como atributo do SVG.
 import { Check, CircleAlert, Code, Sparkles, ExternalLink, Minus, X, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, useContext } from 'react';
 import { Dica, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
 import { etapasDaFaixa, iniciais, urlDoAvatar, type Andamento, type Pilula, type TomDoCartao } from '@/radar/cartao';
 import { ehNovo } from '@/movimento/carga';
+import { SaindoDaLista } from '@/movimento/saida';
 import { linkDoPr } from '@/radar/formato';
 import estilos from './Cartao.module.css';
 
@@ -222,6 +223,8 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
   const Titulo = nivelDoTitulo === 4 ? 'h4' : 'h3';
   // só o que nasce depois da carga da tela entra com movimento
   const [novo] = useState(() => ehNovo());
+  // o item que acabou de sair da lista fica um instante, saindo, fora do teclado e do ponteiro
+  const saindo = useContext(SaindoDaLista);
   const [aberta, setAberta] = useState(false);
   const idDaGaveta = useId();
   const detalhe = <>{pilulas?.length ? <Pilulas pilulas={pilulas} /> : null}{children}</>;
@@ -232,6 +235,8 @@ export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas,
       data-compacto={compacto ? 'sim' : undefined}
       data-linha={linha ? 'sim' : undefined}
       data-novo={novo ? 'sim' : undefined}
+      data-saindo={saindo ? 'sim' : undefined}
+      inert={saindo || undefined}
       data-expansivel={expansivel ? 'sim' : undefined}
       data-aberta={expansivel && aberta ? 'sim' : undefined}
       data-resumo={resumo ? 'sim' : undefined}

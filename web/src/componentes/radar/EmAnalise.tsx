@@ -6,6 +6,7 @@
 // o arquivo da vez, o tempo decorrido e as ações. Depois das sessões vêm as que sumiram sem resultado
 // e cujo PR não está mais na fila (com o PR na fila, a falha aparece no cartão da fila).
 import { memo, useState, type ReactNode } from 'react';
+import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
 import { Botao, Secao, ui } from '@/componentes/ui';
 import { Badge, useTweenNumber } from '@biudtech/ui';
@@ -218,21 +219,24 @@ const NENHUMA_INICIADA: ReadonlyMap<string, number> = new Map<string, number>();
 
 export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENHUMA_FALHA, iniciadas = NENHUMA_INICIADA, desvio = 0, controle }: Props) {
   const vazio = !sessoes.length && !falhas.length;
+  // a sessão que terminou fica um instante saindo, antes de aparecer nas postadas
+  const sessoesComSaida = useComSaida(sessoes, (s) => s.id);
   return (
     <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
       {vazio ? <p className={ui.vazio}>Nenhuma sessão em curso.</p> : (
         <div className={estilos.listaDaSecao}>
           {sessoes.length ? (
             <div className={estilos.linhas}>
-              {sessoes.map((s) => (
+              {sessoesComSaida.map(({ item: s, saindo }) => (
+            <SaindoDaLista.Provider key={s.id} value={saindo}>
             <CartaoDaSessao
-              key={s.id}
               sessao={s}
               ultimo={ultimoEvento(Object.hasOwn(feeds, s.id) ? (feeds[s.id] ?? []) : [], s.startedAt, s.ultimoSinalEm)}
               outras={sessoes.length - 1}
               desvio={desvio}
               controle={controle}
             />
+            </SaindoDaLista.Provider>
               ))}
             </div>
           ) : null}
