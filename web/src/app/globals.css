@@ -115,7 +115,7 @@
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
   /* o título das linhas das listas: entre o Body e o Title 3, como o Headline do iOS */
-  --text-headline: 1.125rem;
+  --text-headline: 1.0625rem;
   --text-headline--line-height: 1.75rem;
   --text-title-3: 1.25rem;
   --text-title-3--line-height: 1.75rem;
