@@ -38,6 +38,16 @@
   --erro-borda: #fecaca;
   --nota-fundo: #fff7ed;
   --nota-borda: #fed7aa;
+  /* Os avisos (erro em vermelho pastel, aviso em laranja pastel) são blocos claros nos dois temas
+     (boa prática "cartão claro em seção escura"): dentro deles vale a tinta do tema claro, para o
+     texto, o apoio e o botão de contorno terem contraste sobre o pastel. */
+  --aviso-tinta: #020617;
+  --aviso-tinta-apoio: #475569;
+  --aviso-rotulo-erro: #b91c1c;
+  --aviso-rotulo-nota: #9a3412;
+  --aviso-botao: #ffffff;
+  --aviso-botao-borda: #788699;
+  --aviso-botao-hover: #f1f5f9;
   --codigo-fundo: #0f172a;
   --codigo-texto: #f1f5f9;
   --esqueleto: #e2e8f0;
@@ -153,10 +163,10 @@
   --neutro-soft: rgba(255, 255, 255, .08);
   --info: #adb1b9;
   --info-soft: rgba(255, 255, 255, .08);
-  --erro-fundo: #3a2426;
-  --erro-borda: #6b3236;
-  --nota-fundo: #3a2c1e;
-  --nota-borda: #6b4a26;
+  --erro-fundo: #fde2e2;
+  --erro-borda: #fca5a5;
+  --nota-fundo: #fde9d4;
+  --nota-borda: #fdba74;
   --codigo-fundo: #14161a;
   --codigo-texto: #eff0f3;
   --esqueleto: #313439;
