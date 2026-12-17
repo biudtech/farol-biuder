@@ -117,6 +117,7 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); flex-shrink: 0; }
 .botaoLink { text-decoration: none; white-space: nowrap; }
+.iconeDoLink { width: 16px; height: 16px; flex: none; }
 .botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
 

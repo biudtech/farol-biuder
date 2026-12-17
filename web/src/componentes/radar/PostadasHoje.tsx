@@ -19,7 +19,7 @@ import { nomeDoPr } from '@/radar/formato';
 import { postadasDeHoje, type Postada } from '@/radar/postadas';
 import type { Cliente } from '@/transporte/cliente';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, FaixaDaFila } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Pilulas } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -104,15 +104,20 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
       botoes={iniciando
         ? <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />
         : (parecer ? <Chip tom={CHIP_DO_PARECER[parecer.tom]}>{parecer.texto}</Chip> : null)}
-      pilulas={checks && card ? [checks, card] : undefined}
     >
       {iniciando ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
-      {!iniciando && bloqueio ? <FaixaDaFila texto={bloqueio} ponto="falha" /> : null}
-      <div className={estilos.acoesDaGaveta}>
-        {!iniciando && p.url && controle ? (
-          <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />
-        ) : null}
-        <AbrirNoGitHub icone chave={p.chave} url={p.url} />
+      {!iniciando && bloqueio ? (
+        <p className={estilos.bloqueio}><CircleX aria-hidden="true" /><span><strong>Bloqueio:</strong> {bloqueio}</span></p>
+      ) : null}
+      {/* o rodapé da gaveta: os chips do que foi conferido à esquerda, as ações à direita */}
+      <div className={estilos.rodapeDaGaveta}>
+        {checks && card ? <Pilulas pilulas={[checks, card]} /> : <span />}
+        <div className={estilos.acoesDaGaveta}>
+          {!iniciando && p.url && controle ? (
+            <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome }, fantasma: true }]} controle={controle} />
+          ) : null}
+          <AbrirNoGitHub chave={p.chave} url={p.url} />
+        </div>
       </div>
     </Cartao>
   );

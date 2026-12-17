@@ -141,10 +141,13 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
       {/* a gaveta, numa ordem só: as etapas, o que a sessão faz agora com as ações, o aviso e os chips */}
       <FaixaDaSessao
         sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de}
-        acao={<>{acao}{chave ? <AbrirNoGitHub icone chave={chave} url={s.pr?.url} /> : null}</>}
+        acao={acao}
       />
       {!s.cancelled && s.cancellable === false ? <p className={estilos.notaDaGaveta}><Info aria-hidden="true" />A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
-      <ChipsDaSessao sessao={s} etapa={etapa} />
+      <div className={estilos.rodapeDaGaveta}>
+        <ChipsDaSessao sessao={s} etapa={etapa} />
+        {chave ? <AbrirNoGitHub chave={chave} url={s.pr?.url} /> : null}
+      </div>
     </Cartao>
   );
 });
