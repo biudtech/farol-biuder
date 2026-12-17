@@ -381,9 +381,10 @@ describe('Time: o dossiê', () => {
     const observa = secao('O que o Farol observa');
     // só a entrada com pontos aparece aqui; a outra está nas últimas revisões
     expect(within(observa).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['16/11/2026, PR #12 de dono/repo, Aprovação']);
-    expect(within(observa).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
-    expect(observa.querySelector('li code')?.textContent).toBe('Map');
-    expect(observa.querySelector('li strong')?.textContent).toBe('limite');
+    // cada entrada é um item da lista; os pontos dela são a lista de dentro
+    expect([...observa.querySelectorAll('li ul > li')].map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
+    expect(observa.querySelector('li ul code')?.textContent).toBe('Map');
+    expect(observa.querySelector('li ul strong')?.textContent).toBe('limite');
   });
 
   it('"Números" sem os números do motor conta só as entradas listadas, e diz por que não há os do período', async () => {

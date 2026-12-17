@@ -58,17 +58,6 @@ const EDICOES = {
 type Edicao = keyof typeof EDICOES;
 const SALVA_FORMULARIO: readonly string[] = Object.keys(EDICOES);
 
-// A frase curta de cada assunto, abaixo do título dele.
-const DESCRICAO: Record<IdDoAssunto, string> = {
-  conta: 'A conta que publica no GitHub e o que ela faz sozinha.',
-  regras: 'Quem é revisado sozinho e quem só no clique.',
-  padroes: 'O que o Farol confere em todo PR, além das regras do repositório.',
-  claude: 'Os perfis que rodam as revisões e como cada sessão roda.',
-  jira: 'De onde o Farol lê o card de cada PR.',
-  ritmo: 'De quanto em quanto tempo ele olha o GitHub.',
-  acesso: 'Os navegadores com acesso a esta tela.',
-};
-
 // O ícone de cada assunto no menu (lucide, contorno, na cor de apoio).
 const ICONE: Record<IdDoAssunto, ReactNode> = {
   conta: <ShieldCheck aria-hidden="true" focusable="false" />,
@@ -121,10 +110,7 @@ interface PropsDoAssunto {
 function Assunto({ id, aberto, idDoTitulo, children }: PropsDoAssunto) {
   return (
     <section className={estilos.assunto} aria-labelledby={idDoTitulo} hidden={!aberto}>
-      <div className={estilos.cabecaDoAssunto}>
-        <h2 id={idDoTitulo} tabIndex={-1} className={estilos.tituloDoAssunto}>{nomeDoAssunto(id)}</h2>
-        <p className={estilos.descricaoDoAssunto}>{DESCRICAO[id]}</p>
-      </div>
+      <h2 id={idDoTitulo} tabIndex={-1} className={estilos.tituloDoAssunto}>{nomeDoAssunto(id)}</h2>
       {children}
     </section>
   );
@@ -238,11 +224,11 @@ export function Sistema({ app = appDoNavegador, caminho = ROTA_DO_SISTEMA }: Pro
   const nomesPorSalvar = porSalvar.map((e) => EDICOES[e].nome);
 
   return (
-    <Pagina titulo="Sistema" sub={temEstado ? 'Como o Farol revisa, com que conta e com quais perfis.' : 'Esperando o estado do motor'}>
+    <Pagina titulo="Sistema" sub={temEstado ? undefined : 'Esperando o estado do motor'}>
       {haPorSalvar ? (
         <p className={ui.nota} role="status">
           <TriangleAlert aria-hidden="true" focusable="false" />
-          Aviso: há edição por salvar nesta tela ({nomesPorSalvar.join(', ')}). Trocar de assunto não a perde; trocar de aba do Farol a descarta sem perguntar.
+          Edição por salvar em {nomesPorSalvar.join(', ')}. Trocar de aba do Farol a descarta.
         </p>
       ) : null}
 

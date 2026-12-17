@@ -15,7 +15,7 @@ export const ESFORCOS = ['low', 'medium', 'high', 'xhigh'] as const;
 export const ROTULO_DO_ESFORCO: Record<string, string> = { low: 'Baixo (low)', medium: 'Médio (medium)', high: 'Alto (high)', xhigh: 'Muito alto (xhigh)' };
 
 // O nome do campo traz o termo oficial do Claude Code (`effort`), como as opções.
-export const NOME_DO_CAMPO_DE_ESFORCO = 'Esforço (effort) da revisão';
+export const NOME_DO_CAMPO_DE_ESFORCO = 'Esforço';
 
 // A faixa de `parallelReviews` (sanitizeParallelReviews, lib/parse.js): fora dela o motor
 // ajusta para a ponta. O teste ao lado confere contra o motor.
@@ -92,7 +92,7 @@ export const EFEITO_DO_MODO_RAPIDO = 'Revisão mais curta, com effort medium. Ne
 // O limite total de sessões da instância, que esta tela não edita: com ele ligado vale o menor dos dois.
 export function notaDoLimiteTotal(total: number | undefined): string | null {
   if (!total || total <= 0) return null;
-  return `A instância tem também um limite total de ${total} ${total === 1 ? 'sessão' : 'sessões'} ao mesmo tempo (globalParallelReviews), que esta tela não edita: vale o menor dos dois.`;
+  return `A instância tem limite total de ${total} ${total === 1 ? 'sessão' : 'sessões'} ao mesmo tempo: vale o menor.`;
 }
 
 const NOME_DA_CHAVE: Record<ChaveDaAutomacao, string> = {

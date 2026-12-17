@@ -60,21 +60,21 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
   return (
     <>
       <div className={estilos.superficie}>
-        <LinhaDeAjuste rotulo="Revisões ao mesmo tempo" htmlFor={idDoParalelo} descricao={EFEITO_DO_PARALELO} idDaDescricao={`${idDoParalelo}-efeito`} largo>
+        <LinhaDeAjuste rotulo="Revisões ao mesmo tempo" htmlFor={idDoParalelo} explicacao={nota ? `${EFEITO_DO_PARALELO} ${nota}` : EFEITO_DO_PARALELO} idDaDescricao={`${idDoParalelo}-efeito`} largo>
           <NativeSelect id={idDoParalelo} size="sm" value={String(rascunho.parallelReviews)} aria-describedby={`${idDoParalelo}-efeito`} onChange={(evento) => editar({ ...rascunho, parallelReviews: Number(evento.target.value) })}>
             {PARALELOS.map((n) => <option key={n} value={n}>{n}</option>)}
             {!paraleloValido(rascunho.parallelReviews) ? <option value={rascunho.parallelReviews}>{rascunho.parallelReviews} (fora da faixa que esta tela conhece)</option> : null}
           </NativeSelect>
         </LinhaDeAjuste>
 
-        <LinhaDeAjuste rotulo="Modelo da revisão" htmlFor={idDoModelo} descricao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
+        <LinhaDeAjuste rotulo="Modelo" htmlFor={idDoModelo} explicacao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
           <NativeSelect id={idDoModelo} size="sm" value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
             {selecoes.map((s) => <option key={s.valor} value={s.valor}>{rotuloDoModelo(selecoes, s.valor)}</option>)}
             {!selecaoDe(selecoes, rascunho.reviewModel) ? <option value={rascunho.reviewModel}>{rotuloDoModelo(selecoes, rascunho.reviewModel)}</option> : null}
           </NativeSelect>
         </LinhaDeAjuste>
 
-        <LinhaDeAjuste rotulo={NOME_DO_CAMPO_DE_ESFORCO} htmlFor={idDoEsforco} descricao={EFEITO_DO_ESFORCO} idDaDescricao={`${idDoEsforco}-efeito`} largo>
+        <LinhaDeAjuste rotulo={NOME_DO_CAMPO_DE_ESFORCO} htmlFor={idDoEsforco} descricao={comEsforco ? undefined : 'Aviso: com o modelo escolhido o motor não usa este valor.'} explicacao={EFEITO_DO_ESFORCO} idDaDescricao={`${idDoEsforco}-efeito`} largo>
           <NativeSelect id={idDoEsforco} size="sm" value={rascunho.reviewEffort} aria-describedby={`${idDoEsforco}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewEffort: evento.target.value })}>
             <option value="">{rotuloDoEsforco('')}</option>
             {ESFORCOS.map((nivel) => <option key={nivel} value={nivel}>{rotuloDoEsforco(nivel)}</option>)}
@@ -85,7 +85,8 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
         <LinhaDeAjuste
           rotulo="Modo rápido"
           htmlFor={idDoRapido}
-          descricao={<>{rascunho.reviewFast === null ? 'O motor não mandou este campo: ele não muda por aqui até o motor mandar. ' : ''}{EFEITO_DO_MODO_RAPIDO}</>}
+          descricao={rascunho.reviewFast === null ? 'O motor não mandou este campo.' : undefined}
+          explicacao={EFEITO_DO_MODO_RAPIDO}
           idDaDescricao={`${idDoRapido}-efeito`}
         >
           <Switch
@@ -97,9 +98,7 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
           />
         </LinhaDeAjuste>
       </div>
-      {nota ? <p className={estilos.rodapeDoGrupo}>{nota}</p> : null}
-      {!selecoes.length ? <p className={ui.nota}>Atenção: o motor não mandou o catálogo de modelos, então não há outra opção para escolher aqui.</p> : null}
-      {!comEsforco ? <p className={ui.nota}>Aviso: com o modelo escolhido o motor não usa este valor: a seleção escolhe o effort sozinha. O valor fica gravado e volta a valer com outro modelo.</p> : null}
+      {!selecoes.length ? <p className={ui.nota}>O motor não mandou o catálogo de modelos: não há outra opção aqui.</p> : null}
 
       <PeDoFormulario
         oQue="a automação"
@@ -113,7 +112,6 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
         acao={acao}
         controle={controle}
         ultimo={ultimo}
-        nota="O salvar manda só as chaves que você alterou nesta seção: política e perfis não vão junto, e o que outra pessoa mudou nas outras chaves não é desfeito. Vale para as próximas sessões do motor."
       />
     </>
   );
@@ -131,7 +129,7 @@ interface Props {
 export function Automacao({ config, modelos, controle, impedimento, aoMudar, ultimo }: Props) {
   const chaves = automacaoDe(config);
   if (!chaves) {
-    return <p className={ui.nota}>Atenção: o motor não mandou as chaves de automação a esta tela (revisões ao mesmo tempo, modelo e esforço). Sem o valor de agora não há de onde editar.</p>;
+    return <p className={ui.nota}>Atenção: o motor não mandou as chaves de automação a esta tela.</p>;
   }
   return <EditorDaAutomacao chaves={chaves} modelos={modelos} limiteTotal={config?.globalParallelReviews} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />;
 }

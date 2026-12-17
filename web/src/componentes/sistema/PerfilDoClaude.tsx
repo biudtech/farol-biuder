@@ -23,7 +23,7 @@ import { corpoDeSubir, idDoPadrao, impedimentoDaOrdem, nomeDoPerfil, ordemDeUso 
 import type { Cliente } from '@/transporte/cliente';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { AcaoComPergunta } from './AcaoComPergunta';
-import { Grupo } from './Ajustes';
+import { Explicacao, Grupo } from './Ajustes';
 import { Par } from './Formulario';
 import { LoginWeb } from './LoginWeb';
 import { useChamada } from './useChamada';
@@ -183,12 +183,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
           {perfil.baseUrl ? <Par nome="Endereço para onde a chave vai">{perfil.baseUrl}</Par> : null}
         </dl>
 
-        <p className={ui.mini}>
-          {deChave
-            ? 'Testar confere só que o perfil existe e que tem chave preenchida. Não chama a Anthropic: não consome nada, e por isso não prova que a chave vale. Nada é gravado.'
-            : 'Testar roda a verificação de login do Claude Code no motor, contra uma cópia da configuração do perfil: diz se há login e de quem. Não chama modelo, não consome o plano e não grava nada.'}
-        </p>
-        <div className={ui.fila}>
+        <div className={`${ui.fila} ${estilos.tituloComExplicacao}`}>
           <Botao
             pequeno
             fantasma
@@ -198,6 +193,11 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
           >
             Testar
           </Botao>
+          <Explicacao sobre={`o Testar do perfil ${nome}`} id={`${idDoDetalhe}-testar`}>
+            {deChave
+              ? 'Testar confere só que o perfil existe e que tem chave preenchida. Não chama a Anthropic: não consome nada, e por isso não prova que a chave vale. Nada é gravado.'
+              : 'Testar roda a verificação de login do Claude Code no motor, contra uma cópia da configuração do perfil: diz se há login e de quem. Não chama modelo, não consome o plano e não grava nada.'}
+          </Explicacao>
         </div>
         <div role="status" aria-live="polite" aria-label={`Resultado do teste do perfil ${nome}`}>
           {teste.carregando ? <p className={ui.mini}>O motor está testando o perfil.</p> : null}
@@ -252,9 +252,9 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
       ) : null}
       {!lista ? <p className={ui.nota}>Atenção: o motor não mandou a lista de perfis do Claude a esta tela.</p> : null}
       {lista && !lista.length ? <p className={ui.vazio}>O motor não tem perfil do Claude: nenhuma sessão de revisão abre até um perfil ser criado no motor, pela API.</p> : null}
-      {lista?.length && !padrao ? <p className={ui.nota}>Aviso: nenhum perfil está marcado como padrão no motor: a sessão começa pelo primeiro utilizável da lista.</p> : null}
+      {lista?.length && !padrao ? <p className={ui.nota}>Nenhum perfil padrão: a sessão começa pelo primeiro utilizável.</p> : null}
       {ordem.length ? (
-        <Grupo titulo="Perfis, na ordem de uso" icone={<Users aria-hidden="true" focusable="false" />} rodape="O motor começa pelo primeiro perfil fora do limite do plano e, no limite, passa sozinho para o próximo. Criar ou remover perfil e trocar a chave de API são só pela API do motor.">
+        <Grupo titulo="Perfis, na ordem de uso" icone={<Users aria-hidden="true" focusable="false" />} explicacao="O motor começa pelo primeiro perfil fora do limite do plano e, no limite, passa sozinho para o próximo. Criar ou remover perfil e trocar a chave de API são só pela API do motor.">
         <ol className={estilos.perfis} aria-label="Perfis do Claude, na ordem de uso">
           {ordem.map((perfil, i) => (
             <LinhaDoPerfil

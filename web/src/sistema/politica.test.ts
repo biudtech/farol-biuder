@@ -137,7 +137,7 @@ describe('refazerConta: o rascunho sobre o valor novo do motor', () => {
     const rascunho = { ...visto, onClean: 'approve', autoReview: true };
     expect(textosDosConflitos(['onClean', 'autoReview'], conta, rascunho)).toEqual([
       'Revisão automática: no motor agora está "desligada", e no seu formulário, "ligada". Salvar grava o seu.',
-      'Revisão limpa: no motor agora está "esperar (definido no motor)", e no seu formulário, "publicar a aprovação sozinho". Salvar grava o seu.',
+      'Revisão limpa: no motor agora está "esperar (definido no motor)", e no seu formulário, "aprovar sozinho". Salvar grava o seu.',
     ]);
     expect(textosDosConflitos(['onClean'], conta, { ...rascunho, onClean: 'wait' })).toEqual([]);
     expect(textosDosConflitos([], conta, rascunho)).toEqual([]);
@@ -147,7 +147,7 @@ describe('refazerConta: o rascunho sobre o valor novo do motor', () => {
 describe('o com ressalvas quando o limpo espera', () => {
   it('a nota diz a regra do motor e como liberar, e o valor do formulário quando ele difere', () => {
     expect(notaDasRessalvasTravadas(rascunhoDaConta(CONTA))).toBe('Esperar (definido no motor): com a revisão limpa em espera, o motor põe esta em espera também (o com ressalvas nunca é mais permissivo que o limpo). Troque a limpa para publicar para liberar este campo.');
-    expect(notaDasRessalvasTravadas({ ...rascunhoDaConta(CONTA), onCaveats: 'approve' })).toContain('Este campo está em "publicar a aprovação sozinho" no formulário');
+    expect(notaDasRessalvasTravadas({ ...rascunhoDaConta(CONTA), onCaveats: 'approve' })).toContain('Este campo está em "aprovar sozinho" no formulário');
   });
 });
 
@@ -187,8 +187,8 @@ describe('textos', () => {
     expect(efeitoDoDesfecho('onReject', 'wait')).not.toMatch(/Precisa de você|seu clique/);
     expect(efeitoDoDesfecho('onClean', 'merge')).toContain('não conhece');
     expect(efeitoDoDesfecho('onClean', undefined)).toContain('não conhece');
-    expect(rotuloDoValor('onClean', 'approve')).toBe('Publicar a aprovação sozinho');
-    expect(rotuloDoValor('onReject', 'request_changes')).toBe('Publicar o pedido de mudanças sozinho');
+    expect(rotuloDoValor('onClean', 'approve')).toBe('Aprovar sozinho');
+    expect(rotuloDoValor('onReject', 'request_changes')).toBe('Pedir mudanças sozinho');
     expect(rotuloDoValor('onReject', 'wait')).toBe('Esperar (definido no motor)');
     expect(rotuloDoValor('onClean', 'merge')).toBe('merge (valor que esta tela não conhece)');
   });

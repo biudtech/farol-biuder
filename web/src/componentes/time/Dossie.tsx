@@ -11,7 +11,7 @@
 // O foco vai ao título ao abrir, e Escape fecha. Fechar com edição de perfil por salvar
 // pergunta antes de descartar (Escape e "Voltar à lista do Time"). O voltar do navegador não
 // passa por aqui: ele troca o endereço, e a edição vai embora sem pergunta.
-import { ChartNoAxesColumn, ChevronLeft, CircleCheck, Eye, GitPullRequest, History, MessageSquareWarning, OctagonX, Repeat, SlidersHorizontal } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronLeft, CircleCheck, CircleDashed, CircleX, Eye, MessageCircle, GitPullRequest, History, MessageSquareWarning, OctagonX, Repeat, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Autor, EntradaDeMemoria, Pessoa, PessoasCruas } from '@/contratos/time';
 import { textoDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
@@ -71,6 +71,9 @@ function tituloDaEntrada(entrada: EntradaDeMemoria): string {
   return [dataDaEntrada(entrada.date), prDaEntrada(entrada.ref), desfechoDaEntrada(entrada.verdict)].filter(Boolean).join(', ');
 }
 
+// o ícone de cada entrada pelo tom do desfecho, na cor dele
+const ICONE_DO_TOM: Record<string, ReactNode> = { ok: <CircleCheck />, falha: <CircleX />, ruim: <CircleX />, aviso: <MessageCircle />, neutro: <CircleDashed /> };
+
 function Observa({ login, autor }: { login: string; autor: Autor | undefined }) {
   const comPontos = autor?.entries.filter((e) => e.bullets.length) ?? [];
   const total = comPontos.reduce((soma, e) => soma + e.bullets.length, 0);
@@ -83,13 +86,25 @@ function Observa({ login, autor }: { login: string; autor: Autor | undefined }) 
       {autor?.entries.length && !comPontos.length ? <p className={ui.mini}>As revisões guardadas não têm pontos anotados.</p> : null}
       {comPontos.length ? (
         <>
-          {/* a ordem é a do motor: a entrada mais recente primeiro */}
-          {comPontos.map((entrada, i) => (
-            <div key={i} className={estilos.observacao}>
-              <h2 className={ui.grupo}>{tituloDaEntrada(entrada) || 'Entrada sem data, PR nem desfecho registrados'}</h2>
-              <Markdown texto={markdownDosPontos(entrada.bullets)} nivelBase={3} />
-            </div>
-          ))}
+          {/* a ordem é a do motor: a entrada mais recente primeiro. Cada entrada é uma linha da lista:
+              o ícone do desfecho à esquerda, o que o motor anotou em destaque e, embaixo, o dia e o
+              PR em letra pequena (o título inteiro fica para o leitor de tela) */}
+          <ul className={estilos.observacoes}>
+            {comPontos.map((entrada, i) => {
+              const tom = tomDoDesfecho({ action: acaoDaEntrada(entrada.verdict) });
+              const meta = [dataDaEntrada(entrada.date), prDaEntrada(entrada.ref)].filter(Boolean).join(' · ');
+              return (
+                <li key={i} className={estilos.observacao}>
+                  <span className={estilos.iconeDaObservacao} data-tom={tom} aria-hidden="true">{ICONE_DO_TOM[tom] ?? <CircleDashed />}</span>
+                  <div className={estilos.corpoDaObservacao}>
+                    <h2 className={ui.soLeitor}>{tituloDaEntrada(entrada) || 'Entrada sem data, PR nem desfecho registrados'}</h2>
+                    <Markdown texto={markdownDosPontos(entrada.bullets)} nivelBase={3} />
+                    {meta ? <span className={estilos.metaDaObservacao} aria-hidden="true">{meta}</span> : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           <p className={ui.mini}>
             O que o motor anotou em cada revisão resolvida. Ele guarda as {TETO_DE_ENTRADAS} mais recentes, e a sessão lê este dossiê ao revisar um PR novo desta pessoa.
           </p>

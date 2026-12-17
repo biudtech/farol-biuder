@@ -40,7 +40,7 @@
 .iconeDoMenu > svg { width: 20px; height: 20px; }
 .itemDoMenu[aria-current="page"] .iconeDoMenu { color: var(--accent-texto); }
 .nomeDoMenu { grid-area: nome; min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; }
-.resumoDoMenu { grid-area: resumo; min-width: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); overflow-wrap: anywhere; }
+.resumoDoMenu { grid-area: resumo; min-width: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .itemDoMenu[aria-current="page"] .resumoDoMenu { color: var(--accent-texto); }
 /* a bolinha só aparece quando informa: o assunto em dia não leva cor (o estado vai escrito para
    o leitor de tela do mesmo jeito) */
@@ -64,11 +64,9 @@
 .voltar > svg { width: 20px; height: 20px; }
 .assunto { display: flex; flex-direction: column; gap: var(--esp-6); min-width: 0; max-width: 760px; }
 .assunto[hidden] { display: none; }
-.cabecaDoAssunto { display: flex; flex-direction: column; gap: var(--esp-1); }
 .tituloDoAssunto { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; text-wrap: balance; }
 .tituloDoAssunto:focus { outline: none; }
 .tituloDoAssunto:focus-visible { outline: 2px solid var(--foco); outline-offset: 4px; }
-.descricaoDoAssunto { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); text-wrap: pretty; }
 
 /* ---------- o grupo e a linha de ajuste ---------- */
 
@@ -84,9 +82,34 @@
   font-weight: 600;
   color: var(--muted);
 }
-.cabecaDoGrupo > .tituloDoGrupo { padding: 0; }
+.cabecaDoGrupo > .tituloDoGrupo, .cabecaDoGrupo .tituloComExplicacao > .tituloDoGrupo { padding: 0; }
 .tituloDoGrupo > svg { flex: none; width: 16px; height: 16px; }
 .extraDoGrupo { display: inline-flex; align-items: center; gap: var(--esp-1); }
+
+/* o título (do grupo ou da linha) com o (i) da explicação ao lado */
+.tituloComExplicacao { display: inline-flex; align-items: center; gap: var(--esp-1); min-width: 0; }
+.explicacao {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+  transition: color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+.explicacao:hover { color: var(--text); background: var(--hover); }
+.explicacao:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.explicacao > svg { width: 16px; height: 16px; }
+
+/* as regras fixas do motor, recolhidas numa linha que abre */
+.recolhido > summary { padding: var(--esp-3) var(--esp-4); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
+.recolhido .listaDoGrupo .ajusteLinha { padding-left: 0; padding-right: 0; min-height: 0; }
 
 /* a superfície: uma caixa só, com o traço fino entre as linhas (a regra .linhas do Radar) */
 .superficie {
@@ -108,7 +131,7 @@
 .rodapeDoGrupo {
   margin: 0;
   padding: 0 var(--esp-4);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   color: var(--muted);
   text-wrap: pretty;
 }
@@ -126,7 +149,7 @@
 }
 .textoDaLinha { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-meio); overflow-wrap: anywhere; }
 .rotuloDaLinha { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
-.descricaoDaLinha { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); text-wrap: pretty; }
+.descricaoDaLinha { margin: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
 .controleDaLinha { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--esp-2); min-width: 0; }
 .ajusteLinha[data-largo="sim"] .controleDaLinha { flex: 0 0 320px; }
 /* superfície estreita (tablet, celular): o controle largo desce para baixo do rótulo */
@@ -157,21 +180,6 @@
 }
 .par dt { color: var(--text); font-weight: 500; }
 .par dd { margin: 0; min-width: 0; text-align: right; color: var(--muted); }
-
-/* a frase da política: o resumo do assunto, numa superfície calma com o ícone */
-.frase {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--esp-3);
-  margin: 0;
-  padding: var(--esp-4) var(--esp-5);
-  font-size: var(--text-body); line-height: var(--text-body--line-height);
-  background: var(--accent-soft);
-  color: var(--accent-texto);
-  border-radius: var(--radius-linha);
-  text-wrap: pretty;
-}
-.frase > svg { flex: none; width: 20px; height: 20px; margin-top: var(--esp-meio); color: var(--accent-texto); }
 
 .subtitulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 .texto { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }

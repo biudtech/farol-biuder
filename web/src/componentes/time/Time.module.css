@@ -149,7 +149,23 @@
 .secoes > .secao + .secao { border-top: 1px solid var(--borda-suave); }
 .iconeDaSecao { flex: none; width: 20px; height: 20px; color: var(--muted); }
 
-.observacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+/* O que o Farol observa: uma lista, como as do Radar. Cada entrada traz o ícone do desfecho na cor
+   dele, o que o motor anotou em destaque e o dia e o PR embaixo, pequenos; traço recuado entre elas. */
+.observacoes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.observacao { display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-4) 0; min-width: 0; overflow-wrap: anywhere; animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.observacao + .observacao { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-5) - var(--esp-3)) 1px; background-position: right top; }
+.observacao:nth-child(2) { animation-delay: var(--passo-cascata); }
+.observacao:nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.observacao:nth-child(n+4) { animation-delay: calc(var(--passo-cascata) * 3); }
+.iconeDaObservacao { flex: none; display: inline-flex; margin-top: var(--esp-meio); color: var(--muted); }
+.iconeDaObservacao > svg { width: 20px; height: 20px; }
+.iconeDaObservacao[data-tom="ok"] { color: var(--ok-texto); }
+.iconeDaObservacao[data-tom="falha"], .iconeDaObservacao[data-tom="ruim"] { color: var(--danger-texto); }
+.iconeDaObservacao[data-tom="aviso"] { color: var(--aviso-texto); }
+.corpoDaObservacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); }
+.observacao .corpoDaObservacao ul { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.observacao .corpoDaObservacao li { margin: 0; padding: 0; }
+.metaDaObservacao { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
 
 .numeros {
   display: grid;

@@ -8,6 +8,7 @@
 import { Textarea } from '@biudtech/ui';
 import { useEffect, useId } from 'react';
 import { ui } from '@/componentes/ui';
+import { Explicacao } from './Ajustes';
 import type { ContaRevisora } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import { TETO_GRAVADO, contagemDosPadroes, marcaDosPadroes } from '@/sistema/padroes';
@@ -47,11 +48,14 @@ function EditorDosPadroes({ conta, controle, impedimento, aoMudar, ultimo }: Pro
     <>
       {conta.padroesComSegredo ? (
         <p className={ui.nota}>
-          Aviso: o texto guardado no motor tem trecho com cara de credencial, mostrado aqui como [segredo omitido]. Salvar grava o texto como está neste campo, sem o segredo.
+          O texto no motor tem trecho com cara de credencial, mostrado como [segredo omitido]. Salvar grava sem ele.
         </p>
       ) : null}
       <div className={estilos.campo}>
-        <label className={estilos.tituloDoGrupo} htmlFor={idDoTexto}>Texto dos padrões, um por linha</label>
+        <span className={estilos.tituloComExplicacao}>
+          <label className={estilos.tituloDoGrupo} htmlFor={idDoTexto}>Um padrão por linha</label>
+          <Explicacao sobre="os padrões do time">Padrões de projeto, nomes, camadas, o que evitar. Desvio vira sugestão citando o padrão e só bloqueia quando também é defeito; a regra do repositório vence.</Explicacao>
+        </span>
         <Textarea
           id={idDoTexto}
           className={estilos.areaDeTexto}
@@ -75,7 +79,7 @@ function EditorDosPadroes({ conta, controle, impedimento, aoMudar, ultimo }: Pro
         acao={acao}
         controle={controle}
         ultimo={ultimo}
-        nota={rascunho.trim() ? 'O salvar troca o texto inteiro dos padrões pelo deste campo. Vale para as revisões que começarem daqui em diante.' : 'O campo está vazio: salvar tira os padrões do time, e a revisão segue sem eles.'}
+        nota={rascunho.trim() ? undefined : 'Campo vazio: salvar tira os padrões do time.'}
       />
     </>
   );
@@ -92,12 +96,5 @@ interface Props {
 export function Padroes({ conta, controle, impedimento, aoMudar, ultimo }: Props) {
   if (!conta) return <p className={ui.nota}>Atenção: o motor não mandou a conta revisora a esta tela, e os padrões moram nela.</p>;
   if (!conta.user) return <p className={ui.vazio}>Sem conta revisora não há padrões a editar: eles moram na conta.</p>;
-  return (
-    <>
-      <p className={estilos.descricaoDoAssunto}>
-        Padrões de projeto, nomes, camadas, o que evitar. Desvio vira sugestão citando o padrão e só bloqueia quando também é defeito; a regra do repositório vence.
-      </p>
-      <EditorDosPadroes conta={conta} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />
-    </>
-  );
+  return <EditorDosPadroes conta={conta} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />;
 }
