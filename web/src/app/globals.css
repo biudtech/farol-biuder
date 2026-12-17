@@ -92,15 +92,14 @@
   --text-large-title: 2rem;
   --text-large-title--line-height: 2.5rem;
 
-  /* Movimento, nos valores do DS 1.0: entrada que desacelera, saída mais curta, e a cascata de
-     30 ms entre itens de uma lista (no máximo 8; o resto entra junto). */
+  /* Movimento, nos valores do DS 1.0: entrada que desacelera e saída mais curta. Sem cascata na
+     carga: a tela é vista o dia todo, e só o item que chega depois dela anima. */
   --dur-press: 100ms;
   --dur-rapida: 150ms;
   --dur-entrada: 250ms;
   --dur-saida: 150ms;
   --curva-entrada: cubic-bezier(0.23, 1, 0.32, 1);
   --curva-saida: cubic-bezier(0.4, 0, 1, 1);
-  --cascata: 30ms;
 
   /* os quatro espaços que precisam ser iguais em todas as telas */
   --esp-secoes: var(--esp-7);

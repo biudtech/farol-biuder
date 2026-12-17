@@ -135,7 +135,7 @@ export function Radar({ app = appDoNavegador }: Props) {
   return (
     <Pagina
       titulo="Radar"
-      sub={temEstado ? resumoDoTopo(emAnalise, naFila) : undefined}
+      sub={temEstado && ultimaChecagem ? resumoDoTopo(emAnalise, naFila) : undefined}
       acoes={temEstado ? <RevisarUmPr checagem={textoDaChecagem(doTopo)} controle={controle} /> : undefined}
     >
       {temEstado ? (
@@ -144,7 +144,15 @@ export function Radar({ app = appDoNavegador }: Props) {
             <ul className={`${ui.lista} ${estilos.semMarcador}`} aria-label="Avisos do motor">
               {avisos.map((aviso) => (
                 <li key={aviso.texto} className={aviso.tom === 'erro' ? ui.erro : ui.nota}>
-                  <span><strong>{ROTULO_DO_AVISO[aviso.tom]}</strong> {aviso.texto}</span>
+                  <span className={estilos.textoDoAviso}>
+                    <span><strong>{ROTULO_DO_AVISO[aviso.tom]}</strong> {aviso.texto}</span>
+                    {aviso.detalhe ? (
+                      <details className={estilos.detalheDoAviso}>
+                        <summary>Ver o erro técnico</summary>
+                        <code>{aviso.detalhe}</code>
+                      </details>
+                    ) : null}
+                  </span>
                   {aviso.checar ? <AcoesDoItem pequeno botoes={[{ acao: CHECAR, ocupado: 'Checando…' }]} controle={controle} /> : null}
                 </li>
               ))}

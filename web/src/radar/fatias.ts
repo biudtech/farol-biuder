@@ -48,6 +48,8 @@ export function resumoDoTopo(emAnalise: number, naFila: number): string {
 export interface AvisoDoMotor {
   tom: 'erro' | 'info';
   texto: string;
+  // o erro técnico como o motor mandou, recolhido atrás de "Ver o erro técnico"
+  detalhe?: string;
   // o aviso leva o Checar agora junto: a checagem que falhou
   checar?: true;
 }
@@ -66,7 +68,7 @@ export function avisosDoMotor(s: Snapshot, fuso?: string): AvisoDoMotor[] {
     }
   }
   if (s.status === 'error' && s.error) {
-    avisos.push({ tom: 'erro', texto: `A última checagem falhou: ${s.error}. O motor tenta de novo no próximo ciclo.`, checar: true });
+    avisos.push({ tom: 'erro', texto: 'A última checagem falhou. O motor tenta de novo no próximo ciclo.', detalhe: s.error, checar: true });
   }
   if (s.buscasPausadas?.length) {
     const quais = s.buscasPausadas.map((b) => `${b.conta || 'conta do motor'} até ${dataHora(b.ate, fuso)}`).join('; ');

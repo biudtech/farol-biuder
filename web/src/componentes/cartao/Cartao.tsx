@@ -8,9 +8,12 @@
 //
 // O que cada peça diz vem pronto de src/radar/cartao.ts (sem React). Sem estilo em linha: a CSP
 // recusa, e a largura das barras vai como atributo do SVG.
+import { ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Spinner, ui } from '@/componentes/ui';
 import { etapasDaFaixa, iniciais, urlDoAvatar, type Andamento, type Pilula, type TomDoCartao } from '@/radar/cartao';
+import { ehNovo } from '@/movimento/carga';
 import { linkDoPr } from '@/radar/formato';
 import estilos from './Cartao.module.css';
 
@@ -68,10 +71,19 @@ export function Avatar({ login, pequeno }: { login: string | undefined; pequeno?
   );
 }
 
-// "Abrir no GitHub" com cara de botão fantasma. Sem URL do GitHub por HTTPS, não há link.
-export function AbrirNoGitHub({ chave, url }: { chave: string; url: string | null | undefined }) {
+// "Abrir no GitHub" com cara de botão fantasma, ou só o ícone (nas linhas e nos cartões, onde a
+// chave do PR já diz o que é). Sem URL do GitHub por HTTPS, não há link.
+export function AbrirNoGitHub({ chave, url, icone }: { chave: string; url: string | null | undefined; icone?: boolean }) {
   const href = linkDoPr(url ?? undefined);
   if (!href) return null;
+  if (icone) {
+    return (
+      <a className={estilos.icone} href={href} target="_blank" rel="noreferrer noopener" title="Abrir no GitHub">
+        <ExternalLink aria-hidden="true" />
+        <span className={ui.soLeitor}>Abrir no GitHub: {chave} (abre em nova aba)</span>
+      </a>
+    );
+  }
   return (
     <a className={classes(ui.botao, ui.fantasma, ui.pequeno, estilos.botaoLink)} href={href} target="_blank" rel="noreferrer noopener">
       Abrir no GitHub
@@ -155,27 +167,44 @@ interface PropsDoCartao {
   // o nível do título do PR: 3 no Radar (debaixo do título da seção), 4 no Histórico (debaixo do
   // título do dia)
   nivelDoTitulo?: 3 | 4;
-  // uma linha de uma lista (a Fila, as Postadas hoje): sem caixa própria, dentro da superfície da
-  // lista, como a lista de deploys de uma plataforma de deploy
+  // uma linha de uma lista (a Fila, as Postadas hoje): sem caixa própria e sem avatar, dentro da
+  // superfície da lista, como a lista de deploys de uma plataforma de deploy
   linha?: boolean;
+  // a coluna da esquerda da linha: a posição na fila, o ícone do desfecho
+  inicio?: ReactNode;
+  // o tom da coluna da esquerda (o desfecho: ok, falha, aviso)
+  tomDoInicio?: 'ok' | 'falha' | 'aviso';
+  // o título vira o link para o detalhe (o resultado da revisão, no Histórico)
+  hrefDoTitulo?: string;
+  // o que o leitor de tela ouve depois do título no link ("ver o resultado")
+  rotuloDoLink?: string;
 }
 
-// As ações que não são a principal da linha (Ignorar, Abrir no GitHub): no computador aparecem
-// quando o ponteiro passa ou o foco chega na linha; em tela de toque ficam sempre à vista.
+// O grupo das ações de uma linha, sempre à vista (ação escondida não se descobre e ainda ocupa
+// espaço).
 export function Secundarias({ children }: { children: ReactNode }) {
-  return <span className={estilos.secundarias}>{children}</span>;
+  return <>{children}</>;
 }
 
-export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3, linha }: PropsDoCartao) {
+export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3, linha, inicio, tomDoInicio, hrefDoTitulo, rotuloDoLink }: PropsDoCartao) {
   const href = linkDoPr(url);
   const Titulo = nivelDoTitulo === 4 ? 'h4' : 'h3';
+  // só o que nasce depois da carga da tela entra com movimento
+  const [novo] = useState(() => ehNovo());
   return (
-    <article className={estilos.cartao} data-tom={tom} data-compacto={compacto ? 'sim' : undefined} data-linha={linha ? 'sim' : undefined} aria-label={`${chave}: ${estado}`}>
+    <article className={estilos.cartao} data-tom={tom} data-compacto={compacto ? 'sim' : undefined} data-linha={linha ? 'sim' : undefined} data-novo={novo ? 'sim' : undefined} aria-label={`${chave}: ${estado}`}>
       {topo}
       <div className={estilos.cabeca}>
-        <Avatar login={autor} pequeno={compacto} />
+        {inicio !== undefined ? <span className={estilos.inicio} data-tom={tomDoInicio}>{inicio}</span> : null}
+        {linha ? null : <Avatar login={autor} pequeno={compacto} />}
         <div className={estilos.corpo}>
-          <Titulo className={estilos.titulo}>{titulo}</Titulo>
+          <Titulo className={estilos.titulo}>
+            {hrefDoTitulo ? (
+              <Link className={estilos.linkDoTitulo} href={hrefDoTitulo}>
+                {titulo}{rotuloDoLink ? <span className={ui.soLeitor}>, {rotuloDoLink}</span> : null}
+              </Link>
+            ) : titulo}
+          </Titulo>
           <div className={estilos.linhaDaChave}>
             {href ? (
               <a className={estilos.chave} href={href} target="_blank" rel="noreferrer noopener">
@@ -312,7 +341,7 @@ export function Rodape({ tom, texto, arquivo, tempo, apoio, acao, ponto }: Props
 }
 
 // O rodapé da fila, que ainda não começou: o ponto e o que segura o PR, e as ações à direita.
-export function FaixaDaFila({ texto, ponto = 'ok', acoes }: { texto: string; ponto?: 'ok' | 'aviso' | 'falha'; acoes?: ReactNode }) {
+export function FaixaDaFila({ texto, ponto, acoes }: { texto: string; ponto?: 'ok' | 'aviso' | 'falha'; acoes?: ReactNode }) {
   return (
     <div className={estilos.faixa}>
       <Rodape tom="fila" texto={texto} ponto={ponto} acao={acoes} />

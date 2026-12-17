@@ -197,7 +197,11 @@ describe('tela Radar: carga, topo e estados', () => {
   it('primeira checagem que falhou: o erro traz o Checar agora, e a fila não diz que não há nada', async () => {
     const t = montar(estado({ lastCheckAt: null, nextCheckAt: null, status: 'error', error: 'gh: timeout' }));
     const aviso = within(screen.getByRole('list', { name: 'Avisos do motor' })).getByRole('listitem');
-    expect(aviso.textContent).toMatch(/^Erro: A última checagem falhou: gh: timeout/);
+    expect(aviso.textContent).toMatch(/^Erro: A última checagem falhou\. O motor tenta de novo no próximo ciclo\./);
+    // o erro técnico fica recolhido, como veio do motor
+    expect(within(aviso).getByText('Ver o erro técnico').closest('details')?.textContent).toContain('gh: timeout');
+    // antes da primeira checagem a contagem é desconhecida: o topo não diz um zero falso
+    expect(sub()).toBeUndefined();
     expect(screen.getByText('A primeira checagem falhou: ainda não dá para dizer o que está na fila.')).toBeTruthy();
     await act(async () => { fireEvent.click(within(aviso).getByRole('button', { name: 'Checar agora' })); });
     expect(t.post.mock.calls[0]?.slice(0, 2)).toEqual(['/api/check', {}]);
@@ -211,7 +215,7 @@ describe('tela Radar: carga, topo e estados', () => {
     const avisos = within(screen.getByRole('list', { name: 'Avisos do motor' })).getAllByRole('listitem');
     expect(avisos.map((a) => a.querySelector('span')?.textContent)).toEqual([
       expect.stringMatching(/^Erro: A conta revisora está sem token no gh/),
-      expect.stringMatching(/^Erro: A última checagem falhou: gh: timeout/),
+      expect.stringMatching(/^Erro: A última checagem falhou\./),
       expect.stringMatching(/^Aviso: Buscas pausadas/),
     ]);
   });
@@ -282,9 +286,9 @@ describe('tela Radar: Postadas hoje', () => {
       ]),
     }));
     const secao = screen.getByRole('region', { name: 'Postadas hoje' });
-    expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Aprovada hoje']);
+    expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Aprovada hoje, ver o resultado de dono/repo#12']);
     expect(within(secao).getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
-    expect(within(secao).getByRole('link', { name: 'Ver resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=r1&pr=dono%2Frepo%2312');
+    expect(within(secao).getByRole('link', { name: 'Aprovada hoje, ver o resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=r1&pr=dono%2Frepo%2312');
   });
 });
 

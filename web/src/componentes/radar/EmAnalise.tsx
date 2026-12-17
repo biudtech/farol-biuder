@@ -10,25 +10,20 @@ import { memo, useState, type ReactNode } from 'react';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
 import { Botao, Secao, ui } from '@/componentes/ui';
 import {
-  andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, pilulasDaFalha, pilulasDaSessao,
-  SEM_SINAL_MS, tempoDecorrido, ultimoEvento, type Pilula,
+  andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso,
+  SEM_SINAL_MS, tempoDecorrido, ultimoEvento,
 } from '@/radar/cartao';
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, Secundarias, useAgora, usePassou } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, useAgora, usePassou } from '@/componentes/cartao/Cartao';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
 
+const CARD = 1;
 const POSTAGEM = 4;
 const CODIGO = 2;
 const CONFERENCIA = 3;
-
-// Enquanto a revisão roda, a pílula neutra só repete o óbvio ("Lidos no fim da revisão", "Em
-// análise"): fica na tela só a que traz informação, como o card já lido.
-export function pilulasQueInformam(pilulas: readonly Pilula[]): Pilula[] {
-  return pilulas.filter((p) => p.tom !== 'neutro');
-}
 
 interface PropsDaFaixaDaSessao {
   sessao: SessaoAtiva;
@@ -48,8 +43,11 @@ function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de, acao }: P
     etapa, progresso: s.progresso, ultimoEvento: ultimo, agora, outras,
     costumaMs: s.estimativa?.ateOFimMs ?? s.estimativa?.tipicoMs, conta: s.pr?.account,
   });
+  // A barra com a porcentagem e quando termina é a medida do progresso; ao lado fica só o tempo
+  // decorrido. O "típico" competia com a barra e saiu (a conta que posta continua na postagem).
   const tempo = s.startedAt ? tempoDecorrido(agora - s.startedAt) : '';
-  return <Faixa andamento={andamento} de={de} tempo={tempo} acao={acao} />;
+  const apoio = andamento.apoio.startsWith('típico') ? '' : andamento.apoio;
+  return <Faixa andamento={{ ...andamento, apoio }} de={de} tempo={tempo} acao={acao} />;
 }
 
 interface PropsDaSessao {
@@ -97,15 +95,14 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
       url={s.pr?.url}
       autor={s.pr?.author}
       titulo={s.pr?.title || de}
-      contexto={contextoDaSessao(s)}
+      contexto={[contextoDaSessao(s), s.card && etapa > CARD ? `card ${s.card}` : ''].filter(Boolean).join(' · ')}
       estado={mudo ? 'em análise, sem sinal do modelo' : 'em análise'}
       botoes={(
         <>
           <BotaoOcupado texto={etapa >= POSTAGEM ? 'Postando' : 'Revisando'} de={de} chave={chave || undefined} />
-          {chave ? <Secundarias><AbrirNoGitHub chave={chave} url={s.pr?.url} /></Secundarias> : null}
+          {chave ? <AbrirNoGitHub icone chave={chave} url={s.pr?.url} /> : null}
         </>
       )}
-      pilulas={pilulasQueInformam(pilulasDaSessao(etapa, s.card))}
     >
       <FaixaDaSessao sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de} acao={acao} />
       {!s.cancelled && s.cancellable === false ? <p className={estilos.nota}>A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
@@ -137,7 +134,7 @@ export function CartaoDaFalha({ falha: f, iniciadaEm, controle }: PropsDaFalha) 
       {iniciadaEm === undefined && f.url ? (
         <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: f.url, falhou: true, alvo: f.chave, nome: de } }]} controle={controle} />
       ) : null}
-      <AbrirNoGitHub chave={f.chave} url={f.url} />
+      <AbrirNoGitHub icone chave={f.chave} url={f.url} />
     </>
   );
   return (
@@ -150,7 +147,6 @@ export function CartaoDaFalha({ falha: f, iniciadaEm, controle }: PropsDaFalha) 
       contexto=""
       estado={iniciadaEm !== undefined ? 'iniciando a revisão' : 'a sessão terminou sem resultado'}
       botoes={botoes}
-      pilulas={pilulasQueInformam(pilulasDaFalha(f.etapa))}
     >
       {iniciadaEm !== undefined ? <FaixaIniciando desde={iniciadaEm} de={de} /> : (
         <Faixa andamento={andamento} de={de} tempo={tempo} />
@@ -178,7 +174,7 @@ const NENHUMA_INICIADA: ReadonlyMap<string, number> = new Map<string, number>();
 export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENHUMA_FALHA, iniciadas = NENHUMA_INICIADA, desvio = 0, controle }: Props) {
   const vazio = !sessoes.length && !falhas.length;
   return (
-    <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, tom: 'marca', rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
+    <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
       {vazio ? <p className={ui.vazio}>Nenhuma sessão em curso.</p> : (
         <div className={estilos.cartoes}>
           {sessoes.map((s) => (

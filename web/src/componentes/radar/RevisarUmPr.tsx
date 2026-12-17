@@ -62,7 +62,7 @@ export const RevisarUmPr = memo(function RevisarUmPr({ checagem, controle }: { c
         className={ui.gaveta}
         onToggle={(evento) => { if (evento.currentTarget.open) campo.current?.focus(); }}
       >
-        <summary ref={botao} className={ui.botao}>Revisar um PR</summary>
+        <summary ref={botao} className={`${ui.botao} ${ui.primario}`}>Revisar um PR</summary>
         <div className={ui.painel}>
           <form className={estilos.formDoPainel} onSubmit={(evento) => { void aoEnviar(evento); }} noValidate>
             <label htmlFor={idDoCampo} className={ui.rotulo}>URL do PR</label>

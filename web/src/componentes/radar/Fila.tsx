@@ -12,6 +12,7 @@
 // Ao clicar em Revisar agora o cartão vira "Iniciando a revisão." na hora, antes do motor; e o
 // PR cuja última sessão sumiu sem resultado mostra a falha no próprio cartão, com Tentar de novo;
 // ela some sozinha (useFalhas), sem botão de dispensar.
+import { Hourglass } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import type { Retentativa } from '@/contratos/de-fora';
 import type { DetalheDaEspera, EsperaConflito, Estacionado, InicioAutomatico, ItemDaFila, PrEmEspera } from '@/contratos/radar';
@@ -20,7 +21,7 @@ import { andamentoDaFalha, contextoDaFila, pilulasDaFalha, tempoDecorrido, texto
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr, textoDaEspera, textoDoEstacionado } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, FaixaDaFila, Secundarias } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, FaixaDaFila } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -67,18 +68,18 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
 }) {
   const nome = nomeDoPr(pr.key);
   const base = { alvo: pr.key, nome };
-  const marcas = (
-    <>
-      {pr.isDraft ? <Chip pequeno>rascunho</Chip> : null}
-      {parada ? <Chip pequeno tom="ruim">parada</Chip> : null}
-      {conflito ? <Chip pequeno tom="aviso">em conflito</Chip> : null}
-    </>
-  );
-  const comum = { chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, contexto: contextoDaFila(pr), marcas, linha: true };
+  // um sinal por estado: a parada e o conflito estão na frase de baixo, sem chip repetindo; só o
+  // rascunho, que não tem frase, ganha marca
+  const marcas = pr.isDraft ? <Chip pequeno>rascunho</Chip> : undefined;
+  const comum = {
+    chave: pr.key, url: pr.url, autor: pr.author, titulo: pr.title || nome, contexto: contextoDaFila(pr), marcas, linha: true,
+    inicio: <span aria-hidden="true">{posicao}º</span>,
+  };
+  const github = <AbrirNoGitHub icone chave={pr.key} url={pr.url} />;
 
   if (iniciadaEm !== undefined) {
     return (
-      <Cartao {...comum} tom="rodando" estado="iniciando a revisão" botoes={<><BotaoOcupado texto="Revisando" de={nome} chave={pr.key} /><Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias></>}>
+      <Cartao {...comum} tom="rodando" estado="iniciando a revisão" botoes={<>{github}<BotaoOcupado texto="Revisando" de={nome} chave={pr.key} /></>}>
         <FaixaIniciando desde={iniciadaEm} de={nome} />
       </Cartao>
     );
@@ -92,12 +93,12 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
         pilulas={pilulasDaFalha(falha.etapa)}
         botoes={(
           <>
+            {github}
             <AcoesDoItem
               pequeno
-              botoes={[{ acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }, { acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }]}
+              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }]}
               controle={controle}
             />
-            <Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias>
           </>
         )}
       >
@@ -120,15 +121,12 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
       estado={`${posicao}º na fila`}
       botoes={(
         <>
-          <Secundarias>
-            <AbrirNoGitHub chave={pr.key} url={pr.url} />
-            <AcoesDoItem
-              pequeno
-              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url } }]}
-              controle={controle}
-            />
-          </Secundarias>
-          <span className={estilos.posicao} aria-hidden="true">{posicao}º</span>
+          {github}
+          <AcoesDoItem
+            pequeno
+            botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url } }]}
+            controle={controle}
+          />
         </>
       )}
     >
@@ -165,9 +163,9 @@ export const Fila = memo(function Fila({
           />
         ))}
         {emEspera.map((pr) => {
-          const detalhe = de(detalhes, pr.key);
-          const vaga = detalhe?.posicao !== undefined ? `Esperando vaga · ${detalhe.posicao}º` : 'Esperando vaga';
           const nome = nomeDoPr(pr.key);
+          // já saiu da fila e espera vaga de execução: sem botão (um segundo disparo abriria duas
+          // revisões do mesmo commit), com o relógio na coluna da esquerda e o motivo embaixo
           return (
             <Cartao
               key={`espera:${pr.key}`}
@@ -177,12 +175,13 @@ export const Fila = memo(function Fila({
               url={pr.url}
               autor={pr.author}
               titulo={pr.title || nome}
-              contexto=""
+              contexto="esperando vaga"
               estado="esperando vaga de execução"
-              marcas={<Chip pequeno tom="aviso">{vaga}</Chip>}
-              botoes={<Secundarias><AbrirNoGitHub chave={pr.key} url={pr.url} /></Secundarias>}
+              inicio={<Hourglass aria-hidden="true" />}
+              tomDoInicio="aviso"
+              botoes={<AbrirNoGitHub icone chave={pr.key} url={pr.url} />}
             >
-              <FaixaDaFila texto={textoDaEspera(detalhe)} ponto="aviso" />
+              <FaixaDaFila texto={textoDaEspera(de(detalhes, pr.key))} />
             </Cartao>
           );
         })}

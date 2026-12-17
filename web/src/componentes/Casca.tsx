@@ -13,6 +13,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { marcarCarga } from '@/movimento/carga';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import { ABA_INICIAL, ABAS } from '@/navegacao/abas';
@@ -72,6 +73,10 @@ export function Casca({ children, app = appDoNavegador }: Props) {
   useEffect(() => {
     if (app.store.ler().entrouAgora) conteudo.current?.focus();
   }, [app]);
+
+  // A troca de aba e o estado inteiro que chega do motor são cargas: o que nasce nelas não anima.
+  const estadoEmDia = useApp((e) => e.estadoEmDia, app);
+  useEffect(() => { marcarCarga(); }, [caminho, estadoEmDia]);
 
   function sair() {
     if (!saindo) void app.sair();

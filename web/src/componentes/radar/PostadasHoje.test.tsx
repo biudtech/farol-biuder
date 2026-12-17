@@ -59,7 +59,7 @@ describe('seção Postadas hoje', () => {
     expect(screen.getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
   });
 
-  it('só as de hoje e publicadas, uma linha por revisão, com o parecer num chip na cor do que saiu', () => {
+  it('só as de hoje e publicadas, uma linha por revisão, com o desfecho em ícone e palavra na cor do que saiu', () => {
     render(
       <PostadasHoje
         agora={AGORA}
@@ -77,15 +77,15 @@ describe('seção Postadas hoje', () => {
     expect(cartoes.every((c) => c.getAttribute('data-linha') === 'sim')).toBe(true);
     expect(cartoes[0]?.getAttribute('aria-label')).toBe('dono/repo#12: Aprovação. Publicado automaticamente.');
     expect(parecer(cartoes[0] as HTMLElement, 'Aprovado').getAttribute('data-tom')).toBe('ok');
-    expect(parecer(cartoes[1] as HTMLElement, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
+    expect(parecer(cartoes[1] as HTMLElement, 'Pediu mudanças').getAttribute('data-tom')).toBe('falha');
     expect(parecer(cartoes[2] as HTMLElement, 'Comentado').getAttribute('data-tom')).toBe('aviso');
   });
 
-  it('a linha leva ao resultado e ao GitHub, sem faixa de etapas nem barra', () => {
+  it('o título leva ao resultado, o ícone ao GitHub, sem faixa de etapas nem barra', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
     expect(screen.queryByRole('group', { name: /^Andamento da revisão/ })).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ver resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=d1&pr=dono%2Frepo%2312');
+    expect(screen.getByRole('link', { name: /, ver o resultado de dono\/repo#12$/ }).getAttribute('href')).toBe('/historico?id=d1&pr=dono%2Frepo%2312');
     expect(screen.getByRole('link', { name: /Abrir no GitHub/ }).getAttribute('href')).toBe(URL);
   });
 
@@ -104,7 +104,7 @@ describe('seção Postadas hoje', () => {
     await act(async () => {});
     expect(cliente.get).toHaveBeenCalledTimes(1);
     expect(cliente.get.mock.calls[0]?.[0]).toBe('/api/decision?key=dono%2Frepo%2312&id=d1');
-    expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('ruim');
+    expect(parecer(cartao, 'Pediu mudanças · 1 bloqueio').getAttribute('data-tom')).toBe('falha');
     expect(within(cartao).getByText(/^postado às \d\d:\d\d · 3ª rodada · card BT-7$/)).toBeTruthy();
     expect(within(cartao).getByText(/^Editar falha sempre com o histórico vazio/)).toBeTruthy();
   });

@@ -261,6 +261,7 @@
 /* A lista de linhas (Fila, Postadas hoje): uma superfície só, com o traço fino entre as linhas,
    no lugar de um cartão por PR. */
 .linhas {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -270,12 +271,9 @@
 }
 .linhas > * + * { border-top: 1px solid var(--borda-suave); }
 
-/* A cascata: cada linha entra 30 ms depois da anterior, até a oitava; o resto entra junto. */
-.linhas > :nth-child(2), .cartoes > :nth-child(2) { animation-delay: calc(var(--cascata) * 1); }
-.linhas > :nth-child(3), .cartoes > :nth-child(3) { animation-delay: calc(var(--cascata) * 2); }
-.linhas > :nth-child(4), .cartoes > :nth-child(4) { animation-delay: calc(var(--cascata) * 3); }
-.linhas > :nth-child(5), .cartoes > :nth-child(5) { animation-delay: calc(var(--cascata) * 4); }
-.linhas > :nth-child(6), .cartoes > :nth-child(6) { animation-delay: calc(var(--cascata) * 5); }
-.linhas > :nth-child(7), .cartoes > :nth-child(7) { animation-delay: calc(var(--cascata) * 6); }
-.linhas > :nth-child(n+8), .cartoes > :nth-child(n+8) { animation-delay: calc(var(--cascata) * 7); }
+/* o aviso do motor: a frase em português e, recolhido, o erro técnico como veio */
+.textoDoAviso { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.detalheDoAviso { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
+.detalheDoAviso > summary { cursor: pointer; width: fit-content; }
+.detalheDoAviso > code { display: block; margin-top: var(--esp-1); overflow-wrap: anywhere; }
 

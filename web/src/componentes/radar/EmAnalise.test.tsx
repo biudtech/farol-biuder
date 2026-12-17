@@ -39,7 +39,6 @@ const cartao = () => screen.getByRole('article');
 const faixa = () => screen.getByRole('group', { name: 'Andamento da revisão de PR #12 de dono/repo' });
 const etapas = () => within(faixa()).getAllByRole('listitem');
 const estados = () => etapas().map((li) => li.getAttribute('data-estado'));
-const pilulas = () => within(screen.getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent);
 
 function montar(s: SessaoAtiva, feeds: Record<string, { t: number; k: string; text: string }[]> = {}, outras: SessaoAtiva[] = []) {
   const { controle, disparar } = controleFalso();
@@ -84,7 +83,8 @@ describe('seção Em análise: o cartão', () => {
     expect(fontes?.querySelector('[class*="giro"]')).toBeTruthy();
     expect(within(faixa()).getByText('18 s')).toBeTruthy();
     expect(within(faixa()).getByText('Buscando o código do PR, com 1 outra revisão em andamento.')).toBeTruthy();
-    expect(within(faixa()).getByText('típico 7 min')).toBeTruthy();
+    // o típico competia com a barra e saiu; o tempo decorrido fica
+    expect(within(faixa()).queryByText(/típico/)).toBeNull();
     // a barra única é a porcentagem da revisão inteira, grande ao lado
     expect(within(faixa()).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
     expect(within(faixa()).getByText('5%')).toBeTruthy();
@@ -104,10 +104,11 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
   });
 
-  it('o card lido vira a única pílula; o perfil do Claude fica fora do Radar', () => {
+  it('o card lido vai para a linha de contexto, sem pílula; o perfil do Claude fica fora do Radar', () => {
     const { controle } = controleFalso();
     render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} />);
-    expect(pilulas()).toEqual(['✓CardBT-3120 lido']);
+    expect(screen.getByText(/card BT-3120$/)).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
     expect(screen.queryByText(/Claude:/)).toBeNull();
   });
 

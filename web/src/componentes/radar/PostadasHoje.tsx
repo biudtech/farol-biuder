@@ -9,16 +9,17 @@
 // mais recentes: num dia cheio, as mais antigas do dia ficam só no Histórico, e o link do
 // cabeçalho leva para lá.
 import Link from 'next/link';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { CircleCheck, CircleDashed, CircleX, MessageCircle } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
-import { Chip, Secao, ui, type Tom } from '@/componentes/ui';
+import { Secao, ui } from '@/componentes/ui';
 import { caminhoDoDetalhe } from '@/historico/consulta';
 import { contextoDaPostada, pilulasDaPostada, type TomDaPilula } from '@/radar/cartao';
 import { nomeDoPr } from '@/radar/formato';
 import { postadasDeHoje, type Postada } from '@/radar/postadas';
 import type { Cliente } from '@/transporte/cliente';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, FaixaDaFila, Secundarias } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, estilosDoCartao, FaixaDaFila } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -57,8 +58,15 @@ function useDetalhes(postadas: readonly Postada[], cliente: Pick<Cliente, 'get'>
   return detalhes;
 }
 
-// O parecer no chip, na cor do que saiu: aprovado verde, pediu mudanças vermelho, comentado âmbar.
-const TOM_DO_PARECER: Record<TomDaPilula, Tom> = { ok: 'ok', falha: 'ruim', aviso: 'aviso', neutro: 'neutro' };
+// O desfecho na cor do que saiu (aprovado verde, pediu mudanças vermelho, comentado âmbar): o ícone na
+// coluna da esquerda e a palavra à direita. A cor nunca vai sozinha.
+const TOM_DO_PARECER: Record<TomDaPilula, 'ok' | 'falha' | 'aviso' | undefined> = { ok: 'ok', falha: 'falha', aviso: 'aviso', neutro: undefined };
+const ICONE_DO_PARECER: Record<TomDaPilula, ReactNode> = {
+  ok: <CircleCheck aria-hidden="true" />,
+  falha: <CircleX aria-hidden="true" />,
+  aviso: <MessageCircle aria-hidden="true" />,
+  neutro: <CircleDashed aria-hidden="true" />,
+};
 
 function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   p: Postada;
@@ -70,11 +78,6 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   const nome = nomeDoPr(p.chave);
   const parecer = pilulasDaPostada(p.acao, p.card, detalhe, carregando)[2];
   const bloqueio = p.acao === 'request_changes' ? detalhe?.achados?.find((a) => a.severidade === 'blocking')?.titulo : undefined;
-  const verResultado = (
-    <Link className={`${ui.botao} ${ui.fantasma} ${ui.pequeno}`} href={p.endereco}>
-      Ver resultado{' '}<span className={ui.soLeitor}>de {p.chave}</span>
-    </Link>
-  );
   let revisar = null;
   if (iniciadaEm !== undefined) revisar = <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />;
   else if (p.url && controle) {
@@ -90,16 +93,20 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
       titulo={p.titulo}
       contexto={contextoDaPostada(p, detalhe)}
       estado={iniciadaEm !== undefined ? 'iniciando a revisão' : p.desfecho}
+      hrefDoTitulo={p.endereco}
+      rotuloDoLink={`ver o resultado de ${p.chave}`}
+      inicio={parecer ? ICONE_DO_PARECER[parecer.tom] : undefined}
+      tomDoInicio={parecer ? TOM_DO_PARECER[parecer.tom] : undefined}
       botoes={(
         <>
-          <Secundarias>{revisar}<AbrirNoGitHub chave={p.chave} url={p.url} /></Secundarias>
-          {parecer && iniciadaEm === undefined ? <Chip tom={TOM_DO_PARECER[parecer.tom]}>{parecer.texto}</Chip> : null}
-          {verResultado}
+          {parecer && iniciadaEm === undefined ? <span className={estilosDoCartao.desfecho} data-tom={TOM_DO_PARECER[parecer.tom]}>{parecer.texto}</span> : null}
+          {revisar}
+          <AbrirNoGitHub icone chave={p.chave} url={p.url} />
         </>
       )}
     >
       {iniciadaEm !== undefined ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
-      {iniciadaEm === undefined && bloqueio ? <FaixaDaFila texto={bloqueio} ponto="falha" /> : null}
+      {iniciadaEm === undefined && bloqueio ? <FaixaDaFila texto={bloqueio} /> : null}
     </Cartao>
   );
 }

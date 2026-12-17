@@ -1,10 +1,13 @@
 /* O cartão único de um PR, no Design System 1.0: superfície branca, raio 24 e sombra fina no lugar
-   da borda. O estado não pinta a borda: ele está escrito no rodapé, nas pílulas e no nome do
-   cartão, e a cor fica só no ponto, no chip e na barra (cor só onde informa). A revisão que roda
-   ganha o anel da primária, o único destaque do Radar. Só as variáveis de globals.css: texto de
-   estado usa as variáveis -texto (pares de src/tema/contraste.test.ts). */
+   da borda. O estado não pinta a borda: ele está escrito no texto, e a cor fica só no ponto, no
+   ícone e na barra (cor só onde informa). Só as variáveis de globals.css: texto de estado usa as
+   variáveis -texto (pares de src/tema/contraste.test.ts).
+
+   O layout é decidido pela largura do próprio cartão (container query), não pela da janela: o
+   mesmo cartão cabe no Radar com o menu lateral, num tablet ou no celular sem esmagar o título. */
 
 .cartao {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
@@ -13,40 +16,61 @@
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
-  animation: entra var(--dur-entrada) var(--curva-entrada) both;
 }
-.cartao[data-tom="rodando"] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
+/* Só o item que chega depois da carga entra com movimento (o PR novo na fila, a revisão que acabou
+   de ser postada). A carga da tela não anima: é uma tela vista o dia inteiro. */
+.cartao[data-novo="sim"] { animation: entra var(--dur-entrada) var(--curva-entrada) both; }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
 
-/* A linha de uma lista: sem caixa própria. A superfície, o raio e o traço entre as linhas são da
-   lista (.linhas, em Radar.module.css); a linha só ganha o fundo do ponteiro. */
+/* A linha de uma lista: sem caixa própria. A superfície e o raio são da lista (.linhas, em
+   Radar.module.css); a linha ganha o fundo do ponteiro. Sem avatar: o autor está escrito, e a
+   coluna da esquerda é a do que importa (a posição na fila, o desfecho da revisão). */
 .cartao[data-linha="sim"] {
   gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-5);
+  padding: var(--esp-3) var(--esp-5);
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-  transition: background-color .15s;
+  transition: background-color var(--dur-rapida) var(--curva-entrada);
 }
 .cartao[data-linha="sim"]:hover { background: var(--hover); }
-.cartao[data-linha="sim"] .cabeca { align-items: center; }
-.cartao[data-linha="sim"] .avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
-.cartao[data-linha="sim"] .titulo { font-size: var(--text-subhead); line-height: 20px; font-weight: 600; }
-.cartao[data-linha="sim"] .linhaDaChave { font-size: var(--text-footnote); line-height: 16px; }
-.cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-4)); }
-
-/* As ações secundárias aparecem com o ponteiro ou o foco na linha (no computador). */
-.secundarias { display: inline-flex; align-items: center; gap: var(--esp-1); }
-@media (hover: hover) and (pointer: fine) {
-  .secundarias { opacity: 0; transition: opacity var(--dur-rapida) var(--curva-entrada); }
-  .cartao:hover .secundarias, .cartao:focus-within .secundarias { opacity: 1; }
+.cartao[data-linha="sim"] .cabeca { align-items: center; gap: var(--esp-3); }
+.cartao[data-linha="sim"] .titulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+/* a meta da linha fica numa linha só, com reticências: nunca quebra com o ponto abrindo a linha */
+.cartao[data-linha="sim"] .linhaDaChave {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-footnote);
+  line-height: var(--text-footnote--line-height);
 }
+.cartao[data-linha="sim"] .linhaDaChave > * + *::before { content: "·"; margin: 0 var(--esp-2); color: var(--apagado); }
+.cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-3)); }
+
+/* a coluna da esquerda da linha: a posição na fila, o ícone do desfecho, a espera */
+.inicio {
+  flex: 0 0 var(--esp-7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--esp-7);
+  color: var(--muted);
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.inicio svg { width: 20px; height: 20px; }
+.inicio[data-tom="ok"] { color: var(--ok-texto); }
+.inicio[data-tom="falha"] { color: var(--danger-texto); }
+.inicio[data-tom="aviso"] { color: var(--aviso-texto); }
 
 .cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); min-width: 0; }
 .avatar {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   object-fit: cover;
   display: flex;
@@ -54,10 +78,11 @@
   justify-content: center;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
   font-weight: 600;
 }
-.avatar[data-pequeno="sim"] { flex-basis: 40px; width: 40px; height: 40px; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.avatar[data-pequeno="sim"] { flex-basis: 32px; width: 32px; height: 32px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
 .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
 .linhaDaChave {
   display: flex;
@@ -66,20 +91,43 @@
   gap: var(--esp-1) var(--esp-2);
   min-width: 0;
   font-size: var(--text-subhead);
-  line-height: 20px;
+  line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
 .chave { font-weight: 500; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
-a.chave:hover { color: var(--link); }
-.quem { overflow-wrap: anywhere; }
-.meta { overflow-wrap: anywhere; }
-.quem::before, .meta::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
-.titulo { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 24px; color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
-.cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: 20px; }
-.botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
+a.chave:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.quem, .meta { overflow-wrap: anywhere; }
+.linhaDaChave > * + *::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
+.titulo { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: var(--text-body--line-height); color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
+.linkDoTitulo { color: inherit; text-decoration: none; }
+.linkDoTitulo:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+/* a linha inteira leva ao resultado: o link do título cobre a linha, e os botões ficam por cima */
+.cartao[data-linha="sim"]:has(.linkDoTitulo) { position: relative; }
+.cartao[data-linha="sim"] .linkDoTitulo::after { content: ""; position: absolute; inset: 0; }
+.cartao[data-linha="sim"] .botoes, .cartao[data-linha="sim"] .chave { position: relative; z-index: 1; }
+.desfecho { font-weight: 600; }
+.desfecho[data-tom="ok"] { color: var(--ok-texto); }
+.desfecho[data-tom="falha"] { color: var(--danger-texto); }
+.desfecho[data-tom="aviso"] { color: var(--aviso-texto); }
+.cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); flex-shrink: 0; }
 .botaoLink { text-decoration: none; white-space: nowrap; }
 .botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
+
+/* o "Abrir no GitHub" em ícone: o mesmo alvo de 40 px dos botões, sem texto à vista */
+.icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
+}
+.icone:hover { background: var(--surface-2); color: var(--text); }
+.icone svg { width: 18px; height: 18px; }
 
 /* as pílulas: chips arredondados na cor do estado, com o texto do mesmo estado */
 .pilulas { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
@@ -92,7 +140,7 @@ a.chave:hover { color: var(--link); }
   color: var(--neutro-texto);
   font-size: var(--text-footnote);
   font-weight: 500;
-  line-height: 16px;
+  line-height: var(--text-footnote--line-height);
   overflow-wrap: anywhere;
 }
 .pilula[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
@@ -102,23 +150,21 @@ a.chave:hover { color: var(--link); }
 .rotuloDaPilula { margin-right: var(--esp-1); font-weight: 500; }
 .rotuloDaPilula::after { content: ":"; }
 
-/* a faixa: a barra única, as etapas e o rodapé */
+/* a faixa: a barra única com a porcentagem e quando termina na mesma linha, e o rodapé */
 .faixa { display: flex; flex-direction: column; gap: var(--esp-3); }
-.percentual { display: flex; align-items: center; gap: var(--esp-4); }
+.percentual { display: flex; align-items: center; gap: var(--esp-3); }
 .numero {
-  min-width: 56px;
-  font-size: var(--text-title-3);
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
   font-weight: 600;
-  line-height: 28px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
-.barra { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.barra[data-indefinida="sim"] { height: 6px; }
-.barra svg { display: block; width: 100%; height: 8px; }
+.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--esp-3); }
+.barra { position: relative; display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.barra svg { display: block; width: 100%; height: 6px; }
 .cheio { fill: var(--accent); transition: width .6s linear; }
-.legenda { font-size: var(--text-footnote); font-weight: 400; line-height: 16px; color: var(--muted); }
+.legenda { flex: none; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); white-space: nowrap; }
 .corre { position: absolute; top: 0; bottom: 0; left: 0; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
 @keyframes correDaFaixa { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
 
@@ -135,16 +181,9 @@ a.chave:hover { color: var(--link); }
   padding: 0;
   list-style: none;
 }
-.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; font-size: var(--text-footnote); font-weight: 400; line-height: 16px; color: var(--muted); }
+.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .tracoDaEtapa { position: relative; display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.etapa[data-estado="feita"] { color: var(--muted); }
-.etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); }
-.etapa[data-estado="agora"] { color: var(--text); font-weight: 600; }
-.etapa[data-estado="agora"] .tracoDaEtapa { background: var(--accent); }
-.etapa[data-estado="erro"] { color: var(--danger-texto); font-weight: 600; }
-.etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger); }
 .nomeDaEtapa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* a etapa da vez pulsa no traço; com movimento reduzido fica parada */
 .giro { position: absolute; inset: 0; background: var(--surface); opacity: .35; animation: giroDaEtapa 1.2s ease-in-out infinite; }
 @keyframes giroDaEtapa { 0%, 100% { opacity: 0; } 50% { opacity: .35; } }
 
@@ -155,7 +194,7 @@ a.chave:hover { color: var(--link); }
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
   font-size: var(--text-subhead);
-  line-height: 20px;
+  line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
 .textoDoRodape { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; color: var(--text); overflow-wrap: anywhere; }
@@ -178,22 +217,21 @@ a.chave:hover { color: var(--link); }
   .corre { width: 100%; opacity: .45; transform: none; }
 }
 
-/* Janela estreita: os botões descem para baixo do título, a porcentagem encolhe e as etapas ficam
-   só com o traço e o nome menor. */
-@media (max-width: 760px) {
-  .cartao { padding: var(--esp-4); }
+/* Cartão estreito (celular, tablet com o menu, janela dividida): os botões descem para baixo do
+   título, alinhados com ele; na linha, a coluna da esquerda e o título continuam lado a lado. */
+@container (max-width: 560px) {
   .cabeca { flex-wrap: wrap; }
   .botoes { flex-basis: 100%; justify-content: flex-start; }
-  .numero { min-width: 0; }
-  /* no celular cada pedaço da linha de contexto ganha a própria linha, sem o ponto que abriria
-     a linha quebrada; e o "Abrir no GitHub" sai, porque a chave do PR já é o link para lá */
-  .meta { flex-basis: 100%; }
-  .meta::before, .quem::before { content: none; }
-  .botaoLink { display: none; }
-  /* a linha da lista: as ações descem para baixo do título, alinhadas com ele, e a data sai */
-  .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; align-items: flex-start; }
-  .cartao[data-linha="sim"] .botoes { flex-basis: 100%; justify-content: flex-start; padding-left: calc(var(--esp-7) + var(--esp-4)); }
+  /* cartão estreito: cada pedaço da linha de contexto na própria linha, sem o ponto que abriria a
+     linha quebrada (a linha da lista continua numa linha só, com reticências) */
+  .cartao:not([data-linha="sim"]) .linhaDaChave > * { flex-basis: 100%; }
+  .cartao:not([data-linha="sim"]) .linhaDaChave > *::before { content: none; }
+  .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; }
+  .cartao[data-linha="sim"] .botoes { padding-left: calc(var(--esp-7) + var(--esp-3)); }
   .cartao[data-linha="sim"] .botoes:not(:has(button, a)) { display: none; }
-  .cartao[data-linha="sim"] .meta { display: none; }
   .cartao[data-linha="sim"] .faixa { padding-left: 0; }
+}
+@media (max-width: 767px) {
+  .cartao { padding: var(--esp-4); }
+  .cartao[data-linha="sim"] { padding: var(--esp-3) var(--esp-4); }
 }
