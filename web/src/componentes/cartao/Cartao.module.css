@@ -317,6 +317,9 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 /* Cartão estreito (celular, tablet com o menu, janela dividida): os botões descem para baixo do
    título, alinhados com ele; na linha, a coluna da esquerda e o título continuam lado a lado. */
 @container (max-width: 560px) {
+  /* a seta de abrir não cai sozinha numa linha: fica no canto de cima, ao lado do título */
+  .cartao[data-expansivel="sim"] .cabeca { position: relative; padding-right: calc(var(--esp-7) + var(--esp-3)); }
+  .cartao[data-expansivel="sim"] .cabeca > button[aria-controls] { position: absolute; top: var(--esp-1); right: calc(var(--esp-2) * -1); }
   .resumo { flex-basis: 100%; padding-left: calc(var(--esp-7) + var(--esp-3)); }
   .miniBarra { flex: 1 1 auto; width: auto; }
   .dentroDaGaveta { padding-left: var(--esp-4); padding-right: var(--esp-4); }
