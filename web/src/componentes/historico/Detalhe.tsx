@@ -10,6 +10,7 @@
 // execução, rodadas, etapas e o review completo), tudo fechado, cada um com o resumo na própria linha. O foco vai
 // ao título ao abrir, e Escape fecha. As ações são duas: revisar de novo e, quando o PR tem
 // contestação registrada, o desfecho dela.
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import type { AchadoDaRevisao, Contestacao as Registro, Revisao, SessaoDaRodada } from '@/contratos/historico';
 import { textoDaSessao } from '@/historico/cartao';
@@ -115,10 +116,12 @@ function Achados({ revisao: r, nivel }: { revisao: Revisao; nivel: NivelDoTitulo
   if (!r.blockedReason && !r.achados?.length && !r.reasons.length && !r.attention.length) return null;
   return (
     <Secao titulo="Achados" nivel={nivel}>
-      {r.blockedReason ? <Achado rotulo="Bloqueio" tom="ruim" aberta motivo={{ text: r.blockedReason, kind: 'gate' }} /> : null}
-      {(r.achados ?? []).map((a, i) => <AchadoDaSessao key={`s${i}`} achado={a} />)}
-      {r.reasons.map((m, i) => <Achado key={`m${i}`} rotulo="Motivo" tom="ruim" motivo={m} />)}
-      {r.attention.map((m, i) => <Achado key={`a${i}`} rotulo="Ponto de atenção" tom="aviso" motivo={m} />)}
+      <div className={estilos.grupoDeLinhas}>
+        {r.blockedReason ? <Achado rotulo="Bloqueio" tom="ruim" aberta motivo={{ text: r.blockedReason, kind: 'gate' }} /> : null}
+        {(r.achados ?? []).map((a, i) => <AchadoDaSessao key={`s${i}`} achado={a} />)}
+        {r.reasons.map((m, i) => <Achado key={`m${i}`} rotulo="Motivo" tom="ruim" motivo={m} />)}
+        {r.attention.map((m, i) => <Achado key={`a${i}`} rotulo="Ponto de atenção" tom="aviso" motivo={m} />)}
+      </div>
     </Secao>
   );
 }
@@ -402,12 +405,14 @@ export function Analise({ revisao: r, registro, controle, perfis, idDoReview, ni
       <Achados revisao={r} nivel={nivel} />
 
       <Secao titulo="Mais detalhes" nivel={nivel}>
-        {r.criteriosDoCard ? <CriteriosDoCard criterios={r.criteriosDoCard} card={r.card} /> : null}
-        {r.checks ? <ChecksDoHead checks={r.checks} /> : null}
-        <Execucao revisao={r} perfis={perfis} nivel={dentro} />
-        {r.rounds || r.rodadasDoPr ? <Rodadas rodadas={r.rounds} doPr={r.rodadasDoPr} /> : null}
-        {r.stages ? <Etapas etapas={r.stages} /> : null}
-        <ReviewCompleto revisao={r} id={idDoReview} nivelDoTexto={nivelDoTexto} />
+        <div className={estilos.grupoDeLinhas}>
+          {r.criteriosDoCard ? <CriteriosDoCard criterios={r.criteriosDoCard} card={r.card} /> : null}
+          {r.checks ? <ChecksDoHead checks={r.checks} /> : null}
+          <Execucao revisao={r} perfis={perfis} nivel={dentro} />
+          {r.rounds || r.rodadasDoPr ? <Rodadas rodadas={r.rounds} doPr={r.rodadasDoPr} /> : null}
+          {r.stages ? <Etapas etapas={r.stages} /> : null}
+          <ReviewCompleto revisao={r} id={idDoReview} nivelDoTexto={nivelDoTexto} />
+        </div>
       </Secao>
 
       {registro ? <Contestacao key={`${registro.outcome}|${registro.status ?? ''}|${registro.at ?? ''}`} revisao={r} registro={registro} controle={controle} nivel={nivel} /> : null}
@@ -491,7 +496,7 @@ export function Detalhe({ aberto, leitura, contestacoes, controle, perfis, aoFec
   return (
     <section className={estilos.detalhe} aria-label={nome ? `Revisão de ${nome}` : 'Revisão'}>
       <button type="button" className={`${ui.link} ${estilos.voltar}`} aria-label="Voltar ao Histórico" onClick={aoFechar}>
-        <span aria-hidden="true">← </span>Histórico
+        <ArrowLeft aria-hidden="true" className={estilos.iconeDoBotao} />Histórico
       </button>
 
       <div className={estilos.topoDoDetalhe}>

@@ -104,7 +104,9 @@ describe('Histórico: a lista', () => {
     const ontem = within(revisoes()).getByRole('region', { name: 'Ontem, 16 de novembro' });
     expect([...ontem.querySelectorAll('article')].map((c) => tituloDa(c as HTMLElement))).toEqual(['Título do PR 2', 'Título do PR 3']);
     // a hora em Brasília abre a linha de contexto do cartão
-    expect(within(ontem).getByText('22:30 · card BT-2')).toBeTruthy();
+    // a meta vem em pedaços, cada um com o seu ícone
+    expect(within(ontem).getByText('22:30')).toBeTruthy();
+    expect(within(ontem).getByText('card BT-2')).toBeTruthy();
   });
 
   it('sem a hora da resolução, o dia do grupo e a hora do cartão saem do mesmo instante, o da criação', async () => {
@@ -115,7 +117,8 @@ describe('Histórico: a lista', () => {
     await assentar();
     const grupos = within(revisoes()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(grupos).toEqual(['Hoje, 17 de novembro · 1 revisão']);
-    expect(within(revisoes()).getByText('11:00 · card BT-1')).toBeTruthy();
+    expect(within(revisoes()).getByText('11:00')).toBeTruthy();
+    expect(within(revisoes()).getByText('card BT-1')).toBeTruthy();
   });
 
   it('com mais de uma página, a contagem do dia diz que é desta página', async () => {
@@ -369,7 +372,7 @@ describe('Histórico: paginação e estados', () => {
     montar({ responder: tresPaginas });
     await assentar();
     const nav = screen.getByRole('navigation', { name: 'Páginas do histórico' });
-    expect(within(nav).getByText('Página 1 de 3 · 61 revisões')).toBeTruthy();
+    expect(within(nav).getByText('Página 1 de 3')).toBeTruthy();
     expect((within(nav).getByRole('button', { name: 'Página anterior' }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(nav).getByRole('button', { name: 'Próxima página' }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -635,7 +638,9 @@ describe('Histórico: detalhe da revisão', () => {
     await abrir();
     await assentar();
     const c = cartao();
-    expect(within(c).getByText(/^\d{2}:\d{2} · 2ª rodada · card BT-12$/)).toBeTruthy();
+    expect(within(c).getByText(/^\d{2}:\d{2}$/)).toBeTruthy();
+    expect(within(c).getByText('2ª rodada')).toBeTruthy();
+    expect(within(c).getByText('card BT-12')).toBeTruthy();
     // o selo do desfecho e o parecer na pílula
     expect(within(c).getAllByText('Pediu mudanças')).toHaveLength(2);
     const pilulas = within(c).getByRole('list', { name: 'Resumo' });
@@ -680,7 +685,7 @@ describe('Histórico: detalhe da revisão', () => {
     await assentar();
     await abrir();
     const mais = screen.getByRole('region', { name: 'Mais detalhes' });
-    const linhasDe = [...mais.querySelectorAll(':scope > details')] as HTMLDetailsElement[];
+    const linhasDe = [...mais.querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
     expect(linhasDe.map((l) => [l.getAttribute('aria-label'), l.open, l.querySelector('summary')?.children[1]?.textContent])).toEqual([
       ['Execução', false, 'Pedido de mudanças'],
       ['Rodadas', false, 'rodada 2 · 3 pendência(s)'],
@@ -1122,7 +1127,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
   };
   const responder = (decisao: unknown): Responder => (caminho) => (caminho.startsWith('/api/decisions') ? corpo(paginaDoMotor([daPagina])) : corpo({ found: true, decision: decisao }));
   const pedirAberta = `/historico?id=d12&pr=${encodeURIComponent('dono/repo#12')}`;
-  const linhasDe = () => [...screen.getByRole('region', { name: 'Mais detalhes' }).querySelectorAll(':scope > details')] as HTMLDetailsElement[];
+  const linhasDe = () => [...screen.getByRole('region', { name: 'Mais detalhes' }).querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
   const resumos = () => linhasDe().map((l) => [l.getAttribute('aria-label'), l.querySelector('summary')?.children[1]?.textContent]);
   const campos = (nome: string) => [...(linhasDe().find((l) => l.getAttribute('aria-label') === nome)?.querySelectorAll('dl > div') ?? [])]
     .map((par) => `${par.querySelector('dt')?.textContent}: ${par.querySelector('dd')?.textContent}`);
@@ -1240,7 +1245,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     await assentar();
     await assentar();
     const regiao = screen.getByRole('region', { name: 'Achados' });
-    const linhas = [...regiao.querySelectorAll(':scope > details')] as HTMLDetailsElement[];
+    const linhas = [...regiao.querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
     expect(linhas.map((l) => [l.getAttribute('aria-label'), l.open])).toEqual([
       ['Bloqueia: Editar falha sempre com o histórico vazio', true],
       ['Sugestão: Contador não volta', false],

@@ -13,15 +13,17 @@
 // As pendências da mesa (`decisions.pending` do snapshot) vêm antes, num grupo próprio: o front
 // não tem mais mesa, e elas não podem sumir. Aparecem como "nada postado", sem nenhuma ação de
 // mesa (aprovar, pedir mudanças, comentar, pular).
-import { memo, useId } from 'react';
+import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Ticket } from 'lucide-react';
+import { memo, useId, type MouseEvent, type ReactNode } from 'react';
 import type { Contestacao as Registro, Revisao } from '@/contratos/historico';
 import type { Pendencia } from '@/contratos/radar';
-import { contextoDoCartao, instanteDoCartao, rodapeDoCartao, temTextoDoReview, tomDoCartao } from '@/historico/cartao';
+import { instanteDoCartao, pedacosDoCartao, rodapeDoCartao, temTextoDoReview, tomDoCartao } from '@/historico/cartao';
 import { agruparPorDia, horaCurta, tituloDoGrupo } from '@/historico/dias';
+import type { Tom } from '../ui';
 import { foiPublicado, rotuloDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
 import { pilulasDaPostada } from '@/radar/cartao';
 import { nomeDoPr, prDaUrl } from '@/radar/formato';
-import { AbrirNoGitHub, Cartao, Rodape } from '../cartao/Cartao';
+import { AbrirNoGitHub, Cartao, Rodape, estilosDoCartao, type PedacoDaMeta } from '../cartao/Cartao';
 import { AcoesDoItem } from '../radar/AcoesDoItem';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { Bolinha, Chip, Linha, SetaDeAbrir, ui } from '../ui';
@@ -46,7 +48,42 @@ function meta(chave: string, autor: string | undefined, desfecho: string): strin
 function RevisarDeNovo({ chave, url, controle, primario }: { chave: string; url: string | undefined; controle: ControleDeAcoes; primario?: boolean }) {
   const pr = prDaUrl(url ?? '');
   if (!pr) return null;
-  return <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', alvo: chave, nome: nomeDoPr(chave), url: pr.url, deNovo: true }, primario }]} controle={controle} />;
+  return <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', alvo: chave, nome: nomeDoPr(chave), url: pr.url, deNovo: true }, primario, fantasma: !primario }]} controle={controle} />;
+}
+
+// O desfecho na coluna da esquerda, como nas Postadas hoje do Radar: aprovado verde, pediu
+// mudanças vermelho, comentado âmbar, nada postado no traço tracejado. O chip à direita repete em
+// texto: a cor nunca vai sozinha.
+const ICONE_DO_DESFECHO: Record<Tom, ReactNode> = {
+  ok: <CircleCheck aria-hidden="true" />,
+  ruim: <CircleX aria-hidden="true" />,
+  aviso: <MessageCircle aria-hidden="true" />,
+  neutro: <CircleDashed aria-hidden="true" />,
+  marca: <CircleDashed aria-hidden="true" />,
+};
+const TOM_DO_INICIO: Record<Tom, 'ok' | 'falha' | 'aviso' | undefined> = { ok: 'ok', ruim: 'falha', aviso: 'aviso', neutro: undefined, marca: undefined };
+
+// A meta da linha com um ícone por pedaço: a hora, a rodada e o card.
+const ICONE_DO_PEDACO = {
+  hora: <Clock aria-hidden="true" />,
+  rodada: <RotateCw aria-hidden="true" />,
+  card: <Ticket aria-hidden="true" />,
+} as const;
+
+function metaDaLinha(r: Revisao): PedacoDaMeta[] {
+  return pedacosDoCartao(r).map((p) => ({ icone: ICONE_DO_PEDACO[p.tipo], texto: p.texto }));
+}
+
+// O clique em qualquer ponto do cabeçalho da linha abre e fecha, como no Radar: é um atalho do
+// mouse que aperta a seta (o teclado e o leitor de tela usam a própria seta). Não vale quando o
+// clique cai num link, num botão ou num campo, nem quando a pessoa está selecionando texto.
+function aoClicarNaLista(evento: MouseEvent<HTMLElement>): void {
+  const alvo = evento.target as HTMLElement;
+  if (alvo.closest('a, button, input, select, textarea, summary, label')) return;
+  const selecao = window.getSelection();
+  if (selecao && !selecao.isCollapsed) return;
+  const cabeca = alvo.closest(`.${estilosDoCartao.cabeca}`);
+  cabeca?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click();
 }
 
 // A seta do cartão: um botão de verdade, com um nome fixo e o estado só em aria-expanded (o
@@ -101,13 +138,16 @@ const CartaoDaRevisao = memo(function CartaoDaRevisao({ revisao: daPagina, leitu
 
   return (
     <Cartao
+      linha
       tom={tomDoCartao(r)}
       chave={r.key}
       url={r.pr?.url}
       autor={r.pr?.author}
       titulo={r.pr?.title || r.key}
-      contexto={contextoDoCartao(r)}
+      contexto={metaDaLinha(r)}
       estado={desfecho}
+      inicio={ICONE_DO_DESFECHO[tomDoDesfecho(r)]}
+      tomDoInicio={TOM_DO_INICIO[tomDoDesfecho(r)]}
       botoes={(
         <>
           <Chip tom={tomDoDesfecho(r)}>{desfecho}</Chip>
@@ -130,12 +170,12 @@ const CartaoDaRevisao = memo(function CartaoDaRevisao({ revisao: daPagina, leitu
             acao={(
               <span className={estilos.acoesDoCartao}>
                 {texto !== 'sem' ? (
-                  <button type="button" className={`${ui.botao} ${ui.pequeno}`} aria-controls={idDoReview} onClick={verReview}>
+                  <button type="button" className={`${ui.botao} ${ui.fantasma} ${ui.pequeno}`} aria-controls={idDoReview} onClick={verReview}>
                     {texto === 'postado' ? 'Ver o review postado' : 'Ver o texto da revisão'}
                     {' '}<span className={ui.soLeitor}>de {nome}</span>
                   </button>
                 ) : null}
-                <AbrirNoGitHub chave={r.key} url={r.pr?.url} />
+                <AbrirNoGitHub icone chave={r.key} url={r.pr?.url} />
                 {prDaUrl(r.pr?.url ?? '') ? (
                   <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} primario={naoPostou} />
                 ) : (
@@ -173,6 +213,8 @@ export const Lista = memo(function Lista({ itens, agora, variasPaginas, abertoId
       {grupos.map((grupo) => (
         <section key={grupo.chave} className={estilos.grupoDoDia} aria-label={grupo.rotulo}>
           <h3 className={estilos.tituloDoDia}>{tituloDoGrupo(grupo.rotulo, grupo.itens.length, variasPaginas)}</h3>
+          {/* o clique no cabeçalho é atalho do mouse; o teclado usa a seta de cada linha */}
+          <div className={estilos.linhas} onClick={aoClicarNaLista}>
           {grupo.itens.map((revisao) => (
             <CartaoDaRevisao
               key={revisao.id}
@@ -184,6 +226,7 @@ export const Lista = memo(function Lista({ itens, agora, variasPaginas, abertoId
               controle={controle}
             />
           ))}
+          </div>
         </section>
       ))}
     </div>

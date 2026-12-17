@@ -9,6 +9,7 @@
 // botão Filtrar e mandam ao trocar; os que estão valendo aparecem embaixo como chips, cada um com
 // o seu X.
 import { Chip as ChipDoDs } from '@biudtech/ui';
+import { SlidersHorizontal } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PERIODOS, TETO_DA_BUSCA, rotuloDoPeriodo, type Consulta } from '@/historico/consulta';
 import { FILTROS_DE_DESFECHO } from '@/historico/rotulos';
@@ -89,7 +90,7 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
           type="search"
           value={texto}
           maxLength={TETO_DA_BUSCA}
-          placeholder="Buscar por repositório, PR, título ou autor"
+          placeholder="Buscar PR, título ou autor"
           autoComplete="off"
           spellCheck={false}
           aria-describedby={idDaDica}
@@ -98,7 +99,8 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
         <p id={idDaDica} className={ui.soLeitor}>Repositório, número, título, autor do PR ou card. Todos os termos têm de aparecer.</p>
 
         <details className={ui.gaveta}>
-          <summary ref={filtrar} className={ui.botao} aria-label={ativos ? `Filtrar, ${ativos} filtro(s) valendo` : 'Filtrar'}>
+          <summary ref={filtrar} className={`${ui.botao} ${ui.fantasma}`} aria-label={ativos ? `Filtrar, ${ativos} filtro(s) valendo` : 'Filtrar'}>
+            <SlidersHorizontal aria-hidden="true" className={estilos.iconeDoBotao} />
             Filtrar{ativos ? ` (${ativos})` : ''}
           </summary>
           <div className={ui.painel}>
