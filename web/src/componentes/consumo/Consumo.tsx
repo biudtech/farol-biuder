@@ -14,6 +14,7 @@
 //
 // O relatório não se refaz a cada evento do fluxo: quando o snapshot passa a contar sessão que
 // o relatório não viu, aparece um aviso com o botão Atualizar, e a pessoa decide quando.
+import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
@@ -118,45 +119,49 @@ export function Consumo({ app = appDoNavegador }: Props) {
     <Pagina
       titulo="Consumo"
       idDoTitulo={ID_DO_TITULO}
-      sub={periodo ? `Quanto o Farol gastou para revisar, de ${textoDoPeriodo(periodo)} em dias de Brasília, e quanto ainda há de plano em cada perfil do Claude. Só mede: nada aqui segura revisão.` : 'Quanto o Farol gastou para revisar e quanto ainda há de plano em cada perfil do Claude. Só mede: nada aqui segura revisão.'}
+      sub={periodo ? `Gasto do Farol de ${textoDoPeriodo(periodo)}` : 'Quanto o Farol gastou para revisar'}
       acoes={<Periodos consulta={consulta} periodo={periodo} fim={fimDoPeriodo} aoMudar={aoMudar} />}
     >
       <BarraDeFiltros consulta={consulta} opcoes={opcoes} periodo={periodo} rotuloDoPerfil={rotuloDoPerfil} aoMudar={aoMudar} aoBuscar={aoBuscar} />
       <Pilulas consulta={consulta} periodo={periodo} rotuloDoPerfil={rotuloDoPerfil} aoMudar={aoMudar} aoLimpar={aoLimpar} aoSair={focarTitulo} />
 
       {haNovo ? (
-        <p className={`${ui.nota} ${estilos.novas}`} role="status">
-          O motor registrou sessão nova desde a última carga deste relatório. Ela pode não entrar neste recorte: o aviso não olha o período nem os filtros.{' '}
-          <Botao pequeno onClick={aoAtualizar}>Atualizar</Botao>
+        <p className={estilos.novas} role="status">
+          <span>Há sessão nova desde esta carga. Ela pode não entrar neste recorte.</span>
+          <Botao pequeno fantasma onClick={aoAtualizar}>Atualizar</Botao>
         </p>
       ) : null}
 
       <p className={ui.soLeitor} role="status" aria-live="polite" aria-label="Resultado da consulta">{anuncio}</p>
 
       {falha ? (
-        <div className={ui.erro} role="alert">
-          <span><strong>Erro:</strong> {mensagemDaFalha(falha) || 'A carga do consumo foi interrompida.'}</span>
+        <div className={ui.alerta} data-tom="erro" role="alert">
+          <OctagonAlert aria-hidden="true" />
+          <span className={estilos.textoDoAlerta}><strong>Erro:</strong> {mensagemDaFalha(falha) || 'A carga do consumo foi interrompida.'}</span>
           {ehRecusaDeCampo(falha) ? <Botao onClick={aoLimpar}>Limpar período e filtros</Botao> : <Botao onClick={aoAtualizar}>Tentar de novo</Botao>}
         </div>
       ) : null}
 
       {consulta.dia && doPeriodo.falha ? (
-        <div className={ui.erro} role="alert">
-          <span><strong>Gráfico do período:</strong> {mensagemDaFalha(doPeriodo.falha) || 'A carga do período foi interrompida.'}</span>
+        <div className={ui.alerta} data-tom="erro" role="alert">
+          <OctagonAlert aria-hidden="true" />
+          <span className={estilos.textoDoAlerta}><strong>Gráfico do período:</strong> {mensagemDaFalha(doPeriodo.falha) || 'A carga do período foi interrompida.'}</span>
           <Botao onClick={aoAtualizar}>Tentar de novo</Botao>
         </div>
       ) : null}
 
       {consulta.dia && doPeriodo.motivo ? (
-        <div className={ui.erro} role="alert">
-          <span><strong>Gráfico do período:</strong> o motor não entrega o período inteiro. O que ele disse: {doPeriodo.motivo}</span>
+        <div className={ui.alerta} data-tom="erro" role="alert">
+          <OctagonAlert aria-hidden="true" />
+          <span className={estilos.textoDoAlerta}><strong>Gráfico do período:</strong> o motor não entrega o período inteiro. O que ele disse: {doPeriodo.motivo}</span>
           <Botao onClick={aoAtualizar}>Tentar de novo</Botao>
         </div>
       ) : null}
 
       {motivo ? (
-        <div className={ui.erro} role="alert">
-          <span><strong>Sem relatório:</strong> o motor respondeu que não entrega o consumo deste pedido. O que ele disse: {motivo}</span>
+        <div className={ui.alerta} data-tom="erro" role="alert">
+          <OctagonAlert aria-hidden="true" />
+          <span className={estilos.textoDoAlerta}><strong>Sem relatório:</strong> o motor respondeu que não entrega o consumo deste pedido. O que ele disse: {motivo}</span>
           <span className={ui.fila}>
             {temPeriodo(consulta) || consulta.dia ? (
               <Botao onClick={() => ir({ ...consulta, inicio: '', fim: '', dia: '', pagina: 1 }, 'empilhar')}>Voltar ao período padrão</Botao>
@@ -173,10 +178,10 @@ export function Consumo({ app = appDoNavegador }: Props) {
           {esperando ? <BarraDeCarga rotulo="Carregando o consumo do novo pedido" /> : null}
           <div className={`${ui.lista} ${esperando ? ui.apagada : ''}`} aria-busy={esperando}>
             {relatorio.descartados ? (
-              <p className={ui.nota}>Atenção: {relatorio.descartados} linha(s) deste relatório chegaram em formato que esta tela não lê e ficaram de fora.</p>
+              <p className={ui.alerta} data-tom="aviso"><TriangleAlert aria-hidden="true" /><span>Atenção: {relatorio.descartados} linha(s) deste relatório chegaram em formato que esta tela não lê e ficaram de fora.</span></p>
             ) : null}
             {semExecucao ? <p className={ui.vazio}>{textoDoVazio(consulta)}</p> : null}
-            {notas.map((nota) => <p key={nota} className={ui.nota}>{nota}</p>)}
+            {notas.map((nota) => <p key={nota} className={ui.alerta} data-tom="aviso"><TriangleAlert aria-hidden="true" /><span>{nota}</span></p>)}
             <Numeros relatorio={relatorio} />
           </div>
         </>
@@ -208,7 +213,7 @@ export function Consumo({ app = appDoNavegador }: Props) {
         </div>
       ) : null}
 
-      <div className={ui.lista}>
+      <div className={estilos.maisDetalhes}>
         <SessoesRecentes sessoes={sessoes} descartadas={sessoesDescartadas ?? 0} desde={desde} />
         <AuditoriaDoRegistro auditoria={auditoria} />
       </div>

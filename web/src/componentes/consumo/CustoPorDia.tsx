@@ -10,7 +10,9 @@ import type { Relatorio, SomaComNome } from '@/contratos/consumo';
 import { textoDoPeriodo } from '@/consumo/consulta';
 import { diaCurto, diaPorExtenso, dolar, fracao, inteiro } from '@/consumo/formato';
 import { TETO_DE_BARRAS, diasDoPeriodo, indicesDosRotulos, maiorDia } from '@/consumo/grafico';
-import { Linha, ui } from '../ui';
+import { ChartColumn } from 'lucide-react';
+import { Dica, Linha, ui } from '../ui';
+import { Titulo } from './Titulo';
 import estilos from './Consumo.module.css';
 
 const custo = (dia: SomaComNome): number | undefined => dia.costUsd;
@@ -46,7 +48,7 @@ export const CustoPorDia = memo(function CustoPorDia({ relatorio, dia: escolhido
 
   return (
     <section className={estilos.painel} aria-labelledby="consumo-por-dia">
-      <h2 id="consumo-por-dia" className={estilos.tituloDoPainel}>Custo por dia</h2>
+      <Titulo id="consumo-por-dia" icone={<ChartColumn />} dica="Custo estimado em dólar, por dia de Brasília. Clique numa barra para ver só aquele dia; clique de novo para voltar ao período.">Custo por dia</Titulo>
       <p className={ui.soLeitor}>{resumoDoGrafico(relatorio)}</p>
       {dias ? (
         <div className={estilos.dias} role="group" aria-label="Custo por dia: cada dia filtra a tela">
@@ -55,22 +57,23 @@ export const CustoPorDia = memo(function CustoPorDia({ relatorio, dia: escolhido
             const altura = fracao(valor, maior);
             const ativo = escolhido === dia;
             return (
-              <button
-                key={dia}
-                type="button"
-                className={estilos.botaoDeBarra}
-                aria-pressed={ativo}
-                aria-label={`${ativo ? 'Tirar o filtro do dia' : 'Filtrar pelo dia'} ${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}
-                onClick={() => aoEscolher(dia)}
-              >
-                {escrito ? <span className={estilos.valorDoDia} aria-hidden="true">{valor === undefined ? '' : dolar(valor).replace('US$ ', '')}</span> : null}
-                <span className={estilos.colunaDaBarra} aria-hidden="true">
-                  <svg viewBox="0 0 10 100" preserveAspectRatio="none" focusable="false">
-                    {altura > 0 ? <rect className={estilos.barraDoDia} x={0} y={100 - altura} width={10} height={altura} /> : null}
-                  </svg>
-                </span>
-                <span className={estilos.rotuloDoDia} aria-hidden="true">{rotulados.has(i) ? diaCurto(dia) : ''}</span>
-              </button>
+              <Dica key={dia} rotulo={`${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}>
+                <button
+                  type="button"
+                  className={estilos.botaoDeBarra}
+                  aria-pressed={ativo}
+                  aria-label={`${ativo ? 'Tirar o filtro do dia' : 'Filtrar pelo dia'} ${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}
+                  onClick={() => aoEscolher(dia)}
+                >
+                  {escrito ? <span className={estilos.valorDoDia} aria-hidden="true">{valor === undefined ? '' : dolar(valor).replace('US$ ', '')}</span> : null}
+                  <span className={estilos.colunaDaBarra} aria-hidden="true">
+                    <svg viewBox="0 0 10 100" preserveAspectRatio="none" focusable="false">
+                      {altura > 0 ? <rect className={estilos.barraDoDia} x={0} y={100 - altura} width={10} height={altura} /> : null}
+                    </svg>
+                  </span>
+                  <span className={estilos.rotuloDoDia} aria-hidden="true">{rotulados.has(i) ? diaCurto(dia) : ''}</span>
+                </button>
+              </Dica>
             );
           })}
         </div>
@@ -88,7 +91,7 @@ export const TabelaPorDia = memo(function TabelaPorDia({ relatorio }: { relatori
   const resumo = (
     <>
       <span className={ui.t}>Ver em tabela</span>
-      <span className={`${ui.r} ${ui.empurra}`}>{inteiro(ordenada.length)} {ordenada.length === 1 ? 'dia com execução' : 'dias com execução'}</span>
+      <span className={`${ui.r} ${ui.empurra}`}>{inteiro(ordenada.length)} {ordenada.length === 1 ? 'dia' : 'dias'}</span>
     </>
   );
   return (

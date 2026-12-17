@@ -6,12 +6,21 @@ import { ESTADO_INICIAL, type App, type EstadoDoApp } from '@/estado/app';
 import { criarStore } from '@/estado/store';
 import type { Resultado } from '@/transporte/cliente';
 import { voltarPara } from '../historico/apoio-de-teste';
+import { lerRespostaDoConsumo, type Relatorio } from '@/contratos/consumo';
 import { Consumo } from './Consumo';
+import { numerosDoPeriodo } from './Numeros';
 import { ESPERA_DA_BUSCA_MS } from './Filtros';
 import { SESSOES_A_VISTA } from './SessoesRecentes';
 import { consumoDoMotor, operacaoDoMotor, relatorioDoMotor, sessaoDoMotor, somaDoMotor } from './apoio-de-teste';
 
 vi.mock('next/navigation', async () => (await import('../historico/apoio-de-teste')).navegacaoDeMentira);
+
+// O relatório como a borda o lê, para as funções puras da tela.
+function relatorioLido(extra: Record<string, unknown> = {}): Relatorio {
+  const r = lerRespostaDoConsumo(relatorioDoMotor(extra));
+  if (!r?.ok) throw new Error('relatório de mentira fora do formato');
+  return r.relatorio;
+}
 
 type Falha = Extract<Resultado<never>, { ok: false }>;
 // O que o motor de mentira devolve: o corpo cru (que passa pelo leitor da borda, como no
@@ -73,7 +82,14 @@ const secao = (nome: string | RegExp) => screen.getByRole('region', { name: nome
 const painel = (titulo: string) => screen.getByRole('heading', { name: titulo }).closest('section') as HTMLElement;
 const tabela = (nome: string) => within(secao(nome)).getByRole('table', { hidden: true });
 const linhasDa = (nome: string): string[][] => within(tabela(nome)).getAllByRole('row', { hidden: true }).slice(1).map((linha) => [...linha.querySelectorAll('th,td')].map((celula) => celula.textContent ?? ''));
-const numeros = () => within(screen.getByRole('list', { name: 'Números do período' })).getAllByRole('listitem').map((li) => li.textContent);
+// A faixa dos números (KpiStrip do DS): cada item com o rótulo, o valor e a linha de apoio.
+const faixa = () => document.querySelector('dl[aria-label="Números do período"]') as HTMLElement | null;
+const numeros = () => [...(faixa()?.querySelectorAll('[data-kpi-id]') ?? [])].map((item) => {
+  const rotulo = item.querySelector('dt')?.textContent ?? '';
+  const valor = item.querySelector('dd')?.textContent ?? '';
+  const apoio = item.lastElementChild?.tagName === 'SPAN' ? item.lastElementChild.textContent : '';
+  return `${rotulo}|${valor}|${apoio}`;
+});
 const periodo = (rotulo: string) => within(screen.getByRole('group', { name: 'Período' })).getByRole('button', { name: rotulo });
 // A linha que abre, pelo título do resumo.
 function linha(titulo: string): HTMLDetailsElement {
@@ -82,7 +98,9 @@ function linha(titulo: string): HTMLDetailsElement {
   return achada;
 }
 const resumoDa = (titulo: string) => linha(titulo).querySelector(':scope > summary')?.textContent ?? '';
-const SESSOES = 'Tabela das sessões';
+// As sessões são uma lista agrupada (o Cartao em linha): cada linha é um article com nome.
+const sessoes = () => within(screen.getByRole('list', { name: 'Lista das sessões' })).getAllByRole('article');
+const metaDa = (linha: HTMLElement) => [...linha.querySelectorAll('h3, [class*="linhaDaChave"] > *:not([class*="soLeitor"])')].map((e) => e.textContent ?? '');
 
 beforeEach(() => { window.history.replaceState(null, '', '/consumo'); });
 afterEach(() => {
@@ -109,11 +127,13 @@ describe('Consumo: a tela', () => {
     montar();
     await assentar();
     expect(numeros()).toEqual([
-      'Custo estimadoUS$ 12,50O valor que cada sessão informa, não cobrança.',
-      'Revisões concluídas3Em 2 PRs. Concluída não quer dizer publicada.',
-      'Execuções de IA51 é retentativa de uma operação.',
-      'Tokens de saída2 milMais 0 de pensamento e 6 mil de entrada.',
+      'Custo estimado|US$ 12,50|Estimativa, não é cobrança',
+      'Revisões concluídas|3|Em 2 PRs',
+      'Execuções de IA|5|1 retentativa',
+      'Tokens de saída|2 mil|Mais 0 de pensamento',
     ]);
+    // a frase inteira de cada número vai na dica do (i), com o nome do número
+    for (const rotulo of ['Custo estimado', 'Revisões concluídas', 'Execuções de IA', 'Tokens de saída']) expect(screen.getByRole('button', { name: `Sobre ${rotulo}` })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/média|NaN/);
   });
 
@@ -144,7 +164,7 @@ describe('Consumo: a tela', () => {
     expect(barras).toHaveLength(30);
     expect(barras.at(-2)?.getAttribute('aria-label')).toBe('Filtrar pelo dia 15/11/2026: US$ 9,10');
     expect(barras[0]?.getAttribute('aria-label')).toBe('Filtrar pelo dia 18/10/2026: sem execução');
-    expect(resumoDa('Ver em tabela')).toBe('Ver em tabela3 dias com execução');
+    expect(resumoDa('Ver em tabela')).toBe('Ver em tabela3 dias');
     expect(linhasDa('Tabela do consumo por dia').map((l) => l.slice(0, 3))).toEqual([['14/11/2026', 'US$ 2,00', '1'], ['15/11/2026', 'US$ 9,10', '3'], ['16/11/2026', 'US$ 1,40', '1']]);
   });
 
@@ -317,7 +337,7 @@ describe('Consumo: as pílulas e os filtros no endereço', () => {
     expect((screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).value).toBe('perfil-a');
     expect((screen.getByLabelText('Buscar sessão') as HTMLInputElement).value).toBe('repo#12');
     // o perfil aparece com o nome que a configuração dá
-    expect([...(screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['Todos', 'Assinatura A', 'Assinatura B']);
+    expect([...(screen.getByLabelText('Perfil do Claude') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['Perfil: todos', 'Assinatura A', 'Assinatura B']);
     const grupo = screen.getByRole('group', { name: 'Filtros ativos' });
     expect(within(grupo).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
       'Tirar o filtro Repositório: dono/repo', 'Tirar o filtro Autor: ana', 'Tirar o filtro Modelo: Sonnet 5', 'Tirar o filtro Perfil: Assinatura A', 'Tirar o filtro Busca: repo#12', 'Limpar filtros',
@@ -485,11 +505,15 @@ describe('Consumo: cada sessão', () => {
       })),
     });
     await assentar();
-    const linhas = linhasDa(SESSOES);
-    expect(linhas.map((l) => l.slice(1))).toEqual([
-      ['dono/repo#12 (abre em nova aba)', 'Primeira revisão', 'Sonnet 5 · Assinatura A', '4 min 50 s', '94,1 mil', 'US$ 1,50', 'Concluída'],
-      ['dono/repo#7 (abre em nova aba)', 'Contestação do autor', 'Opus 5', 'sem dado', '94,1 mil', 'Desconhecido', 'Erro'],
+    const linhas = sessoes();
+    expect(linhas.map(metaDa)).toEqual([
+      ['Primeira revisão', 'dono/repo#12 (abre em nova aba)', '15/11/2026, 11:30', 'Sonnet 5', '4 min 50 s'],
+      ['Contestação do autor', 'dono/repo#7 (abre em nova aba)', '15/11/2026, 11:30', 'Opus 5', 'sem dado'],
     ]);
+    // à direita, o custo, os tokens da linha e o desfecho
+    expect(linhas.map((l) => l.querySelector('[class*="resumo"]')?.textContent)).toEqual(['US$ 1,5094,1 mil tokensConcluída', 'Desconhecido94,1 mil tokensErro']);
+    // o desfecho também vai no nome da linha, para quem não vê o ícone nem o chip
+    expect(linhas[1]?.getAttribute('aria-label')).toMatch(/^dono\/repo#7: Erro/);
   });
 
   it('a linha abre com os tokens por tipo, as etapas, as tentativas, os arquivos e o card, e fecha', async () => {
@@ -503,13 +527,16 @@ describe('Consumo: cada sessão', () => {
       })),
     });
     await assentar();
-    const abrir = screen.getByRole('button', { name: /^Abrir a sessão de dono\/repo#12/ });
+    const abrir = screen.getByRole('button', { name: 'Ver os detalhes de dono/repo#12' });
     expect(abrir.getAttribute('aria-expanded')).toBe('false');
-    expect(linhasDa(SESSOES)[0]?.[0]).toContain('(última de 2 tentativas)');
+    expect(metaDa(sessoes()[0] as HTMLElement)).toContain('última de 2 tentativas');
+    const detalhe = document.getElementById(abrir.getAttribute('aria-controls') ?? '') as HTMLElement;
+    // fechada, a gaveta fica fora do teclado e do leitor de tela
+    expect(detalhe.hasAttribute('inert')).toBe(true);
     await act(async () => { fireEvent.click(abrir); });
-    const fechar = screen.getByRole('button', { name: /^Fechar a sessão de dono\/repo#12/ });
+    const fechar = screen.getByRole('button', { name: 'Fechar os detalhes de dono/repo#12' });
     expect(fechar.getAttribute('aria-expanded')).toBe('true');
-    const detalhe = document.getElementById(fechar.getAttribute('aria-controls') ?? '') as HTMLElement;
+    expect(detalhe.hasAttribute('inert')).toBe(false);
     expect(within(detalhe).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Para onde foram os tokens (última tentativa)', 'Tempo em cada etapa', 'A sessão']);
     expect(within(detalhe).getAllByRole('listitem').slice(0, 5).map((li) => li.textContent)).toEqual([
       'Cache lido90.000', 'Cache criado2.500', 'Entrada1.200', 'Saída340', 'Pensamento60',
@@ -520,20 +547,23 @@ describe('Consumo: cada sessão', () => {
     expect(detalhe.textContent).toContain('Arquivos lidos: 18');
     expect(detalhe.textContent).toContain('Card: PROJ-9');
     expect(detalhe.textContent).toContain('Autor do PR: ana');
+    // o perfil sai da meta da linha e fica aqui, junto do modelo
+    expect(detalhe.textContent).toContain('Modelo e perfil: Sonnet 5 · Assinatura A');
     // cada tentativa com o custo dela, sem soma
     expect(detalhe.textContent).toContain('US$ 0,25 (calculado pelo motor)');
     expect(within(detalhe).getByRole('link', { name: 'Ver no Histórico' }).getAttribute('href')).toBe('/historico?q=dono%2Frepo%2312');
     expect(within(detalhe).getByRole('link', { name: 'Abrir o PR' }).getAttribute('href')).toBe('https://github.com/dono/repo/pull/12');
     await act(async () => { fireEvent.click(fechar); });
-    expect(document.getElementById(fechar.getAttribute('aria-controls') ?? 'x')).toBeNull();
-    expect(screen.getByRole('button', { name: /^Abrir a sessão de dono\/repo#12/ }).getAttribute('aria-expanded')).toBe('false');
+    expect(detalhe.hasAttribute('inert')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Ver os detalhes de dono/repo#12' }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('a sessão sem decisão diz o que falta, sem inventar', async () => {
     montar();
     await assentar();
-    await clicar(/^Abrir a sessão de dono\/repo#7/);
-    const detalhe = screen.getByRole('heading', { name: 'Tempo em cada etapa' }).closest('td') as HTMLElement;
+    await clicar('Ver os detalhes de dono/repo#7');
+    const botao = screen.getByRole('button', { name: 'Fechar os detalhes de dono/repo#7' });
+    const detalhe = document.getElementById(botao.getAttribute('aria-controls') ?? '') as HTMLElement;
     expect(detalhe.textContent).toContain('Sem etapas: a rodada ainda não decidiu, ou a sessão não é de revisão.');
     expect(detalhe.textContent).toContain('Arquivos lidos: o motor não informou');
     expect(detalhe.textContent).toContain('Card: nenhum card lido');
@@ -577,7 +607,7 @@ describe('Consumo: cada sessão', () => {
   it('operação que a borda não leu é avisada, e as outras aparecem', async () => {
     montar({ responder: () => corpo(relatorioDoMotor({ history: { total: 2, page: 0, pages: 1, rows: [operacaoDoMotor(1), { at: 5 }] } })) });
     await assentar();
-    expect(linhasDa(SESSOES)).toHaveLength(1);
+    expect(sessoes()).toHaveLength(1);
     expect(screen.getByText(/1 operação\(ões\) desta página chegaram em formato que esta tela não lê/)).toBeTruthy();
   });
 });
@@ -663,7 +693,7 @@ describe('Consumo: estados', () => {
   it('carregando: a página sem nada mostra o esqueleto, e o que vem do snapshot não espera', async () => {
     montar({ responder: () => new Promise<Resposta>(() => {}) });
     expect(screen.getByText('Carregando o consumo.').getAttribute('role')).toBe('status');
-    expect(screen.queryByRole('list', { name: 'Números do período' })).toBeNull();
+    expect(faixa()).toBeNull();
     expect(resumoDa('Auditoria do registro')).toBe('Auditoria do registroUS$ 900,00 em 42 sessões');
     expect(screen.getByRole('heading', { name: 'Plano de cada perfil do Claude' })).toBeTruthy();
   });
@@ -680,7 +710,7 @@ describe('Consumo: estados', () => {
     await assentar();
     await clicar('7 dias');
     expect(screen.getByRole('progressbar', { name: 'Carregando o consumo do novo pedido' })).toBeTruthy();
-    const ocupado = screen.getByRole('list', { name: 'Números do período' }).closest('[aria-busy]');
+    const ocupado = faixa()?.closest('[aria-busy]');
     expect(ocupado?.getAttribute('aria-busy')).toBe('true');
     expect(ocupado?.className).toContain('apagada');
     await act(async () => { pendentes[0]?.(corpo(relatorioDoMotor({ totals: somaDoMotor({ attempts: 4, costUsd: 10 }) }))); await Promise.resolve(); await Promise.resolve(); });
@@ -756,7 +786,7 @@ describe('Consumo: estados', () => {
     await assentar();
     act(() => { t.store.trocar({ snapshot: snapshotCom(consumoDoMotor({ totals: { sessions: 43 } })) }); });
     expect(t.pedidos()).toHaveLength(1);
-    expect(screen.getByText(/^O motor registrou sessão nova desde a última carga deste relatório\./)).toBeTruthy();
+    expect(screen.getByText(/^Há sessão nova desde esta carga\./)).toBeTruthy();
     await clicar('Atualizar');
     await assentar();
     expect(t.pedidos()).toEqual(['/api/usage', '/api/usage']);
@@ -784,7 +814,10 @@ describe('Consumo: estados', () => {
     await assentar();
     expect(resumoDa('Detalhes do período')).toBe('Detalhes do período3 revisões concluídas · 2 avisos');
     expect(linha('Detalhes do período').textContent).toContain('Por assinatura: 5 execuções.');
-    expect(numeros()[0]).toBe('Custo estimadoUS$ 12,50O valor que cada sessão informa, não cobrança, US$ 0,50 calculados pelo motor; 1 de custo desconhecido fora da soma.');
+    expect(numeros()[0]).toBe('Custo estimado|US$ 12,50|Estimativa, não é cobrança');
+    // a frase inteira, com o calculado e o desconhecido, é a da dica do (i)
+    expect(numerosDoPeriodo(relatorioLido({ totals: somaDoMotor({ attempts: 5, costUsd: 12.5, estimatedUsd: 0.5, unknownCost: 1, subscription: 5 }) }))[0]?.nota)
+      .toBe('O valor que cada sessão informa, não cobrança, US$ 0,50 calculados pelo motor; 1 de custo desconhecido fora da soma. Só mede: nada aqui segura revisão.');
   });
 });
 
@@ -817,13 +850,13 @@ describe('Consumo: a auditoria e as sessões recentes, do snapshot', () => {
 });
 
 describe('Consumo: as revisões que não publicaram', () => {
-  const TABELA = 'Tabela das revisões que não publicaram';
+  const LISTA = 'Lista das revisões que não publicaram';
 
   it('sem ocorrência no período, a seção diz isso', async () => {
     montar();
     await assentar();
     expect(painel('Revisões que não publicaram').textContent).toContain('Nenhuma revisão terminou sem publicar no período.');
-    expect(screen.queryByRole('region', { name: TABELA })).toBeNull();
+    expect(screen.queryByRole('list', { name: LISTA })).toBeNull();
   });
 
   it('motor anterior ao registro (sem o campo): a seção não aparece, em vez de afirmar que não houve', async () => {
@@ -841,11 +874,12 @@ describe('Consumo: as revisões que não publicaram', () => {
     ];
     montar({ responder: () => corpo(relatorioDoMotor({ ocorrencias })) });
     await assentar();
-    expect(linhasDa(TABELA)).toEqual([
-      ['16/11/2026, 13:19', 'dono/repo#64 (abre em nova aba)', ocorrencias[0]?.texto, 'Clique seu', 'a-9'],
-      ['16/11/2026, 13:11', 'dono/repo#64 (abre em nova aba)', ocorrencias[1]?.texto, 'Sem registro', 'Sem sessão'],
+    const linhas = within(screen.getByRole('list', { name: LISTA })).getAllByRole('article');
+    expect(linhas.map(metaDa)).toEqual([
+      [ocorrencias[0]?.texto, 'dono/repo#64 (abre em nova aba)', '16/11/2026, 13:19', 'Clique seu', 'sessão a-9'],
+      [ocorrencias[1]?.texto, 'dono/repo#64 (abre em nova aba)', '16/11/2026, 13:11', 'Sem registro', 'Sem sessão'],
     ]);
-    const link = within(tabela(TABELA)).getAllByRole('link', { hidden: true })[0] as HTMLAnchorElement;
+    const link = within(linhas[0] as HTMLElement).getByRole('link') as HTMLAnchorElement;
     expect(link.href).toBe('https://github.com/dono/repo/pull/64');
   });
 });

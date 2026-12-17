@@ -7,7 +7,9 @@
 import { memo, useMemo } from 'react';
 import type { Relatorio, SomaComNome, SomaDoModelo } from '@/contratos/consumo';
 import { dolar, fracao, inteiro, rotuloDoGatilho, rotuloDoModelo, tokensCurtos } from '@/consumo/formato';
+import { Bot, FolderGit2, Zap } from 'lucide-react';
 import { ui } from '../ui';
+import { Titulo } from './Titulo';
 import estilos from './Consumo.module.css';
 
 // A barra horizontal: largura em atributo do SVG, que a CSP aceita.
@@ -46,7 +48,13 @@ export const PorRepositorio = memo(function PorRepositorio({ relatorio, escolhid
   const maior = maiorCusto(ordenados);
   return (
     <section className={estilos.painel} aria-labelledby="consumo-por-repo">
-      <h2 id="consumo-por-repo" className={estilos.tituloDoPainel}>Por repositório</h2>
+      <Titulo
+        id="consumo-por-repo"
+        icone={<FolderGit2 />}
+        dica={ordenados.length ? 'Clique no nome para filtrar a tela pelo repositório. Sem repositório é o que não é de um PR (ferramenta, conversa ou registro antigo).' : undefined}
+      >
+        Por repositório
+      </Titulo>
       {!relatorio.repos ? <p className={ui.mini}>O motor não mandou a quebra por repositório.</p> : null}
       {relatorio.repos && !ordenados.length ? <p className={ui.mini}>Nenhuma execução neste período.</p> : null}
       {ordenados.length ? (
@@ -70,7 +78,6 @@ export const PorRepositorio = memo(function PorRepositorio({ relatorio, escolhid
           ))}
         </ul>
       ) : null}
-      {ordenados.length ? <p className={ui.mini}>Clique no nome para filtrar a tela pelo repositório. Sem repositório é o que não é de um PR (ferramenta, conversa ou registro antigo).</p> : null}
     </section>
   );
 });
@@ -85,9 +92,11 @@ export const PorModelo = memo(function PorModelo({ relatorio }: { relatorio: Rel
   const ordenados = useMemo(() => porCusto(relatorio.models), [relatorio.models]);
   const maior = maiorCusto(ordenados);
   const desconhecidas = ordenados.filter((m) => (m.unknownCost ?? 0) > 0);
+  const notaDoModelo = 'O custo de cada modelo é o que o provedor mediu para ele; quando a medida não fecha com a execução, a execução inteira fica em Sem atribuição por modelo. Uma execução com dois modelos conta nos dois.'
+    + (desconhecidas.length ? ` Execuções de custo desconhecido não somam: ${desconhecidas.map((m) => `${inteiro(m.unknownCost)} em ${rotuloDoModelo(m.name)}`).join(', ')}.` : '');
   return (
     <section className={estilos.painel} aria-labelledby="consumo-por-modelo">
-      <h2 id="consumo-por-modelo" className={estilos.tituloDoPainel}>Por modelo</h2>
+      <Titulo id="consumo-por-modelo" icone={<Bot />} dica={notaDoModelo}>Por modelo</Titulo>
       {ordenados.length === 0 ? <p className={ui.mini}>Nenhum modelo com execução neste período.</p> : (
         <ul className={estilos.quebras}>
           {ordenados.map((modelo) => (
@@ -100,10 +109,6 @@ export const PorModelo = memo(function PorModelo({ relatorio }: { relatorio: Rel
           ))}
         </ul>
       )}
-      <p className={ui.mini}>
-        O custo de cada modelo é o que o provedor mediu para ele; quando a medida não fecha com a execução, a execução inteira fica em Sem atribuição por modelo. Uma execução com dois modelos conta nos dois.
-        {desconhecidas.length ? ` Execuções de custo desconhecido não somam: ${desconhecidas.map((m) => `${inteiro(m.unknownCost)} em ${rotuloDoModelo(m.name)}`).join(', ')}.` : ''}
-      </p>
     </section>
   );
 });
@@ -113,7 +118,13 @@ export const PorGatilho = memo(function PorGatilho({ relatorio }: { relatorio: R
   const maior = maiorCusto(ordenados);
   return (
     <section className={estilos.painel} aria-labelledby="consumo-por-gatilho">
-      <h2 id="consumo-por-gatilho" className={estilos.tituloDoPainel}>Para que foi o gasto</h2>
+      <Titulo
+        id="consumo-por-gatilho"
+        icone={<Zap />}
+        dica={ordenados.length ? 'O gatilho é por que a execução rodou. Registro antigo, sem a marca, conta como primeira revisão; a revisão retomada depois de um reinício também.' : undefined}
+      >
+        Para que foi o gasto
+      </Titulo>
       {!relatorio.porGatilho ? <p className={ui.mini}>O motor não mandou a soma por gatilho.</p> : null}
       {relatorio.porGatilho && !ordenados.length ? <p className={ui.mini}>Nenhuma execução neste período.</p> : null}
       {ordenados.length ? (
@@ -127,7 +138,6 @@ export const PorGatilho = memo(function PorGatilho({ relatorio }: { relatorio: R
           ))}
         </ul>
       ) : null}
-      {ordenados.length ? <p className={ui.mini}>O gatilho é por que a execução rodou. Registro antigo, sem a marca, conta como primeira revisão; a revisão retomada depois de um reinício também.</p> : null}
     </section>
   );
 });

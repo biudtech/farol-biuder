@@ -6,6 +6,8 @@
 // "Outro período" com De e Até. O que estiver escolhido vira pílula, com o botão que a tira, e
 // Limpar filtros. As opções são as que o motor listou; valor do endereço que não está nelas
 // continua escolhido, dizendo de onde veio. A busca espera um instante depois da última tecla.
+import { Chip as ChipDoDs } from '@biudtech/ui';
+import { Search, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { OpcoesDeFiltro } from '@/contratos/consumo';
 import {
@@ -39,16 +41,14 @@ export function Periodos({ consulta, periodo, fim, aoMudar }: PropsDosPeriodos) 
   return (
     <div className={estilos.periodos} role="group" aria-label="Período">
       {PERIODOS.map((dias) => (
-        <button
+        <ChipDoDs
           key={dias}
-          type="button"
-          className={estilos.periodo}
-          aria-pressed={pronto === dias}
+          pressed={pronto === dias}
           disabled={fim === null}
           onClick={() => { if (fim !== null) aoMudar(comPeriodo(consulta, fim, dias), 'empilhar'); }}
         >
           {rotuloDoPeriodoPronto(dias)}
-        </button>
+        </ChipDoDs>
       ))}
     </div>
   );
@@ -58,21 +58,24 @@ export function Periodos({ consulta, periodo, fim, aoMudar }: PropsDosPeriodos) 
 
 interface PropsDoSeletor {
   nome: string;
+  // o nome curto que vai na opção vazia ("Perfil: todos")
+  curto: string;
   valor: string;
   opcoes: readonly string[];
   rotulo(valor: string): string;
   aoEscolher(valor: string): void;
 }
 
-function Seletor({ nome, valor, opcoes, rotulo, aoEscolher }: PropsDoSeletor) {
+function Seletor({ nome, curto, valor, opcoes, rotulo, aoEscolher }: PropsDoSeletor) {
   const id = useId();
   // o motor compara o autor sem caixa: "Ana" no endereço é a opção "ana"
   const naLista = valor === '' || opcoes.includes(valor);
   return (
     <div className={estilos.campoDoFiltro}>
-      <label className={ui.rotulo} htmlFor={id}>{nome}</label>
+      {/* o nome vai no próprio campo ("Modelo: todos"), e o rótulo fica para o leitor de tela */}
+      <label className={ui.soLeitor} htmlFor={id}>{nome}</label>
       <select id={id} className={ui.campo} value={valor} onChange={(evento) => aoEscolher(evento.target.value)}>
-        <option value="">Todos</option>
+        <option value="">{curto}: todos</option>
         {opcoes.map((opcao) => <option key={opcao} value={opcao}>{rotulo(opcao)}</option>)}
         {naLista ? null : <option value={valor}>{valor} (valor do endereço)</option>}
       </select>
@@ -155,16 +158,17 @@ function Busca({ q, aoBuscar }: PropsDaBusca) {
   const idDaDica = useId();
   return (
     <div className={estilos.campoDaBusca}>
-      <label className={ui.rotulo} htmlFor={id}>Buscar sessão</label>
+      <label className={ui.soLeitor} htmlFor={id}>Buscar sessão</label>
+      <Search aria-hidden="true" className={estilos.lupa} />
       <input
         id={id}
-        className={ui.campo}
+        className={`${ui.campo} ${estilos.campoComLupa}`}
         type="search"
         value={texto}
         maxLength={TETO_DA_BUSCA}
         autoComplete="off"
         spellCheck={false}
-        placeholder="dono/repo#12 ou modelo"
+        placeholder="Buscar: dono/repo#12 ou modelo"
         aria-describedby={idDaDica}
         onChange={(evento) => setTexto(evento.target.value)}
         onKeyDown={(evento) => {
@@ -174,7 +178,7 @@ function Busca({ q, aoBuscar }: PropsDaBusca) {
           aoBuscar(texto);
         }}
       />
-      <p id={idDaDica} className={ui.mini}>Parte do PR (dono/repo#n), do tipo ou do modelo. Recorta só a tabela de sessões; os outros filtros recortam também os números e os gráficos.</p>
+      <p id={idDaDica} className={ui.soLeitor}>Parte do PR (dono/repo#n), do tipo ou do modelo. Recorta só a tabela de sessões; os outros filtros recortam também os números e os gráficos.</p>
     </div>
   );
 }
@@ -193,10 +197,10 @@ export function BarraDeFiltros({ consulta, opcoes, periodo, rotuloDoPerfil, aoMu
   return (
     <form className={estilos.filtros} role="search" aria-label="Busca e filtros do consumo" onSubmit={(evento) => evento.preventDefault()}>
       <Busca q={consulta.q} aoBuscar={aoBuscar} />
-      <Seletor nome="Repositório" valor={consulta.repo} opcoes={opcoes.repo} rotulo={(r) => r} aoEscolher={escolher('repo')} />
-      <Seletor nome="Autor do PR" valor={consulta.autor} opcoes={opcoes.author} rotulo={(a) => a} aoEscolher={escolher('autor')} />
-      <Seletor nome="Modelo" valor={consulta.modelo} opcoes={opcoes.model} rotulo={rotuloDoModelo} aoEscolher={escolher('modelo')} />
-      <Seletor nome="Perfil do Claude" valor={consulta.perfil} opcoes={opcoes.profile} rotulo={rotuloDoPerfil} aoEscolher={escolher('perfil')} />
+      <Seletor nome="Repositório" curto="Repo" valor={consulta.repo} opcoes={opcoes.repo} rotulo={(r) => r} aoEscolher={escolher('repo')} />
+      <Seletor nome="Autor do PR" curto="Autor" valor={consulta.autor} opcoes={opcoes.author} rotulo={(a) => a} aoEscolher={escolher('autor')} />
+      <Seletor nome="Modelo" curto="Modelo" valor={consulta.modelo} opcoes={opcoes.model} rotulo={rotuloDoModelo} aoEscolher={escolher('modelo')} />
+      <Seletor nome="Perfil do Claude" curto="Perfil" valor={consulta.perfil} opcoes={opcoes.profile} rotulo={rotuloDoPerfil} aoEscolher={escolher('perfil')} />
       <details className={estilos.outroPeriodo} open={temPeriodo(consulta) && (periodo === null || periodoPronto(consulta, periodo) === null) ? true : undefined}>
         <summary>Outro período</summary>
         <div className={estilos.datas}>
@@ -228,10 +232,9 @@ export function Pilulas({ consulta, periodo, rotuloDoPerfil, aoMudar, aoLimpar, 
   const sair = () => { aoSair?.(); };
   return (
     <div className={estilos.ativos} role="group" aria-label="Filtros ativos">
-      <span className={estilos.filtrando} aria-hidden="true">Filtrando:</span>
       {ativos.map((ativo) => (
         <button key={ativo.chave} type="button" className={estilos.tirar} aria-label={`Tirar o filtro ${ativo.texto}`} onClick={() => { sair(); aoMudar(ativo.sem, 'empilhar'); }}>
-          {ativo.texto}<span aria-hidden="true">✕</span>
+          {ativo.texto}<X aria-hidden="true" className={estilos.xDaPilula} />
         </button>
       ))}
       <button type="button" className={`${ui.botao} ${ui.fantasma} ${ui.pequeno}`} onClick={() => { sair(); aoLimpar(); }}>Limpar filtros</button>
