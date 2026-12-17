@@ -104,6 +104,19 @@
 .peDoPainel { flex: 0 0 auto; padding: 0 var(--esp-6) var(--esp-4); }
 .peDoPainel:has(> :empty) { display: none; }
 
+/* o motivo em destaque, no alto de cada cartão */
+.motivo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-3);
+  border-radius: 12px;
+  background: var(--neutro-soft);
+  color: var(--neutro-texto);
+}
+.motivo[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
+.motivo[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
+.motivo[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
 .iconeDoMotivo { flex: none; margin-top: 1px; }
 .textoDoMotivo { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
 .tituloDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }

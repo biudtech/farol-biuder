@@ -3,7 +3,7 @@
 // do Design System 1.0 (@biudtech/ui); a página, a seção, a linha que abre, a bolinha e a barra
 // do topo não têm par no DS e ficam aqui, com os tokens dele. Estilo só por classe: a CSP de
 // produção recusa o atributo style escrito no HTML (src/proxy.ts).
-import { Button, Skeleton, Spinner as SpinnerDoDs } from '@biudtech/ui';
+import { Badge, Button, Skeleton, Spinner as SpinnerDoDs } from '@biudtech/ui';
 import type { ReactNode, SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
@@ -124,10 +124,11 @@ export function Bolinha({ tom, rotulo }: { tom: Tom; rotulo?: string }) {
   );
 }
 
-// O chip forte: fundo cheio na cor do estado e texto branco (o Badge do DS só tem as variantes
-// suaves, com o texto no mesmo tom do fundo; esta peça fica incubada até o DS ter a variante).
+// O tom do Farol no variant do Badge do DS.
+const VARIANTE_DO_TOM = { ok: 'success', aviso: 'warning', ruim: 'destructive', neutro: 'neutral', marca: 'info' } as const;
+
 export function Chip({ tom = 'neutro', pequeno, children }: { tom?: Tom; pequeno?: boolean; children: ReactNode }) {
-  return <span className={classes(estilos.chip, pequeno && estilos.chipPequeno)} data-tom={tom}>{children}</span>;
+  return <Badge variant={VARIANTE_DO_TOM[tom]} size={pequeno ? 'sm' : 'md'} data-tom={tom}>{children}</Badge>;
 }
 
 // ---------- carregamento ----------

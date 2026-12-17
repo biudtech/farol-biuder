@@ -64,14 +64,6 @@
   --botao-contorno: #ffffff;
   --botao-contorno-borda: #788699;
   --botao-contorno-hover: #f1f5f9;
-  /* O chip forte (regra de design: o estado que a pessoa precisa ver tem fundo cheio na cor dele e
-     texto branco, nunca o fundo claro com texto do mesmo tom). Texto branco a 4,5:1 nos dois temas. */
-  --chip-ok: #15803d;
-  --chip-ruim: #b91c1c;
-  --chip-aviso: #c2410c;
-  --chip-marca: #1b50e2;
-  --chip-neutro: #475569;
-  --chip-texto: #ffffff;
   /* anel de foco: 3:1 contra o fundo */
   --foco: #1b50e2;
   /* contorno de campo de formulário: 3:1 contra a superfície */

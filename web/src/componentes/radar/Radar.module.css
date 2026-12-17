@@ -295,7 +295,7 @@
 
 /* a seção com a lista de linhas e, embaixo, os cartões das sessões que falharam */
 .listaDaSecao { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-/* os chips da gaveta (o chip forte) com ícone de 14 px */
+/* os chips da gaveta (Badge do DS) com ícone de 14 px */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .iconeDoChip { width: 14px; height: 14px; flex: none; }
 /* as ações dentro da gaveta da linha que abre */
