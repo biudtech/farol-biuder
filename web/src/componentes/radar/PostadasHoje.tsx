@@ -84,7 +84,7 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
 }) {
   const nome = nomeDoPr(p.chave);
   const [checks, card, parecer] = pilulasDaPostada(p.acao, p.card, detalhe, carregando);
-  const bloqueio = p.acao === 'request_changes' ? detalhe?.achados?.find((a) => a.severidade === 'blocking')?.titulo : undefined;
+  const bloqueios = p.acao === 'request_changes' ? (detalhe?.achados ?? []).filter((a) => a.severidade === 'blocking') : [];
   const iniciando = iniciadaEm !== undefined;
   return (
     <Cartao
@@ -106,8 +106,22 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
         : (parecer ? <Chip tom={CHIP_DO_PARECER[parecer.tom]}>{parecer.texto}</Chip> : null)}
     >
       {iniciando ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
-      {!iniciando && bloqueio ? (
-        <p className={estilos.bloqueio}><CircleX aria-hidden="true" /><span><strong>Bloqueio:</strong> {bloqueio}</span></p>
+      {!iniciando && bloqueios.length ? (
+        // o que impede a aprovação, num bloco próprio: o título curto e cada bloqueio com o arquivo
+        <section className={estilos.bloqueios} aria-label="O que impede a aprovação">
+          <p className={estilos.tituloDosBloqueios}>
+            <CircleX aria-hidden="true" />
+            {bloqueios.length === 1 ? 'O que impede a aprovação' : `${bloqueios.length} pontos impedem a aprovação`}
+          </p>
+          <ul className={estilos.listaDeBloqueios}>
+            {bloqueios.map((b, i) => (
+              <li key={`${b.titulo}-${i}`}>
+                <span className={estilos.textoDoBloqueio}>{b.titulo}</span>
+                {b.arquivo ? <code className={estilos.arquivoDoBloqueio}>{b.linha ? `${b.arquivo}:${b.linha}` : b.arquivo}</code> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {/* o rodapé da gaveta: os chips do que foi conferido à esquerda, as ações à direita */}
       <div className={estilos.rodapeDaGaveta}>

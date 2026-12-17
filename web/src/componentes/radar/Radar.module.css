@@ -311,9 +311,24 @@
 /* o rodapé da gaveta: os chips à esquerda e as ações à direita, numa linha só */
 .rodapeDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
 /* o bloqueio que pediu mudanças, com o ícone e o rótulo */
-.bloqueio { display: flex; align-items: flex-start; gap: var(--esp-2); color: var(--text); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
-.bloqueio > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); color: var(--danger-texto); }
-.bloqueio strong { font-weight: 600; color: var(--danger-texto); }
+/* O que impede a aprovação: um bloco inteiro, com o fundo vermelho suave e o canto de 16, o título
+   curto com o ícone e, embaixo, cada bloqueio no texto do tema com o arquivo em código. */
+.bloqueios {
+  display: flex; flex-direction: column; gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: 16px;
+  background: var(--danger-soft);
+}
+.tituloDosBloqueios {
+  display: flex; align-items: center; gap: var(--esp-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600;
+  color: var(--danger-texto);
+}
+.tituloDosBloqueios > svg { flex: none; width: 20px; height: 20px; }
+.listaDeBloqueios { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0 0 0 calc(var(--esp-5) + var(--esp-2)); list-style: none; }
+.listaDeBloqueios > li { display: flex; flex-direction: column; gap: var(--esp-1); }
+.textoDoBloqueio { font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); text-wrap: pretty; }
+.arquivoDoBloqueio { width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); background: transparent; padding: 0; }
 /* o alerta do motor: o texto ocupa o espaço e o botão fica à direita */
 .alertaDoMotor { align-items: center; }
 .alertaDoMotor .textoDoAviso { flex: 1 1 auto; }

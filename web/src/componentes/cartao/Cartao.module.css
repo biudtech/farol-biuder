@@ -45,7 +45,7 @@
    coluna da esquerda é a do que importa (a posição na fila, o desfecho da revisão). */
 .cartao[data-linha="sim"] {
   gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-6);
+  padding: var(--esp-5) var(--esp-6);
   border-radius: 0;
   box-shadow: none;
   background: transparent;
