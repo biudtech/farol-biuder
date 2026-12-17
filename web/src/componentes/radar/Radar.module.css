@@ -333,3 +333,15 @@
 .alertaDoMotor { align-items: center; }
 .alertaDoMotor .textoDoAviso { flex: 1 1 auto; }
 
+/* O popup de confirmação (AlertDialog do DS): centrado no computador; no celular, uma folha de
+   largura inteira presa embaixo, só com os cantos de cima arredondados. */
+@media (max-width: 640px) {
+  .popupDeConfirmacao {
+    align-self: end;
+    width: calc(100% + var(--esp-3) * 2);
+    max-width: none;
+    margin: 0 calc(var(--esp-3) * -1) calc(var(--esp-3) * -1);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
+  }
+}

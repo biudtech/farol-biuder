@@ -974,7 +974,7 @@ describe('Histórico: ações do detalhe', () => {
     await clicar(`Gravar o desfecho da contestação de ${NOME}`);
     // gravar muda o prompt de revisões futuras: pergunta antes, com o que acontece
     expect(t.post).not.toHaveBeenCalled();
-    const pergunta = screen.getByRole('group', { name: `Gravar o desfecho da contestação de ${NOME}?` });
+    const pergunta = screen.getByRole('alertdialog', { name: `Gravar o desfecho da contestação de ${NOME}?` });
     expect(pergunta.textContent).toContain('também no das revisões de PRs de outros autores neste repositório');
     expect(pergunta.textContent).toContain('o motor deixa de procurar contestação neste PR sozinho');
     expect(pergunta.textContent).toContain('Nada é publicado no GitHub.');
@@ -995,11 +995,11 @@ describe('Histórico: ações do detalhe', () => {
     fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: '' } });
     await clicar(`Apagar a contestação de ${NOME}`);
     expect(t.post).not.toHaveBeenCalled();
-    const pergunta = screen.getByRole('group', { name: `Apagar a contestação de ${NOME}?` });
+    const pergunta = screen.getByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` });
     expect(pergunta.textContent).toContain('Nada é publicado no GitHub.');
     await act(async () => { fireEvent.keyDown(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
     // a pergunta fechou, e o detalhe continua aberto
-    expect(screen.queryByRole('group', { name: `Apagar a contestação de ${NOME}?` })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` })).toBeNull();
     expect(screen.getByRole('region', { name: `Revisão de ${NOME}` })).toBeTruthy();
     expect(window.location.search).toBe('?id=d12&pr=dono%2Frepo%2312');
     await clicar(`Apagar a contestação de ${NOME}`);
@@ -1011,7 +1011,7 @@ describe('Histórico: ações do detalhe', () => {
     const t = await abrir({ decisions: resolvidas('d12'), pushbacks: { 'dono/repo#12': { author: 'ana', outcome: 'mixed', status: 'confirmed' } } });
     const secao = screen.getByRole('region', { name: 'Contestação do autor' });
     await clicar(`Gravar o desfecho da contestação de ${NOME}`);
-    expect(screen.getByRole('group', { name: `Gravar o desfecho da contestação de ${NOME}?` })).toBeTruthy();
+    expect(screen.getByRole('alertdialog', { name: `Gravar o desfecho da contestação de ${NOME}?` })).toBeTruthy();
     await act(async () => { fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: '' } }); });
     expect(screen.queryByRole('group', { name: /contestação de .*\?$/ })).toBeNull();
     expect(screen.queryByText(/o motor mudou este item/)).toBeNull();

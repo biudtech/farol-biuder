@@ -239,7 +239,7 @@ describe('seção Em análise: o cartão', () => {
     const { disparar } = montar(sessao());
     fireEvent.click(screen.getByRole('button', { name: `Cancelar ${NOME}` }));
     expect(disparar).not.toHaveBeenCalled();
-    expect(screen.getByRole('group', { name: `Cancelar ${NOME}?` }).textContent).toMatch(/interrompida/);
+    expect(screen.getByRole('alertdialog', { name: `Cancelar ${NOME}?` }).textContent).toMatch(/interrompida/);
     fireEvent.click(screen.getByRole('button', { name: 'Voltar sem enviar' }));
     expect(disparar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: `Cancelar ${NOME}` }));

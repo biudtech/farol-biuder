@@ -3,9 +3,11 @@
 // Os botões de um item (Radar, Histórico, Time e Sistema). Enquanto uma ação do item está no
 // ar, todos ficam desabilitados e o que foi clicado mostra o spinner e diz "Enviando" (ou o
 // texto do processo, como "Cancelando…"). A ação que joga trabalho fora ou apaga (Cancelar,
-// contestação, remover do Time, as do Sistema que pedem) troca os botões por uma pergunta, no
-// próprio item, antes de enviar. O que o motor respondeu aparece embaixo dos botões e some
+// contestação, remover do Time, as do Sistema que pedem) pergunta antes de enviar, num popup: o
+// AlertDialog do DS 1.0 (centrado no computador; no celular, uma folha de largura inteira presa
+// embaixo). Esc e Voltar sem enviar fecham sem enviar. O que o motor respondeu aparece embaixo dos botões e some
 // sozinho (ResultadoNoItem).
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@biudtech/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Spinner, ui } from '@/componentes/ui';
 import { confirmacaoDa, idDa, nomeDa, rotuloDa, type Acao } from '@/radar/acoes';
@@ -77,28 +79,21 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
   const alvo = botoes[0]?.acao.alvo;
   const enviando = alvo === undefined ? null : controle.emCurso(alvo);
 
-  if (perguntando && confirmacao) {
-    return (
-      <div
-        className={estilos.confirmacao}
-        role="group"
-        aria-labelledby={idDoTitulo}
-        aria-describedby={idDoTexto}
-        onKeyDown={(evento) => {
-          if (evento.key !== 'Escape') return;
-          evento.stopPropagation();
-          setPergunta(null);
-        }}
-      >
-        <p id={idDoTitulo} className={estilos.confirmacaoTitulo}>{confirmacao.titulo}</p>
-        <p id={idDoTexto}>{confirmacao.texto}</p>
-        <div className={estilos.botoes}>
-          <button ref={voltar} type="button" className={classes(ui.botao, ui.fantasma, pequeno && ui.pequeno)} onClick={() => setPergunta(null)}>
+  const popup = (
+    <AlertDialog open={Boolean(perguntando && confirmacao)} onOpenChange={(aberto) => { if (!aberto) setPergunta(null); }}>
+      {perguntando && confirmacao ? (
+        <AlertDialogContent className={estilos.popupDeConfirmacao} aria-labelledby={idDoTitulo} aria-describedby={idDoTexto}>
+          <AlertDialogHeader>
+            <AlertDialogTitle id={idDoTitulo} className={estilos.confirmacaoTitulo}>{confirmacao.titulo}</AlertDialogTitle>
+            <AlertDialogDescription id={idDoTexto}>{confirmacao.texto}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+          <button ref={voltar} type="button" className={classes(ui.botao, ui.fantasma)} onClick={() => setPergunta(null)}>
             Voltar sem enviar
           </button>
           <button
             type="button"
-            className={classes(ui.botao, ui.perigo, pequeno && ui.pequeno)}
+            className={classes(ui.botao, ui.perigo)}
             aria-label={`${confirmacao.confirmar}: ${perguntando.nome}`}
             onClick={() => {
               // enviou: o botão de origem vai estar desabilitado, e o foco vai ao anúncio da
@@ -111,13 +106,15 @@ export function AcoesDoItem({ botoes, controle, pequeno }: Props) {
           >
             {confirmacao.confirmar}
           </button>
-        </div>
-      </div>
-    );
-  }
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      ) : null}
+    </AlertDialog>
+  );
 
   return (
     <>
+      {popup}
       {fechouSozinha ? (
         <p ref={aviso} className={estilos.nota} role="status" tabIndex={-1}>
           A pergunta foi fechada: o motor mudou este item e a ação não está mais disponível. Nada foi enviado.
