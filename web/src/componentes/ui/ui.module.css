@@ -151,9 +151,9 @@
   min-height: 40px;
   padding: 0 var(--esp-4);
   border-radius: var(--radius-botao);
-  border: 1px solid var(--botao-contorno-borda);
-  background: var(--botao-contorno);
-  color: var(--text);
+  border: 1px solid transparent;
+  background: var(--botao);
+  color: var(--botao-texto);
   font-weight: 600;
   font-size: var(--text-subhead);
   line-height: 20px;
@@ -162,7 +162,7 @@
   white-space: nowrap;
   transition: background-color .15s, transform .1s;
 }
-.botao:hover { background: var(--botao-contorno-hover); color: var(--text); }
+.botao:hover { background: var(--botao-hover); color: var(--botao-texto); }
 .botao:active { transform: scale(.98); }
 .botao:disabled { opacity: .4; cursor: default; }
 .primario { border-color: var(--botao-principal); background: var(--botao-principal); color: var(--botao-principal-texto); }
@@ -287,17 +287,17 @@ select.campo {
 .alerta[data-tom="erro"] {
   --text: var(--alerta-erro-tinta);
   --muted: var(--alerta-erro-apoio);
-  --botao-contorno: var(--alerta-erro);
-  --botao-contorno-borda: var(--alerta-erro-tinta);
-  --botao-contorno-hover: var(--alerta-erro-hover);
+  --botao: var(--alerta-erro-tinta);
+  --botao-texto: var(--alerta-erro);
+  --botao-hover: var(--alerta-erro-botao-hover);
   background: var(--alerta-erro);
 }
 .alerta[data-tom="aviso"] {
   --text: var(--alerta-aviso-tinta);
   --muted: var(--alerta-aviso-apoio);
-  --botao-contorno: var(--alerta-aviso);
-  --botao-contorno-borda: var(--alerta-aviso-tinta);
-  --botao-contorno-hover: var(--alerta-aviso-hover);
+  --botao: var(--alerta-aviso-tinta);
+  --botao-texto: var(--alerta-aviso);
+  --botao-hover: var(--alerta-aviso-botao-hover);
   background: var(--alerta-aviso);
 }
 .alerta strong { font-weight: 600; }

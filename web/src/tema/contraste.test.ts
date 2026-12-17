@@ -68,9 +68,12 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
     }
   });
 
-  it('a borda do botão de contorno separa o botão do cartão e do fundo: 3:1', () => {
+  it('o botão comum (cheio, sem borda): texto 4,5:1, também no hover, e o botão 3:1 contra o cartão e o fundo', () => {
+    for (const cor of ['--botao', '--botao-hover']) {
+      expect(contraste(de('--botao-texto'), de(cor)), `--botao-texto sobre ${cor}`).toBeGreaterThanOrEqual(4.5);
+    }
     for (const fundo of ['--surface', '--bg']) {
-      expect(contraste(de('--botao-contorno-borda'), de(fundo)), `--botao-contorno-borda sobre ${fundo}`).toBeGreaterThanOrEqual(3);
+      expect(contraste(de('--botao'), de(fundo)), `--botao sobre ${fundo}`).toBeGreaterThanOrEqual(3);
     }
   });
 

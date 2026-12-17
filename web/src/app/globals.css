@@ -49,6 +49,8 @@
   --alerta-aviso-tinta: #1c1917;
   --alerta-aviso-apoio: #44403c;
   --alerta-aviso-hover: #eab308;
+  --alerta-erro-botao-hover: #fee2e2;
+  --alerta-aviso-botao-hover: #292524;
   --codigo-fundo: #0f172a;
   --codigo-texto: #f1f5f9;
   --esqueleto: #e2e8f0;
@@ -75,6 +77,10 @@
   --botao-contorno: #ffffff;
   --botao-contorno-borda: #788699;
   --botao-contorno-hover: #f1f5f9;
+  /* O botão comum: cheio e sem borda. Azul da marca no claro, branco no escuro. */
+  --botao: #1b50e2;
+  --botao-texto: #ffffff;
+  --botao-hover: #1641b8;
   /* anel de foco: 3:1 contra o fundo */
   --foco: #1b50e2;
   /* contorno de campo de formulário: 3:1 contra a superfície */
@@ -148,6 +154,9 @@
   --botao-contorno: #313439;
   --botao-contorno-borda: #7a7f88;
   --botao-contorno-hover: #3d4046;
+  --botao: #ffffff;
+  --botao-texto: #020617;
+  --botao-hover: #e2e8f0;
   --accent: #589cff;
   --accent-soft: rgba(88, 156, 255, .16);
   --accent-ink: #020617;

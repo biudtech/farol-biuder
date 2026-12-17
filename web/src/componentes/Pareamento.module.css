@@ -84,14 +84,14 @@
   gap: var(--esp-2);
   min-height: 44px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--botao-contorno-borda);
+  border: 1px solid transparent;
   border-radius: var(--radius-botao);
-  background: var(--botao-contorno);
-  color: var(--text);
+  background: var(--botao);
+  color: var(--botao-texto);
   font-weight: 600;
   cursor: pointer;
 }
-.botao:hover { background: var(--botao-contorno-hover); }
+.botao:hover { background: var(--botao-hover); }
 .botao:disabled { opacity: .7; cursor: default; }
 
 .primario {
