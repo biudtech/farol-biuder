@@ -298,33 +298,45 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 .miniBarra svg { display: block; width: 100%; height: 100%; }
 .falta { min-width: 64px; color: var(--muted); font-size: var(--text-body); line-height: var(--text-body--line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* as etapas em passo a passo, na linha que abre: um círculo com o ícone, o nome embaixo e o traço
-   que liga uma etapa à próxima (verde até onde a revisão chegou) */
+/* as etapas em passo a passo, na linha que abre, em três pesos: a etapa de agora é a mais forte
+   (azul cheio, anel que pulsa, nome em negrito na cor da marca), as feitas vêm em verde cheio com o
+   nome no texto, e as que faltam ficam no contorno, com o nome na cor de apoio. O traço que liga
+   uma etapa à próxima é verde até onde a revisão chegou e não encosta nos círculos. */
 .cartao[data-expansivel="sim"] .etapas {
-  position: static; width: 100%; max-width: 640px; height: auto; overflow: visible; clip-path: none; white-space: normal;
+  position: static; width: 100%; height: auto; overflow: visible; clip-path: none; white-space: normal;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-left: calc(var(--esp-5) * -1);
+  padding: var(--esp-2) 0;
 }
 .cartao[data-expansivel="sim"] .etapa { position: relative; flex-direction: column; gap: var(--esp-2); }
 .cartao[data-expansivel="sim"] .etapa + .etapa::before {
-  content: ""; position: absolute; top: 17px; right: calc(50% + 22px); left: calc(-50% + 22px);
-  height: 2px; border-radius: 999px; background: var(--border);
+  content: ""; position: absolute; top: 21px; right: calc(50% + 30px); left: calc(-50% + 30px);
+  height: 3px; border-radius: 999px; background: var(--border);
+  transition: background-color var(--dur-entrada) var(--curva-entrada);
 }
 .cartao[data-expansivel="sim"] .etapa[data-estado="feita"] + .etapa::before,
 .cartao[data-expansivel="sim"] .etapa[data-estado="agora"]::before,
 .cartao[data-expansivel="sim"] .etapa[data-estado="erro"]::before { background: var(--ok); }
 .cartao[data-expansivel="sim"] .tracoDaEtapa {
   display: inline-flex; align-items: center; justify-content: center;
-  flex: none; width: 36px; height: 36px;
-  background: var(--surface-2); color: var(--muted);
-  transition: background-color var(--dur-entrada) var(--curva-entrada), color var(--dur-entrada) var(--curva-entrada);
+  flex: none; width: 44px; height: 44px; overflow: visible;
+  background: transparent; color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  transition: background-color var(--dur-entrada) var(--curva-entrada), color var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada);
 }
-.cartao[data-expansivel="sim"] .iconeDaEtapa { display: block; width: 18px; height: 18px; }
-.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok-soft); color: var(--ok-texto); }
+.cartao[data-expansivel="sim"] .iconeDaEtapa { display: block; width: 20px; height: 20px; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); color: var(--accent-ink); box-shadow: none; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .iconeDaEtapa { stroke-width: 2.75; }
 .cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .tracoDaEtapa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
-.cartao[data-expansivel="sim"] .etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger-soft); color: var(--danger-texto); }
-.cartao[data-expansivel="sim"] .nomeDaEtapa { max-width: 100%; text-align: center; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
-.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .nomeDaEtapa { color: var(--text); font-weight: 600; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .giro {
+  inset: 0; border-radius: 999px; background: transparent; opacity: 1;
+  box-shadow: 0 0 0 0 var(--accent);
+  animation: anelDaEtapa 1.8s var(--curva-saida) infinite;
+}
+@keyframes anelDaEtapa { 0% { box-shadow: 0 0 0 0 var(--accent-soft); opacity: 1; } 100% { box-shadow: 0 0 0 12px var(--accent-soft); opacity: 0; } }
+.cartao[data-expansivel="sim"] .etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger-soft); color: var(--danger-texto); box-shadow: none; }
+.cartao[data-expansivel="sim"] .nomeDaEtapa { max-width: 100%; text-align: center; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .nomeDaEtapa { color: var(--text); }
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .nomeDaEtapa { color: var(--accent-texto); font-weight: 600; }
 .cartao[data-expansivel="sim"] .etapa[data-estado="erro"] .nomeDaEtapa { color: var(--danger-texto); font-weight: 600; }
 
 /* Movimento reduzido: o pulso da etapa para, e a barra indefinida vira uma faixa parada. */
