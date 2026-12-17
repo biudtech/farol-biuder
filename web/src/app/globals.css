@@ -120,14 +120,23 @@
   --text-large-title: 2rem;
   --text-large-title--line-height: 2.5rem;
 
-  /* Movimento, nos valores do DS 1.0: entrada que desacelera e saída mais curta. Sem cascata na
-     carga: a tela é vista o dia todo, e só o item que chega depois dela anima. */
-  --dur-press: 100ms;
-  --dur-rapida: 150ms;
-  --dur-entrada: 250ms;
-  --dur-saida: 150ms;
-  --curva-entrada: cubic-bezier(0.23, 1, 0.32, 1);
-  --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+  /* Movimento: os tokens do próprio DS 1.0 (@biudtech/ui/styles), com o valor dele de reserva.
+     A tela entra em cascata (as seções e, dentro delas, as linhas, uma após a outra) e cada peça
+     responde ao ponteiro: o botão encolhe ao apertar com a mola do DS, o cartão solto sobe 2 px
+     no hover, como o ExpandableCard, e os ícones de ir e de abrir fora andam um pouco. */
+  --dur-press: var(--biud-duration-100, 100ms);
+  --dur-rapida: var(--biud-duration-150, 150ms);
+  --dur-entrada: var(--biud-duration-250, 250ms);
+  --dur-cascata: var(--biud-duration-350, 350ms);
+  --dur-barra: var(--biud-duration-500, 500ms);
+  --dur-saida: var(--biud-duration-150, 150ms);
+  --curva-entrada: var(--biud-ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  --curva-saida: var(--biud-ease-exit, cubic-bezier(0.4, 0, 1, 1));
+  --curva-mola: var(--biud-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  /* o passo da cascata: cada peça entra 40 ms depois da anterior, até a décima */
+  --passo-cascata: 40ms;
+  /* a sombra do cartão que sobe no hover: a elev-2 do DS */
+  --sombra-elevada: var(--biud-shadow-elev-2, 0 4px 12px rgb(2 6 23 / .08));
 
   /* os quatro espaços que precisam ser iguais em todas as telas */
   --esp-secoes: var(--esp-7);
@@ -232,9 +241,10 @@ h1, h2, h3, p { margin: 0; }
 
 ::selection { background: var(--accent-soft); }
 
-/* A entrada comum: o bloco sobe 4 px enquanto aparece. Só transform e opacity. */
+/* A entrada comum: o bloco sobe 8 px enquanto aparece, como o conteúdo do ExpandableCard do DS.
+   Só transform e opacity. */
 @keyframes entra {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes aparece {

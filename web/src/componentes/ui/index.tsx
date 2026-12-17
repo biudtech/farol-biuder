@@ -3,9 +3,9 @@
 // do Design System 1.0 (@biudtech/ui); a página, a seção, a linha que abre, a bolinha e a barra
 // do topo não têm par no DS e ficam aqui, com os tokens dele. Estilo só por classe: a CSP de
 // produção recusa o atributo style escrito no HTML (src/proxy.ts).
-import { Badge, Button, Skeleton, Spinner as SpinnerDoDs } from '@biudtech/ui';
+import { Badge, Button, Skeleton, Spinner as SpinnerDoDs, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@biudtech/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import type { ReactElement, ReactNode, SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
 export { estilos as ui };
@@ -27,7 +27,23 @@ export function SetaDeAbrir() {
 
 // A seta de ir para outro lugar (abre um painel ou outra tela): o mesmo traço, sem girar.
 export function SetaDeIr() {
-  return <ChevronRight className={estilos.setaDeAbrir} aria-hidden="true" focusable="false" />;
+  return <ChevronRight className={estilos.setaDeAbrir} aria-hidden="true" focusable="false" data-ir="frente" />;
+}
+
+// ---------- dica ----------
+
+// A dica do botão só de ícone: o Tooltip do DS 1.0 (cápsula azul com seta, entra com o movimento
+// dele, depois de 300 ms com o ponteiro parado ou no foco do teclado). O nome acessível continua no
+// próprio botão; a dica é para quem enxerga. Leva o provedor junto, para valer em qualquer lugar.
+export function Dica({ rotulo, children }: { rotulo: string; children: ReactElement }) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent>{rotulo}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }
 
 // ---------- página ----------
@@ -121,7 +137,7 @@ export function Linha({ resumo, children, aberta, aoAlternar, className, rotulo,
     : undefined;
   return (
     <details id={id} className={classes(estilos.linha, className)} open={aberta} onToggle={alternar} aria-label={rotulo}>
-      <summary className={estilos.resumo}>{resumo}</summary>
+      <summary className={estilos.resumo}>{resumo}<SetaDeAbrir /></summary>
       <div className={estilos.corpo}>{children}</div>
     </details>
   );

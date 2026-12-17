@@ -11,7 +11,7 @@
 import { Check, Code, ExternalLink, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
+import { Dica, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
 import { etapasDaFaixa, iniciais, urlDoAvatar, type Andamento, type Pilula, type TomDoCartao } from '@/radar/cartao';
 import { ehNovo } from '@/movimento/carga';
 import { linkDoPr } from '@/radar/formato';
@@ -78,16 +78,18 @@ export function AbrirNoGitHub({ chave, url, icone }: { chave: string; url: strin
   if (!href) return null;
   if (icone) {
     return (
-      <a className={estilos.icone} href={href} target="_blank" rel="noreferrer noopener" title="Abrir no GitHub">
-        <ExternalLink aria-hidden="true" />
-        <span className={ui.soLeitor}>Abrir no GitHub: {chave} (abre em nova aba)</span>
-      </a>
+      <Dica rotulo="Abrir no GitHub">
+        <a className={estilos.icone} href={href} target="_blank" rel="noreferrer noopener">
+          <ExternalLink aria-hidden="true" data-ir="fora" />
+          <span className={ui.soLeitor}>Abrir no GitHub: {chave} (abre em nova aba)</span>
+        </a>
+      </Dica>
     );
   }
   return (
     <a className={classes(ui.botao, ui.fantasma, ui.pequeno, estilos.botaoLink)} href={href} target="_blank" rel="noreferrer noopener">
       Abrir no GitHub
-      <ExternalLink aria-hidden="true" className={estilos.iconeDoLink} />
+      <ExternalLink aria-hidden="true" className={estilos.iconeDoLink} data-ir="fora" />
       <span className={ui.soLeitor}>: {chave} (abre em nova aba)</span>
     </a>
   );

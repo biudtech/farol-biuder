@@ -19,7 +19,25 @@
 }
 /* Só o item que chega depois da carga entra com movimento (o PR novo na fila, a revisão que acabou
    de ser postada). A carga da tela não anima: é uma tela vista o dia inteiro. */
-.cartao[data-novo="sim"] { animation: entra var(--dur-entrada) var(--curva-entrada) both; }
+/* A cascata das linhas: cada linha entra 40 ms depois da anterior, logo depois da sua seção (a
+   seção entra pela .pagina, em ui.module.css). Só na montagem: a linha que o motor atualiza não
+   remonta. O item que chega depois da carga (data-novo) entra sem esperar a fila. */
+.cartao { animation: entra var(--dur-cascata) var(--curva-entrada) both; animation-delay: calc(var(--passo-cascata) * (var(--ordem, 0) + 3)); }
+.cartao:nth-child(2) { --ordem: 1; }
+.cartao:nth-child(3) { --ordem: 2; }
+.cartao:nth-child(4) { --ordem: 3; }
+.cartao:nth-child(5) { --ordem: 4; }
+.cartao:nth-child(6) { --ordem: 5; }
+.cartao:nth-child(7) { --ordem: 6; }
+.cartao:nth-child(8) { --ordem: 7; }
+.cartao:nth-child(9) { --ordem: 8; }
+.cartao:nth-child(n+10) { --ordem: 9; }
+.cartao[data-novo="sim"] { animation: entra var(--dur-entrada) var(--curva-entrada) both; animation-delay: 0s; }
+/* o cartão solto que abre (a sessão que falhou, o painel de fora) responde como o ExpandableCard
+   do DS: sobe 2 px no hover e encolhe 1% ao apertar */
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]) { transition: transform var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada); }
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]):hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada); }
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]):active { transform: scale(.99); }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
 
 /* A linha de uma lista: sem caixa própria. A superfície e o raio são da lista (.linhas, em
@@ -133,7 +151,10 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
   transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
 }
 .icone:hover { background: var(--surface-2); color: var(--text); }
-.icone svg { width: 18px; height: 18px; }
+.icone svg { width: 18px; height: 18px; transition: transform var(--dur-entrada) var(--curva-mola); }
+.icone:hover svg { transform: translate(2px, -2px); }
+.icone:active { transform: scale(.92); }
+.icone { transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada), transform var(--dur-entrada) var(--curva-mola); }
 
 /* as pílulas: chips arredondados na cor do estado, com o texto do mesmo estado */
 .pilulas { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }

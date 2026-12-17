@@ -8,7 +8,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
 import { Botao, Secao, ui } from '@/componentes/ui';
-import { Badge } from '@biudtech/ui';
+import { Badge, useTweenNumber } from '@biudtech/ui';
 import { AtSign, FileCode, Info, Ticket } from 'lucide-react';
 import {
   andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, faltaCurto,
@@ -55,14 +55,17 @@ function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de, acao }: P
 // muda quando o motor manda progresso novo.
 function ResumoDaSessao({ sessao: s }: { sessao: SessaoAtiva }) {
   const p = s.progresso;
+  // o número e a barra contam até o valor novo com a curva do DS (useTweenNumber), em vez de pular;
+  // com movimento reduzido o hook troca na hora
+  const andando = useTweenNumber(p ? p.percentual : 0, 600);
   if (!p) return null;
-  const pct = Math.round(p.percentual);
+  const pct = Math.round(andando);
   const falta = faltaCurto(p.restanteEstimadoMs);
   return (
     <>
       <span className={estilosDoCartao.miniBarra} aria-hidden="true">
         <svg viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false">
-          <rect className={estilosDoCartao.cheio} x={0} y={0} width={pct} height={10} />
+          <rect className={estilosDoCartao.cheio} x={0} y={0} width={andando} height={10} />
         </svg>
       </span>
       <span className={estilosDoCartao.numero}>{pct}%</span>

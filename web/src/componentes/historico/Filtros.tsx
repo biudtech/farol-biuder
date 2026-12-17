@@ -4,9 +4,11 @@
 // sempre à vista e espera um instante depois da última tecla antes de ir ao endereço (e dali
 // ao motor); Enter manda na hora. O filtro pelo que foi publicado (o `veredito` de
 // GET /api/decisions) fica à vista, em pílulas (Todos, Aprovados, Mudanças pedidas, Comentados,
-// Não publicados), cada uma um botão com aria-pressed. O repositório e o período ficam atrás do
+// Não publicados), cada uma o Chip do DS 1.0 (botão com aria-pressed e o check que cresce ao
+// selecionar). O repositório e o período ficam atrás do
 // botão Filtrar e mandam ao trocar; os que estão valendo aparecem embaixo como chips, cada um com
 // o seu X.
+import { Chip as ChipDoDs } from '@biudtech/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PERIODOS, TETO_DA_BUSCA, rotuloDoPeriodo, type Consulta } from '@/historico/consulta';
 import { FILTROS_DE_DESFECHO } from '@/historico/rotulos';
@@ -122,15 +124,13 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
 
       <div className={estilos.pilulasDeFiltro} role="group" aria-label="Filtrar pelo que foi publicado">
         {pilulas.map(([valor, rotulo]) => (
-          <button
+          <ChipDoDs
             key={valor || 'todos'}
-            type="button"
-            className={estilos.pilulaDeFiltro}
-            aria-pressed={consulta.veredito === valor}
-            onClick={() => { if (consulta.veredito !== valor) aoFiltrar({ veredito: valor }); }}
+            pressed={consulta.veredito === valor}
+            onPressedChange={() => { if (consulta.veredito !== valor) aoFiltrar({ veredito: valor }); }}
           >
             {rotulo}
-          </button>
+          </ChipDoDs>
         ))}
       </div>
 

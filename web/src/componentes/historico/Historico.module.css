@@ -68,21 +68,7 @@
 }
 
 /* as pílulas do filtro pelo que foi publicado: botões de 44 px, a escolhida no par da aba ativa */
-.pilulasDeFiltro { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
-.pilulaDeFiltro {
-  min-height: 44px;
-  padding: 0 var(--esp-4);
-  border-radius: 999px;
-  border: 1px solid var(--borda-botao);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
-  font-weight: 600;
-  cursor: pointer;
-}
-.pilulaDeFiltro:hover { background: var(--hover); }
-.pilulaDeFiltro[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-texto); }
+.pilulasDeFiltro { display: flex; gap: var(--esp-2); overflow-x: auto; scrollbar-width: none; padding: var(--esp-1); margin: calc(var(--esp-1) * -1); }
 
 /* os grupos por dia e os cartões (o cartão em si é de componentes/cartao) */
 .grupos { display: flex; flex-direction: column; gap: var(--esp-secoes); min-width: 0; }
@@ -92,8 +78,6 @@
 .corpoDoCartao { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
 .acoesDoCartao { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
-@media (prefers-reduced-motion: reduce) {
-}
 
 /* ---------- o detalhe ---------- */
 .detalhe {
