@@ -62,6 +62,12 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
     }
   });
 
+  it('os alertas do motor (fundo cheio): a tinta e o apoio a 4,5:1 sobre o fundo de cada um', () => {
+    for (const [tinta, fundo] of [['--alerta-erro-tinta', '--alerta-erro'], ['--alerta-erro-apoio', '--alerta-erro'], ['--alerta-aviso-tinta', '--alerta-aviso'], ['--alerta-aviso-apoio', '--alerta-aviso']] as const) {
+      expect(contraste(de(tinta), de(fundo)), `${tinta} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('a borda do botão de contorno separa o botão do cartão e do fundo: 3:1', () => {
     for (const fundo of ['--surface', '--bg']) {
       expect(contraste(de('--botao-contorno-borda'), de(fundo)), `--botao-contorno-borda sobre ${fundo}`).toBeGreaterThanOrEqual(3);

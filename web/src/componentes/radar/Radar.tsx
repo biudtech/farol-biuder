@@ -10,6 +10,7 @@
 // Cada chave do snapshot é lida por um seletor próprio, e as seções são `memo`: a seção só é
 // redesenhada quando a fatia dela muda de referência. Uma linha nova de feed troca só
 // `activity`, e não redesenha a fila nem as postadas.
+import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useMemo } from 'react';
 import { Simbolo } from '@/componentes/Logo';
@@ -143,7 +144,8 @@ export function Radar({ app = appDoNavegador }: Props) {
           {avisos.length || ausentes.length ? (
             <ul className={`${ui.lista} ${estilos.semMarcador}`} aria-label="Avisos do motor">
               {avisos.map((aviso) => (
-                <li key={aviso.texto} className={aviso.tom === 'erro' ? ui.erro : ui.nota}>
+                <li key={aviso.texto} className={`${ui.alerta} ${estilos.alertaDoMotor}`} data-tom={aviso.tom === 'erro' ? 'erro' : 'aviso'}>
+                  {aviso.tom === 'erro' ? <OctagonAlert aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
                   <span className={estilos.textoDoAviso}>
                     <span><strong>{ROTULO_DO_AVISO[aviso.tom]}</strong> {aviso.texto}</span>
                     {aviso.detalhe ? (
@@ -157,7 +159,8 @@ export function Radar({ app = appDoNavegador }: Props) {
                 </li>
               ))}
               {ausentes.length ? (
-                <li className={ui.erro}>
+                <li className={`${ui.alerta} ${estilos.alertaDoMotor}`} data-tom="erro">
+                  <OctagonAlert aria-hidden="true" />
                   <span><strong>Erro:</strong> o estado do motor chegou sem {ausentes.join(', ')}, ou com forma inesperada: a seção aparece vazia até o próximo estado.</span>
                 </li>
               ) : null}
