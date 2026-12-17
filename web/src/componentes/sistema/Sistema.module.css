@@ -341,3 +341,10 @@
   .etiquetas { justify-content: flex-start; }
   .detalheDoPerfil, .resumoDoPerfil { padding-left: var(--esp-4); }
 }
+
+/* Ao trocar de assunto, os grupos entram em cascata (o assunto sai de hidden e a animação recomeça). */
+.assunto > * { animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.assunto > :nth-child(2) { animation-delay: var(--passo-cascata); }
+.assunto > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.assunto > :nth-child(4) { animation-delay: calc(var(--passo-cascata) * 3); }
+.assunto > :nth-child(n+5) { animation-delay: calc(var(--passo-cascata) * 4); }

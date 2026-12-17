@@ -234,3 +234,8 @@
   transition: color var(--dur-rapida) var(--curva-entrada);
 }
 .linkDiscreto:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+/* cada dia entra em cascata, depois dos filtros */
+.grupoDoDia { animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.grupoDoDia:nth-child(2) { animation-delay: calc(var(--passo-cascata) * 2); }
+.grupoDoDia:nth-child(n+3) { animation-delay: calc(var(--passo-cascata) * 4); }
