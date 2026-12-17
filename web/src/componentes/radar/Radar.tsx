@@ -1,7 +1,8 @@
 'use client';
 
-// A tela Radar: o que o revisor autônomo está fazendo agora. No topo, a contagem do que está
-// na tela e o "Revisar um PR"; depois "Em análise", "Fila", "Postadas hoje" e os ignorados
+// A tela Radar: o que o revisor autônomo está fazendo agora. No topo, o "Checar agora" (ícone) e o
+// "Revisar um PR", que é o principal e fica à direita (sem subtítulo: as seções já trazem as
+// contagens); depois "Em análise", "Fila", "Postadas hoje" e os ignorados
 // desta aba. Não há mesa: o front não aprova, não pede mudanças e não pula pendência. As
 // pendências (`decisions.pending`) viram uma linha só, "N sem nada postado", com o link para o
 // Histórico, que mostra cada uma; com pendência a tela não diz "Tudo revisado". A tela não recalcula regra do motor e não muda nada por conta própria depois
@@ -12,14 +13,13 @@
 // `activity`, e não redesenha a fila nem as postadas.
 import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useId, useMemo } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { Simbolo } from '@/componentes/Logo';
-import { Esqueleto, Pagina, Spinner, ui } from '@/componentes/ui';
+import { Esqueleto, Pagina, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
-import { CHECAR } from '@/radar/acoes';
-import { avisosDoMotor, chavesAusentes, fatiarFila, resumoDoTopo, textoDaChecagem, textoDaChecagemEmCurso, textoDaFilaVazia, textoDasPendencias, textoDoTudoEmDia } from '@/radar/fatias';
-import { AcoesDoItem } from './AcoesDoItem';
+import { avisosDoMotor, chavesAusentes, fatiarFila, textoDaChecagem, textoDaChecagemEmCurso, textoDaFilaVazia, textoDasPendencias, textoDoPrimeiroUso, textoDoTudoEmDia, type AvisoDoMotor } from '@/radar/fatias';
+import { ChecarAgora } from './ChecarAgora';
 import { PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
 import { EmAnalise } from './EmAnalise';
 import { Fila } from './Fila';
@@ -42,8 +42,30 @@ interface Props {
 const NENHUM: readonly never[] = Object.freeze([]);
 const SEM_FEEDS = Object.freeze({});
 
-// O que diferencia erro de informação não é só a cor: cada linha começa dizendo o que é.
+// O que diferencia erro de informação não é só a cor: o ícone diz o tipo à vista, e o rótulo
+// ("Erro:", "Aviso:") fica para o leitor de tela.
 const ROTULO_DO_AVISO = { erro: 'Erro:', info: 'Aviso:' } as const;
+
+// Um aviso do motor. O primeiro (o mais grave) é o alerta de fundo cheio; os outros vêm logo
+// abaixo como nota discreta, para dois fundos cheios não brigarem no topo da tela.
+function AvisoDoTopo({ aviso, principal }: { aviso: AvisoDoMotor; principal: boolean }) {
+  const Icone = aviso.tom === 'erro' ? OctagonAlert : TriangleAlert;
+  const classe = principal ? `${ui.alerta} ${estilos.alertaDoMotor}` : `${ui.nota} ${estilos.notaDoMotor}`;
+  return (
+    <li className={classe} data-tom={principal ? (aviso.tom === 'erro' ? 'erro' : 'aviso') : aviso.tom}>
+      <Icone aria-hidden="true" />
+      <span className={estilos.textoDoAviso}>
+        <span><strong className={ui.soLeitor}>{ROTULO_DO_AVISO[aviso.tom]} </strong>{aviso.texto}</span>
+        {aviso.detalhe ? (
+          <details className={estilos.detalheDoAviso}>
+            <summary>Ver o erro técnico<SetaDeAbrir /></summary>
+            <code>{aviso.detalhe}</code>
+          </details>
+        ) : null}
+      </span>
+    </li>
+  );
+}
 
 export function Radar({ app = appDoNavegador }: Props) {
   const temEstado = useApp((e) => e.snapshot !== null, app);
@@ -101,8 +123,14 @@ export function Radar({ app = appDoNavegador }: Props) {
   );
 
   const doTopo = { status, error: erro, account: conta, lastCheckAt: ultimaChecagem, nextCheckAt: proximaChecagem, checagem, buscasPausadas };
-  const avisos = temEstado ? avisosDoMotor(doTopo) : [];
   const ausentes = temEstado ? chavesAusentes({ activeSessions: sessoes, queue: filaDoMotor, decisions: decisoes }) : [];
+  // os erros primeiro (o mais grave vira o alerta de fundo cheio), depois os avisos
+  const avisos: AvisoDoMotor[] = temEstado ? [
+    ...avisosDoMotor(doTopo),
+    ...(ausentes.length ? [{ tom: 'erro' as const, texto: `O estado do motor chegou sem ${ausentes.join(', ')}, ou com forma inesperada: a seção aparece vazia até o próximo estado.` }] : []),
+  ].sort((a, b) => Number(a.tom !== 'erro') - Number(b.tom !== 'erro')) : [];
+  // um erro do motor pede a checagem: o Checar agora do cabeçalho ganha o texto
+  const pedeChecagem = avisos.some((a) => a.tom === 'erro');
   const emAnalise = sessoes?.length ?? 0;
   const naFila = fila.length + emEspera.length;
   const pendentes = decisoes?.pending.length ?? 0;
@@ -110,7 +138,20 @@ export function Radar({ app = appDoNavegador }: Props) {
   // análise, na fila nem guardado sem publicar.
   const tudoEmDia = temEstado && !ausentes.length && Boolean(ultimaChecagem) && emAnalise === 0 && naFila === 0 && pendentes === 0 && !falhasSoltas.length;
   // "Hoje" é lido quando a próxima checagem muda: a tela não tem relógio próprio.
-  const fraseDoTudoEmDia = useMemo(() => textoDoTudoEmDia({ nextCheckAt: proximaChecagem }), [proximaChecagem]);
+  // Primeiro uso: nada revisado ainda (nenhuma postada no retrato). Aí a tela não diz "Tudo
+  // revisado": diz o que fazer.
+  const primeiroUso = (decisoes?.resolved.length ?? 0) === 0;
+  const fraseDoTudoEmDia = useMemo(
+    () => (primeiroUso ? textoDoPrimeiroUso({ nextCheckAt: proximaChecagem }) : textoDoTudoEmDia({ nextCheckAt: proximaChecagem })),
+    [proximaChecagem, primeiroUso],
+  );
+  const tituloDoTudoEmDia = primeiroUso ? 'Nenhum PR revisado ainda' : 'Tudo revisado';
+  const acoesDoTopo: ReactNode = temEstado ? (
+    <>
+      <ChecarAgora checagem={textoDaChecagem(doTopo)} controle={controle} comTexto={pedeChecagem} />
+      <RevisarUmPr controle={controle} />
+    </>
+  ) : undefined;
   const elementoDaFila = (
     <Fila
       fila={fila}
@@ -136,34 +177,13 @@ export function Radar({ app = appDoNavegador }: Props) {
   return (
     <Pagina
       titulo="Radar"
-      sub={temEstado && ultimaChecagem ? resumoDoTopo(emAnalise, naFila) : undefined}
-      acoes={temEstado ? <RevisarUmPr checagem={textoDaChecagem(doTopo)} controle={controle} /> : undefined}
+      acoes={acoesDoTopo}
     >
       {temEstado ? (
         <>
-          {avisos.length || ausentes.length ? (
+          {avisos.length ? (
             <ul className={`${ui.lista} ${estilos.semMarcador}`} aria-label="Avisos do motor">
-              {avisos.map((aviso) => (
-                <li key={aviso.texto} className={`${ui.alerta} ${estilos.alertaDoMotor}`} data-tom={aviso.tom === 'erro' ? 'erro' : 'aviso'}>
-                  {aviso.tom === 'erro' ? <OctagonAlert aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
-                  <span className={estilos.textoDoAviso}>
-                    <span><strong>{ROTULO_DO_AVISO[aviso.tom]}</strong> {aviso.texto}</span>
-                    {aviso.detalhe ? (
-                      <details className={estilos.detalheDoAviso}>
-                        <summary>Ver o erro técnico</summary>
-                        <code>{aviso.detalhe}</code>
-                      </details>
-                    ) : null}
-                  </span>
-                  {aviso.checar ? <AcoesDoItem pequeno botoes={[{ acao: CHECAR, ocupado: 'Checando…' }]} controle={controle} /> : null}
-                </li>
-              ))}
-              {ausentes.length ? (
-                <li className={`${ui.alerta} ${estilos.alertaDoMotor}`} data-tom="erro">
-                  <OctagonAlert aria-hidden="true" />
-                  <span><strong>Erro:</strong> o estado do motor chegou sem {ausentes.join(', ')}, ou com forma inesperada: a seção aparece vazia até o próximo estado.</span>
-                </li>
-              ) : null}
+              {avisos.map((aviso, i) => <AvisoDoTopo key={aviso.texto} aviso={aviso} principal={i === 0} />)}
             </ul>
           ) : null}
 
@@ -186,7 +206,7 @@ export function Radar({ app = appDoNavegador }: Props) {
             <>
               <section className={`${ui.cartao} ${estilos.tudoEmDia}`} aria-labelledby={idDoTudoEmDia}>
                 <Simbolo />
-                <h2 id={idDoTudoEmDia} className={estilos.tituloDoTudoEmDia}>Tudo revisado</h2>
+                <h2 id={idDoTudoEmDia} className={estilos.tituloDoTudoEmDia}>{tituloDoTudoEmDia}</h2>
                 <p className={ui.mini}>{fraseDoTudoEmDia}</p>
               </section>
               {/* com PR de fora, a Fila vazia fica, com a pílula: é por ela que o painel abre */}

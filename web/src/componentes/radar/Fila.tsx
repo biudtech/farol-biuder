@@ -9,10 +9,14 @@
 // está em "Em análise", e o de De fora da fila, é fatiarFila (src/radar/fatias.ts), antes de a
 // lista chegar.
 //
+// Um botão cheio só: o "Revisar agora" do 1º da fila, quando nada o segura. Nos outros, e no PR
+// que está seguro (conflito, limite do plano, parada), ele vira texto, ao lado do Ignorar. O que
+// segura o PR vai numa frase com o ícone do tipo (nunca só a cor).
+//
 // Ao clicar em Revisar agora o cartão vira "Iniciando a revisão." na hora, antes do motor; e o
 // PR cuja última sessão sumiu sem resultado mostra a falha no próprio cartão, com Tentar de novo;
 // ela some sozinha (useFalhas), sem botão de dispensar.
-import { Clock, Hourglass } from 'lucide-react';
+import { CircleX, Clock, Hourglass, Info, ListOrdered, TriangleAlert } from 'lucide-react';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { memo, type ReactNode } from 'react';
 import type { Retentativa } from '@/contratos/de-fora';
@@ -22,7 +26,7 @@ import { andamentoDaFalha, contextoDaFila, pilulasDaFalha, tempoDecorrido, texto
 import type { Falha } from '@/radar/falhas';
 import { nomeDoPr, textoDaEspera, textoDoEstacionado } from '@/radar/formato';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa, FaixaDaFila } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Faixa } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -55,6 +59,20 @@ interface Props {
 }
 
 const NENHUMA: ReadonlyMap<string, never> = new Map<string, never>();
+
+// ok: informação neutra (espera o clique, espera vaga); aviso e falha: o que segura o PR
+const ICONE_DO_AVISO = { ok: Info, aviso: TriangleAlert, falha: CircleX } as const;
+
+// O que segura o PR (ou o que ele espera), numa frase só, com o ícone do tipo antes.
+function AvisoDaFila({ texto, tom = 'ok' }: { texto: string; tom?: 'ok' | 'aviso' | 'falha' }) {
+  const Icone = ICONE_DO_AVISO[tom];
+  return (
+    <p className={estilos.avisoDaFila} data-tom={tom}>
+      <Icone aria-hidden="true" />
+      <span>{texto}</span>
+    </p>
+  );
+}
 
 function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falha, iniciadaEm, controle }: {
   pr: ItemDaFila;
@@ -98,7 +116,7 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
             {github}
             <AcoesDoItem
               pequeno
-              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true } }]}
+              botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url, falhou: true }, fantasma: posicao !== 1 }]}
               controle={controle}
             />
           </>
@@ -114,6 +132,10 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
   }
   const espera = { parada: parada ? textoDoEstacionado(parada) : undefined, conflito, manual, retentativa };
   const texto = textoDaFila(posicao, espera);
+  // o único botão cheio da Fila: o do 1º, quando nada o segura (o "só no clique" não segura: é
+  // justamente o clique que ele espera)
+  const seguro = Boolean(espera.parada || espera.conflito || espera.retentativa);
+  const destaque = posicao === 1 && !seguro;
   // Uma linha só: a posição, o PR e as ações à direita. O rodapé aparece só quando há algo
   // segurando o PR (seguir na vez dele é o normal, e a posição já diz isso).
   return (
@@ -126,13 +148,13 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
           {github}
           <AcoesDoItem
             pequeno
-            botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url } }]}
+            botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url }, fantasma: !destaque }]}
             controle={controle}
           />
         </>
       )}
     >
-      {texto ? <FaixaDaFila texto={texto} ponto={tomDaFila(espera)} /> : null}
+      {texto ? <AvisoDaFila texto={texto} tom={seguro ? tomDaFila(espera) : 'ok'} /> : null}
     </Cartao>
   );
 }
@@ -144,13 +166,13 @@ export const Fila = memo(function Fila({
   const filaComSaida = useComSaida(fila, (pr) => pr.key);
   if (!fila.length && !emEspera.length) {
     return (
-      <Secao titulo="Fila" extra={extra}>
+      <Secao titulo="Fila" icone={<ListOrdered />} extra={extra}>
         <p className={ui.vazio}>{checando ? <><Spinner tamanho="p" /> </> : null}{vazio}</p>
       </Secao>
     );
   }
   return (
-    <Secao titulo="Fila" extra={extra} contagem={{ n: fila.length + emEspera.length, rotulo: fila.length + emEspera.length === 1 ? 'PR na fila' : 'PRs na fila' }}>
+    <Secao titulo="Fila" icone={<ListOrdered />} extra={extra} contagem={{ n: fila.length + emEspera.length, rotulo: fila.length + emEspera.length === 1 ? 'PR na fila' : 'PRs na fila' }}>
       <div className={estilos.linhas}>
         {filaComSaida.map(({ item: pr, saindo }, i) => (
           <SaindoDaLista.Provider key={pr.key} value={saindo}>
@@ -170,7 +192,8 @@ export const Fila = memo(function Fila({
         {emEspera.map((pr) => {
           const nome = nomeDoPr(pr.key);
           // já saiu da fila e espera vaga de execução: sem botão (um segundo disparo abriria duas
-          // revisões do mesmo commit), com o relógio na coluna da esquerda e o motivo embaixo
+          // revisões do mesmo commit), com a ampulheta na coluna da esquerda e o motivo embaixo,
+          // dito uma vez só (a meta não repete "esperando vaga")
           return (
             <Cartao
               key={`espera:${pr.key}`}
@@ -180,13 +203,13 @@ export const Fila = memo(function Fila({
               url={pr.url}
               autor={pr.author}
               titulo={pr.title || nome}
-              contexto={[{ icone: <Hourglass aria-hidden="true" />, texto: 'esperando vaga' }]}
+              contexto=""
               estado="esperando vaga de execução"
               inicio={<Hourglass aria-hidden="true" />}
               tomDoInicio="aviso"
               botoes={<AbrirNoGitHub icone chave={pr.key} url={pr.url} />}
             >
-              <FaixaDaFila texto={textoDaEspera(de(detalhes, pr.key))} />
+              <AvisoDaFila texto={textoDaEspera(de(detalhes, pr.key))} />
             </Cartao>
           );
         })}

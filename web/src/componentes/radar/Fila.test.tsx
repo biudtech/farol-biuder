@@ -107,14 +107,30 @@ describe('seção Fila', () => {
     expect(container.textContent).not.toMatch(/parada|sozinho|conflito/);
   });
 
-  it('PR que espera vaga de execução aparece sem botão, com o relógio à esquerda e só o motivo embaixo', () => {
+  it('PR que espera vaga de execução aparece sem botão, com a ampulheta à esquerda e o motivo dito uma vez, embaixo', () => {
     const { controle } = controleFalso();
     const espera = { key: 'dono/repo#12', url: URL_DO_PR, title: 'Corrige o cálculo', author: 'ana' };
     render(<Fila fila={[]} emEspera={[espera]} detalhes={{ 'dono/repo#12': { posicao: 2, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 } }} vazio="vazio" controle={controle} />);
-    expect(screen.getByText('esperando vaga')).toBeTruthy();
+    // a meta não repete "esperando vaga": a frase de baixo já diz
+    expect(screen.queryByText('esperando vaga')).toBeNull();
     expect(screen.getByText('Todas as vagas do Farol estão em uso.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('vazio')).toBeNull();
+  });
+
+  it('um botão cheio só: o Revisar agora do 1º; nos outros e no PR seguro, texto (fantasma)', () => {
+    const { controle } = controleFalso();
+    const segundo = { ...item(), key: 'dono/outro#3', url: 'https://github.com/dono/outro/pull/3', title: 'Outro' };
+    render(<Fila fila={[item(), segundo]} emEspera={[]} vazio="" controle={controle} />);
+    const revisar = screen.getAllByRole('button', { name: /^Revisar agora / });
+    expect(revisar.map((b) => b.className.includes('fantasma'))).toEqual([false, true]);
+    cleanup();
+    render(<Fila fila={[item()]} emEspera={[]} emConflito={{ 'dono/repo#12': {} }} vazio="" controle={controle} />);
+    expect(screen.getByRole('button', { name: /^Revisar agora / }).className).toContain('fantasma');
+    // o que segura o PR vem com o ícone do tipo, não só a cor
+    const aviso = screen.getByText(/^Em conflito com a base/).closest('p');
+    expect(aviso?.getAttribute('data-tom')).toBe('aviso');
+    expect(aviso?.querySelector('svg')).toBeTruthy();
   });
 
   it('com a ação do item no ar, Revisar agora e Ignorar ficam desabilitados', () => {

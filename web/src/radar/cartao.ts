@@ -166,7 +166,9 @@ export function andamentoDaSessao(s: SinaisDaSessao): Andamento {
   }
   if (etapa === CARD) return { ...base, texto: 'Lendo o card no Jira.', apoio: costuma(s.costumaMs) };
   if (etapa === CODIGO) {
-    const texto = p?.arquivosTotais === undefined ? 'Lendo o código do PR.' : `Lendo o código: ${p.arquivosLidos ?? 0} de ${p.arquivosTotais} arquivos`;
+    // Uma medida de progresso só: a barra com a porcentagem da revisão inteira. A contagem de
+    // arquivos lidos ("10 de 10") parecia contradizer a barra e saiu; fica o arquivo da vez.
+    const texto = p?.arquivoAtual ? 'Lendo o código' : 'Lendo o código do PR.';
     const andamento: Andamento = { ...base, texto, apoio: costuma(s.costumaMs) };
     if (p?.arquivoAtual) andamento.arquivo = p.arquivoAtual;
     return andamento;

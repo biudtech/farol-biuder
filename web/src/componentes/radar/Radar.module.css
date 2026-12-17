@@ -124,17 +124,15 @@
 .confirmacaoTitulo { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--text); }
 .confirmacao .botoes { margin-top: var(--esp-2); justify-content: flex-end; }
 
-/* o painel do Revisar um PR: o campo e o Revisar, e embaixo o Checar agora */
+/* o painel do Revisar um PR: o campo e o Revisar, que é o principal e fica à direita */
 .formDoPainel { display: flex; flex-direction: column; gap: var(--esp-3); }
-.formDoPainel > button { align-self: flex-start; }
-.checagemDoPainel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-2) var(--esp-3);
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
-}
+.formDoPainel > button { align-self: flex-end; }
+@media (max-width: 640px) { .formDoPainel > button { align-self: stretch; } }
+
+/* o Checar agora do cabeçalho: só o ícone, redondo, na cor de apoio (a Dica diz a checagem) */
+.botaoDeIcone { width: 40px; padding: 0; border-radius: 999px; color: var(--muted); }
+.botaoDeIcone:hover { color: var(--text); }
+.botaoDeIcone svg { width: 20px; height: 20px; }
 
 /* lista sem marcador: os avisos do topo e os ignorados */
 .semMarcador { margin: 0; padding: 0; list-style: none; }
@@ -287,7 +285,9 @@
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
-  overflow: hidden;
+  /* clip, e não hidden: o hidden deixa o navegador rolar a lista por dentro ao focar a seta de
+     uma linha (o foco que entra na vista), e a primeira linha sumia, sobrando um vão embaixo */
+  overflow: clip;
 }
 /* o traço entre as linhas começa no texto, não na borda (listas do iOS): separa sem cortar a
    coluna da esquerda */
@@ -295,15 +295,20 @@
 
 /* o aviso do motor: a frase em português e, recolhido, o erro técnico como veio */
 .textoDoAviso { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
-.detalheDoAviso { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
-.detalheDoAviso > summary { cursor: pointer; width: fit-content; }
+.detalheDoAviso { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: inherit; }
+/* o "Ver o erro técnico" com a mesma seta de abrir do resto do app, no lugar do triângulo nativo */
+.detalheDoAviso > summary { display: inline-flex; align-items: center; gap: var(--esp-1); cursor: pointer; width: fit-content; list-style: none; font-weight: 600; }
+.detalheDoAviso > summary::-webkit-details-marker { display: none; }
+.detalheDoAviso > summary svg { width: 16px; height: 16px; color: currentColor; }
+.detalheDoAviso[open] > summary svg { transform: rotate(180deg); }
 .detalheDoAviso > code { display: block; margin-top: var(--esp-1); overflow-wrap: anywhere; }
 
 /* a seção com a lista de linhas e, embaixo, os cartões das sessões que falharam */
 .listaDaSecao { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-/* os chips da gaveta (Badge do DS) com ícone de 14 px */
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.iconeDoChip { width: 14px; height: 14px; flex: none; }
+/* o começo do rodapé da gaveta: o chip do estado e a meta com ícone (a chave do card, o tamanho) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); }
+.metaDaGaveta { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); white-space: nowrap; }
+.metaDaGaveta > svg { flex: none; width: 14px; height: 14px; }
 /* as ações dentro da gaveta da linha que abre */
 .acoesDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
 .soLeitorDoRecado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -331,7 +336,11 @@
 .listaDeBloqueios > li { display: flex; flex-direction: column; gap: var(--esp-1); }
 .textoDoBloqueio { font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); text-wrap: pretty; }
 .arquivoDoBloqueio { width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); background: transparent; padding: 0; }
-/* o alerta do motor: o texto ocupa o espaço e o botão fica à direita */
+/* o segundo aviso do motor em diante: nota discreta, com o ícone na cor do tipo */
+.notaDoMotor[data-tom="erro"] > svg { color: var(--danger-texto); }
+.notaDoMotor[data-tom="info"] > svg { color: var(--aviso-texto); }
+.semMarcador:has(> .notaDoMotor) { gap: var(--esp-2); }
+/* o alerta do motor: o texto ocupa o espaço */
 .alertaDoMotor { align-items: center; }
 .alertaDoMotor .textoDoAviso { flex: 1 1 auto; }
 
@@ -348,3 +357,16 @@
   }
 }
 .recado[data-saindo="sim"] { animation: sai var(--dur-saida) var(--curva-saida) both; }
+
+/* o que segura um PR da Fila: o ícone do tipo e uma frase, alinhados com o título da linha */
+.avisoDaFila {
+  display: flex; align-items: flex-start; gap: var(--esp-2);
+  margin: 0; padding-left: calc(var(--esp-7) + var(--esp-3));
+  color: var(--muted);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  text-wrap: pretty;
+}
+.avisoDaFila > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); }
+.avisoDaFila[data-tom="aviso"] > svg { color: var(--aviso-texto); }
+.avisoDaFila[data-tom="falha"] > svg { color: var(--danger-texto); }
+.avisoDaFila[data-tom="falha"] { color: var(--danger-texto); }

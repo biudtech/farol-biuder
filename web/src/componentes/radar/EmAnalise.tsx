@@ -2,15 +2,16 @@
 
 // A seção "Em análise": uma linha que abre por sessão em curso (o cartão único, src/componentes/cartao).
 // Fechada, a linha diz a etapa atual (o ícone), o PR, o autor, o que a sessão faz, a mini barra com a
-// porcentagem e quanto falta. Aberta, as etapas do motor em passo a passo (nunca recuam), o card lido,
-// o arquivo da vez, o tempo decorrido e as ações. Depois das sessões vêm as que sumiram sem resultado
+// porcentagem e quanto falta. Aberta, as etapas do motor em passo a passo (nunca recuam), o que a
+// sessão faz agora com o arquivo da vez e o tempo decorrido, e um rodapé só: o estado do card num
+// chip e o tamanho do PR à esquerda, "Abrir no GitHub" e "Cancelar" (texto vermelho) à direita. Depois das sessões vêm as que sumiram sem resultado
 // e cujo PR não está mais na fila (com o PR na fila, a falha aparece no cartão da fila).
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useState } from 'react';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import type { LinhaDoFeed, SessaoAtiva } from '@/contratos/radar';
 import { Botao, Secao, ui } from '@/componentes/ui';
 import { Badge, useTweenNumber } from '@biudtech/ui';
-import { AtSign, FileCode, Info, Ticket } from 'lucide-react';
+import { AtSign, FileCode, Info, ScanSearch, Ticket } from 'lucide-react';
 import {
   andamentoDaFalha, andamentoDaSessao, andamentoIniciando, contextoDaSessao, etapaDoProgresso, faltaCurto,
   SEM_SINAL_MS, tempoDecorrido, ultimoEvento,
@@ -34,12 +35,11 @@ interface PropsDaFaixaDaSessao {
   outras: number;
   desvio: number;
   de: string;
-  acao: ReactNode;
 }
 
 // A faixa da sessão: o único pedaço do cartão com o relógio de 1 s. O tempo e o "sem sinal"
 // contam na hora do motor (a do navegador menos o desvio), porque as horas da sessão são dele.
-function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de, acao }: PropsDaFaixaDaSessao) {
+function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de }: PropsDaFaixaDaSessao) {
   const agora = useAgora() - desvio;
   const andamento = andamentoDaSessao({
     etapa, progresso: s.progresso, ultimoEvento: ultimo, agora, outras,
@@ -49,7 +49,7 @@ function FaixaDaSessao({ sessao: s, etapa, ultimo, outras, desvio, de, acao }: P
   // decorrido. O "típico" competia com a barra e saiu (a conta que posta continua na postagem).
   const tempo = s.startedAt ? tempoDecorrido(agora - s.startedAt) : '';
   const apoio = andamento.apoio.startsWith('típico') ? '' : andamento.apoio;
-  return <Faixa andamento={{ ...andamento, apoio }} de={de} tempo={tempo} acao={acao} />;
+  return <Faixa andamento={{ ...andamento, apoio }} de={de} tempo={tempo} />;
 }
 
 // O resumo da linha fechada: a mini barra (decorativa), a porcentagem e quanto falta. Sem relógio: só
@@ -75,14 +75,15 @@ function ResumoDaSessao({ sessao: s }: { sessao: SessaoAtiva }) {
   );
 }
 
-// Os chips da gaveta: o card (lido, ou ainda lendo) e o tamanho do PR.
-function ChipsDaSessao({ sessao: s, etapa }: { sessao: SessaoAtiva; etapa: number }) {
+// O começo do rodapé da gaveta: o chip diz só o estado do card (lido, lendo, nenhum); a chave do
+// card e o tamanho do PR são informação, e vão como meta, com o ícone.
+function EstadoDaSessao({ sessao: s, etapa }: { sessao: SessaoAtiva; etapa: number }) {
+  const lido = Boolean(s.card) && etapa > CARD;
   return (
     <span className={estilos.chips}>
-      {s.card && etapa > CARD
-        ? <Badge variant="success"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />Card {s.card} lido</Badge>
-        : <Badge variant="neutral"><Ticket aria-hidden="true" className={estilos.iconeDoChip} />{etapa > CARD ? 'Nenhum card lido' : 'Lendo o card'}</Badge>}
-      {s.arquivosPr ? <Badge variant="neutral"><FileCode aria-hidden="true" className={estilos.iconeDoChip} />{s.arquivosPr} {s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}</Badge> : null}
+      <Badge variant={lido ? 'success' : 'neutral'}>{lido ? 'Card lido' : (etapa > CARD ? 'Nenhum card lido' : 'Lendo o card')}</Badge>
+      {lido ? <span className={estilos.metaDaGaveta}><Ticket aria-hidden="true" />card {s.card}</span> : null}
+      {s.arquivosPr ? <span className={estilos.metaDaGaveta}><FileCode aria-hidden="true" />{s.arquivosPr} {s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}</span> : null}
     </span>
   );
 }
@@ -142,15 +143,15 @@ const CartaoDaSessao = memo(function CartaoDaSessao({ sessao: s, ultimo, outras,
       resumo={<ResumoDaSessao sessao={s} />}
       botoes={<BotaoOcupado texto={etapa >= POSTAGEM ? 'Postando' : 'Revisando'} de={de} chave={chave || undefined} />}
     >
-      {/* a gaveta, numa ordem só: as etapas, o que a sessão faz agora com as ações, o aviso e os chips */}
-      <FaixaDaSessao
-        sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de}
-        acao={acao}
-      />
+      {/* a gaveta, numa ordem só: as etapas e o que a sessão faz agora, o aviso e o rodapé único */}
+      <FaixaDaSessao sessao={s} etapa={etapa} ultimo={ultimo} outras={outras} desvio={desvio} de={de} />
       {!s.cancelled && s.cancellable === false ? <p className={estilos.notaDaGaveta}><Info aria-hidden="true" />A revisão já está sendo concluída e não pode mais ser cancelada.</p> : null}
       <div className={estilos.rodapeDaGaveta}>
-        <ChipsDaSessao sessao={s} etapa={etapa} />
-        {chave ? <AbrirNoGitHub chave={chave} url={s.pr?.url} /> : null}
+        <EstadoDaSessao sessao={s} etapa={etapa} />
+        <div className={estilos.acoesDaGaveta}>
+          {chave ? <AbrirNoGitHub chave={chave} url={s.pr?.url} /> : null}
+          {acao}
+        </div>
       </div>
     </Cartao>
   );
@@ -222,7 +223,7 @@ export const EmAnalise = memo(function EmAnalise({ sessoes, feeds, falhas = NENH
   // a sessão que terminou fica um instante saindo, antes de aparecer nas postadas
   const sessoesComSaida = useComSaida(sessoes, (s) => s.id);
   return (
-    <Secao titulo="Em análise" contagem={sessoes.length ? { n: sessoes.length, rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
+    <Secao titulo="Em análise" icone={<ScanSearch />} contagem={sessoes.length ? { n: sessoes.length, rotulo: sessoes.length === 1 ? 'sessão' : 'sessões' } : undefined}>
       {vazio ? <p className={ui.vazio}>Nenhuma sessão em curso.</p> : (
         <div className={estilos.listaDaSecao}>
           {sessoes.length ? (

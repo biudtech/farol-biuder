@@ -1,7 +1,7 @@
 'use client';
 
-// "Revisar um PR", no topo do Radar: o botão abre o painel com o campo da URL e o Revisar.
-// No mesmo painel ficam o Checar agora (secundário) e o estado da checagem. A URL é conferida
+// "Revisar um PR", no topo do Radar: o botão abre o painel só com o campo da URL e o Revisar, à
+// direita (o Checar agora é outra tarefa e mora no cabeçalho, ChecarAgora). A URL é conferida
 // aqui antes do POST: o que não é URL de PR do GitHub nem chega ao motor, e o que chega é a
 // URL canônica do PR, não o que foi digitado. Aceito o pedido, o campo esvazia, o painel fecha
 // e o foco volta ao botão "Revisar um PR" (o campo que tinha o foco sumiu com o painel); o
@@ -9,16 +9,14 @@
 // anúncio da tela, um role="status" (AnuncioDaTela).
 import { memo, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Botao, ui } from '@/componentes/ui';
-import { CHECAR } from '@/radar/acoes';
 import { nomeDoPr, prDaUrl } from '@/radar/formato';
-import { AcoesDoItem } from './AcoesDoItem';
 import { DURACAO_DO_RESULTADO_MS, type ControleDeAcoes, type ResultadoDaAcao } from './useAcoes';
 import { ResultadoNoItem } from './ResultadoNoItem';
 import estilos from './Radar.module.css';
 
 const ALVO = 'sob-demanda';
 
-export const RevisarUmPr = memo(function RevisarUmPr({ checagem, controle }: { checagem: string; controle: ControleDeAcoes }) {
+export const RevisarUmPr = memo(function RevisarUmPr({ controle }: { controle: ControleDeAcoes }) {
   const [url, setUrl] = useState('');
   const [formaErrada, setFormaErrada] = useState(false);
   const gaveta = useRef<HTMLDetailsElement>(null);
@@ -89,10 +87,6 @@ export const RevisarUmPr = memo(function RevisarUmPr({ checagem, controle }: { c
             <ResultadoNoItem resultado={erroDoMotor} />
             <Botao type="submit" primario ocupado={enviando ? 'Lendo o PR…' : false}>Revisar</Botao>
           </form>
-          <div className={estilos.checagemDoPainel}>
-            <AcoesDoItem pequeno botoes={[{ acao: CHECAR, ocupado: 'Checando…' }]} controle={controle} />
-            <p className={ui.mini}>{checagem}</p>
-          </div>
         </div>
       </details>
     </>

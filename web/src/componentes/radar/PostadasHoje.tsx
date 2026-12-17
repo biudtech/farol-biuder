@@ -10,7 +10,7 @@
 // cabeçalho leva para lá.
 import Link from 'next/link';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
-import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Ticket } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Send, Ticket } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
 import { Chip, Secao, ui, type Tom } from '@/componentes/ui';
@@ -159,7 +159,7 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
   const detalhes = useDetalhes(postadas, cliente);
   const postadasComSaida = useComSaida(postadas, (p) => p.id);
   return (
-    <Secao titulo="Postadas hoje" contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
+    <Secao titulo="Postadas hoje" icone={<Send />} contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
       {ilegiveis ? (
         <p className={ui.nota}>
           {ilegiveis === 1

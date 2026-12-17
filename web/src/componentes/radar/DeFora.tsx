@@ -13,7 +13,7 @@
 // das ações (`resultado`, o anúncio discreto do Radar) vai dentro dele enquanto está aberto,
 // para ser visto e anunciado no modal; e quando o cartão com o foco sai (o PR foi para a revisão),
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
-import { RotateCcw } from 'lucide-react';
+import { CircleX, EyeOff, MousePointerClick, PowerOff, RotateCcw, UserCheck, UserMinus, Users, type LucideIcon } from 'lucide-react';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { PrDeFora } from '@/contratos/de-fora';
@@ -50,24 +50,36 @@ interface PropsDoAbrir {
   aberto?: boolean;
 }
 
-// A pílula ao lado do título da Fila: é ela que abre o painel. (O botão flutuante do canto saiu no
-// redesenho do DS 1.0: cobria o conteúdo e repetia a pílula.)
+// O link ao lado do título da Fila: é ele que abre o painel. Texto com a contagem e a seta, sem
+// contorno: é navegação para um detalhe, e não pode pesar como um botão. (O botão flutuante do
+// canto saiu no redesenho do DS 1.0: cobria o conteúdo e repetia este link.)
 export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
   if (n < 1) return null;
   return (
-    <button type="button" className={estilos.pilula} onClick={aoAbrir} aria-haspopup="dialog" aria-expanded={aberto ?? false}>
-      <span className={estilos.numeroDaPilula}>{n}</span>
-      <span>de fora da fila<span className={ui.soLeitor}>, ver os PRs e o motivo de cada um</span></span>
+    <button type="button" className={`${ui.link} ${estilos.linkDeFora}`} onClick={aoAbrir} aria-haspopup="dialog" aria-expanded={aberto ?? false}>
+      <span>{n} de fora da fila<span className={ui.soLeitor}>, ver os PRs e o motivo de cada um</span></span>
       <SetaDeIr />
     </button>
   );
 }
 
+// O ícone de cada motivo, na coluna da esquerda da linha: o motivo nunca vai só pela cor.
+const ICONE_DO_MOTIVO: Record<PrDeFora['motivo'], LucideIcon> = {
+  decisao_de_gente: UserCheck,
+  outra_conta: Users,
+  estacionado: CircleX,
+  pedido_retirado: UserMinus,
+  regra_manual: MousePointerClick,
+  auto_desligado: PowerOff,
+  ignorado: EyeOff,
+};
 
 
-// Uma linha que abre por PR: fechada, o título e, na meta, o motivo escrito (sem ícone colorido:
-// a lista já vem agrupada por motivo); aberta, o que
-// aconteceu, quando volta e as ações (Revisar mesmo assim, Restaurar, Abrir no GitHub).
+
+// Uma linha que abre por PR: fechada, o ícone do motivo à esquerda, o motivo em sobretítulo e o
+// título; aberta, o que aconteceu, quando volta e as ações (Abrir no GitHub, Restaurar, Revisar
+// mesmo assim). A cor do motivo é a mesma nos dois temas: vermelho só na parada por falha, verde
+// quando uma pessoa já revisou, e o resto no tom de apoio (o ícone e o texto dizem o motivo).
 const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDeFora; controle: ControleDeAcoes }) {
   const nome = nomeDoPr(item.key);
   const frase = fraseDoMotivo(item);
@@ -75,6 +87,8 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
   const restaurar = item.motivo === 'ignorado' ? [{ acao: { tipo: 'restaurar' as const, chave: item.key, alvo: item.key, nome } }] : [];
   const revisar = item.url ? [{ acao: { tipo: 'revisar' as const, url: item.url, mesmoAssim: true as const, alvo: item.key, nome } }] : [];
   const botoes = [...restaurar, ...revisar];
+  const Icone = ICONE_DO_MOTIVO[item.motivo];
+  const tom = frase.tom === 'falha' || frase.tom === 'ok' ? frase.tom : undefined;
   return (
     <Cartao
       linha
@@ -86,14 +100,16 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
       titulo={item.title || nome}
       contexto=""
       sobretitulo={frase.titulo}
-      tomDoSobretitulo={frase.tom === 'neutro' ? undefined : frase.tom}
+      tomDoSobretitulo={tom}
+      inicio={Icone ? <Icone aria-hidden="true" /> : undefined}
+      tomDoInicio={tom}
       estado={`de fora da fila: ${frase.titulo}`}
     >
       <p className={estilos.detalheDoMotivo}>{frase.detalhe}</p>
       <p className={estilos.volta}><RotateCcw aria-hidden="true" />{frase.volta}</p>
       <div className={estilos.acoesDoMotivo}>
+        <AbrirNoGitHub chave={item.key} url={item.url} />
         {botoes.length ? <AcoesDoItem pequeno botoes={botoes} controle={controle} /> : null}
-        <AbrirNoGitHub icone chave={item.key} url={item.url} />
       </div>
     </Cartao>
   );

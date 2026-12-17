@@ -106,18 +106,20 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
   });
 
-  it('o card lido vira um chip na gaveta; o perfil do Claude fica fora do Radar', () => {
+  it('o card lido vira um chip só com o estado, e a chave do card vai na meta; o perfil do Claude fica fora do Radar', () => {
     const { controle } = controleFalso();
     render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} />);
-    expect(screen.getByText('Card BT-3120 lido')).toBeTruthy();
+    expect(screen.getByText('Card lido')).toBeTruthy();
+    expect(screen.getByText('card BT-3120')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
     expect(screen.queryByText(/Claude:/)).toBeNull();
   });
 
-  it('lendo o código: a contagem, o arquivo da vez e a porcentagem da revisão inteira com quando termina', () => {
+  it('lendo o código: o arquivo da vez e a porcentagem da revisão inteira com quando termina (uma medida só, sem a contagem de arquivos)', () => {
     montar(sessao({ progresso: progresso(3, { arquivosLidos: 9, arquivosTotais: 20, arquivoAtual: 'src/survey/remanejamento.ts', restanteEstimadoMs: 240000 }) }));
     expect(estados()).toEqual(['feita', 'feita', 'agora', 'falta', 'falta']);
-    expect(within(faixa()).getByText(/^Lendo o código: 9 de 20 arquivos · agora em/)).toBeTruthy();
+    expect(within(faixa()).getByText(/^Lendo o código · agora em/)).toBeTruthy();
+    expect(within(faixa()).queryByText(/9 de 20/)).toBeNull();
     expect(within(faixa()).getByText('src/survey/remanejamento.ts').tagName).toBe('CODE');
     const barra = within(faixa()).getByRole('progressbar');
     expect(barra.getAttribute('aria-valuenow')).toBe('45');

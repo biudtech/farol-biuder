@@ -50,7 +50,7 @@ describe('o cartão do Radar, sem React', () => {
     expect(andamentoDaSessao({ ...base, etapa: 0, outras: 2 }).texto).toBe('Buscando o código do PR, com 2 outras revisões em andamento.');
     expect(andamentoDaSessao({ ...base, etapa: 1 }).texto).toBe('Lendo o card no Jira.');
     expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3, { percentual: 57.6, arquivosLidos: 1, arquivosTotais: 3, arquivoAtual: 'src/a.ts', restanteEstimadoMs: 180000 }) })).toMatchObject({
-      texto: 'Lendo o código: 1 de 3 arquivos', arquivo: 'src/a.ts', apoio: '',
+      texto: 'Lendo o código', arquivo: 'src/a.ts', apoio: '',
       barra: { tipo: 'definida', pct: 58, texto: 'termina em cerca de 3 min' },
     });
     expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3) })).toMatchObject({ texto: 'Lendo o código do PR.', barra: { tipo: 'definida', pct: 50, texto: '' } });

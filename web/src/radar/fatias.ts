@@ -123,3 +123,13 @@ export function textoDoTudoEmDia(s: Snapshot, agora: number = Date.now(), fuso?:
   const quando = hoje ? `às ${horaCurta(proxima, fuso)}` : `em ${dataHora(proxima, fuso)}`;
   return `Nenhum PR na fila. A próxima checagem é ${quando}.`;
 }
+
+// O primeiro uso: nada na fila e nenhuma revisão postada ainda. A tela não diz "Tudo revisado"
+// (nada foi revisado): diz o que fazer, com a próxima checagem quando o motor manda.
+export function textoDoPrimeiroUso(s: Snapshot, agora: number = Date.now(), fuso?: string): string {
+  const proxima = s.nextCheckAt;
+  if (!proxima) return 'Revise um PR pela URL, no botão Revisar um PR.';
+  const hoje = dia(proxima, fuso) === dia(agora, fuso);
+  const quando = hoje ? `às ${horaCurta(proxima, fuso)}` : `em ${dataHora(proxima, fuso)}`;
+  return `Revise um PR pela URL ou espere a próxima checagem, ${quando}.`;
+}
