@@ -2,7 +2,7 @@
 
 // A tela Radar: o que o revisor autônomo está fazendo agora. No topo, o "Checar agora" (ícone) e o
 // "Revisar um PR", que é o principal e fica à direita (sem subtítulo: as seções já trazem as
-// contagens); depois "Em análise", "Fila", "Postadas hoje" e os ignorados
+// contagens); depois "Em análise", "Fila", "Revisadas hoje" e os ignorados
 // desta aba. Não há mesa: o front não aprova, não pede mudanças e não pula pendência. As
 // pendências (`decisions.pending`) viram uma linha só, "N sem nada postado", com o link para o
 // Histórico, que mostra cada uma; com pendência a tela não diz "Tudo revisado". A tela não recalcula regra do motor e não muda nada por conta própria depois

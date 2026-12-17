@@ -51,7 +51,7 @@ function RevisarDeNovo({ chave, url, controle, primario }: { chave: string; url:
   return <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', alvo: chave, nome: nomeDoPr(chave), url: pr.url, deNovo: true }, primario, fantasma: !primario }]} controle={controle} />;
 }
 
-// O desfecho na coluna da esquerda, como nas Postadas hoje do Radar: aprovado verde, pediu
+// O desfecho na coluna da esquerda, como nas Revisadas hoje do Radar: aprovado verde, pediu
 // mudanças vermelho, comentado âmbar, nada postado no traço tracejado. O chip à direita repete em
 // texto: a cor nunca vai sozinha.
 const ICONE_DO_DESFECHO: Record<Tom, ReactNode> = {

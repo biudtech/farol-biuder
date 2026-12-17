@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Postadas hoje no molde do cartão da autoanálise (18/11/2026): a borda pelo que saiu, as pílulas
+// Revisadas hoje no molde do cartão da autoanálise (18/11/2026): a borda pelo que saiu, as pílulas
 // com o detalhe de GET /api/decision e a faixa com todas as etapas feitas.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -51,10 +51,10 @@ function clienteCom(respostas: Record<string, unknown>) {
 
 const parecer = (cartao: HTMLElement, texto: string | RegExp) => within(cartao).getByText(texto);
 
-describe('seção Postadas hoje', () => {
+describe('seção Revisadas hoje', () => {
   it('sem nada hoje, diz numa frase curta, e o cabeçalho leva ao Histórico', () => {
     render(<PostadasHoje resolvidas={[resolvida({ resolvedAt: AGORA - 2 * DIA }), resolvida({ id: 'd2', action: 'skip' })]} agora={AGORA} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Postadas hoje' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Revisadas hoje' })).toBeTruthy();
     expect(screen.getByText('Nenhuma revisão postada hoje.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
   });
@@ -93,11 +93,11 @@ describe('seção Postadas hoje', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
     const cartao = screen.getByRole('article');
     expect(parecer(cartao, 'Aprovado')).toBeTruthy();
-    expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText(/^revisado às \d\d:\d\d$/)).toBeTruthy();
     expect(within(cartao).getByText('card BT-7')).toBeTruthy();
     // na gaveta, os chips dizem o traço com texto neutro, nunca inventado
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Checks obrigatóriosChecks sem registro',
+      'Checks obrigatóriosCI sem registro',
       'CardCard sem critérios',
     ]);
   });
@@ -112,10 +112,10 @@ describe('seção Postadas hoje', () => {
     expect(parecer(cartao, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
     // a gaveta traz os chips dos checks e do card
     expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Checks obrigatóriosChecks passando · 1 herdado',
-      'CardCard 2 de 3',
+      'Checks obrigatóriosCI verde · 1 herdado',
+      'Card2 de 3 critérios',
     ]);
-    expect(within(cartao).getByText(/^postado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText(/^revisado às \d\d:\d\d$/)).toBeTruthy();
     expect(within(cartao).getByText('3ª rodada')).toBeTruthy();
     expect(within(cartao).getByText('card BT-7')).toBeTruthy();
     expect(within(cartao).getByText(/^Editar falha sempre com o histórico vazio/)).toBeTruthy();

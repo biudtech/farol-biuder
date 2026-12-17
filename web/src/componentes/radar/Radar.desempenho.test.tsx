@@ -2,7 +2,7 @@
 // O que cada mudança do snapshot redesenha. As seções são `memo` e a tela lê cada chave por
 // um seletor próprio: a linha nova de um feed não pode custar a fila nem as postadas.
 // Mudou com o redesenho de 17/11/2026: o espião das pendências (textoDoParecer, de "Precisa de
-// você") saiu com a mesa, e entrou o de "Postadas hoje" (postadasDeHoje). Com o cartão de
+// você") saiu com a mesa, e entrou o de "Revisadas hoje" (postadasDeHoje). Com o cartão de
 // 18/11/2026 o feed saiu do Radar, e o espião da sessão passou a ser o andamento do cartão dela.
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -31,7 +31,7 @@ vi.mock('@/radar/cartao', async (importar) => {
 });
 vi.mock('@/radar/postadas', async (importar) => {
   const real = await importar<typeof import('@/radar/postadas')>();
-  return { ...real, postadasDeHoje: vi.fn(real.postadasDeHoje) }; // só Postadas hoje
+  return { ...real, postadasDeHoje: vi.fn(real.postadasDeHoje) }; // só Revisadas hoje
 });
 vi.mock('next/link', () => ({
   default: ({ href, children, ...resto }: { href: string; children: ReactNode }) => <a href={href} {...resto}>{children}</a>,

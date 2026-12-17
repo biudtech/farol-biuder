@@ -241,7 +241,7 @@ function pilula(rotulo: Pilula['rotulo'], tom: TomDaPilula, texto: string): Pilu
 }
 
 // O texto dos chips diz só o estado de agora, em duas ou três palavras (o nome do chip fica para o
-// leitor de tela): "Checks passando", "Card 2 de 3", "Aprovado". O detalhe (quais checks, quais critérios)
+// leitor de tela): "CI verde", "2 de 3 critérios", "Aprovado". O detalhe (quais checks, quais critérios)
 // fica na gaveta.
 function herdados(c: ChecksDoHead): string {
   if (!c.herdados.length) return '';
@@ -250,17 +250,17 @@ function herdados(c: ChecksDoHead): string {
 
 export function pilulaDosChecks(c: ChecksDoHead | undefined, semDado: string): Pilula {
   if (!c) return pilula('Checks obrigatórios', 'neutro', semDado);
-  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Checks a conferir');
-  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem checks exigidos');
-  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} ${c.naoVerdes.length === 1 ? 'check falhando' : 'checks falhando'}${herdados(c)}`);
-  return pilula('Checks obrigatórios', 'ok', `Checks passando${herdados(c)}`);
+  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'CI a conferir');
+  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem CI exigido');
+  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} ${c.naoVerdes.length === 1 ? 'check falhou' : 'checks falharam'}${herdados(c)}`);
+  return pilula('Checks obrigatórios', 'ok', `CI verde${herdados(c)}`);
 }
 
 export function pilulaDosCriterios(criterios: readonly CriterioDoCard[] | undefined, card: string | undefined, semDado: string): Pilula {
   if (!criterios?.length) return pilula('Card', 'neutro', card ? 'Card sem critérios' : semDado);
   const atendidos = criterios.filter((c) => c.atende === true).length;
   if (atendidos === criterios.length) return pilula('Card', 'ok', 'Card atendido');
-  return pilula('Card', 'aviso', `Card ${atendidos} de ${criterios.length}`);
+  return pilula('Card', 'aviso', `${atendidos} de ${criterios.length} critérios`);
 }
 
 export function pilulaDoParecer(acao: string | undefined): Pilula {
@@ -279,12 +279,12 @@ export function pilulasDaSessao(etapa: number, card?: string): Pilula[] {
   if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Card pendente');
   else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo o card');
   else if (card) doCard = pilula('Card', 'ok', 'Card lido');
-  return [pilula('Checks obrigatórios', 'neutro', 'Checks ao final'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
+  return [pilula('Checks obrigatórios', 'neutro', 'CI no fim da revisão'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
 }
 
 export function pilulasDaFalha(etapa: number): Pilula[] {
   return [
-    pilula('Checks obrigatórios', 'neutro', 'Checks não lidos'),
+    pilula('Checks obrigatórios', 'neutro', 'CI não lido'),
     pilula('Card', 'neutro', etapa > CARD ? 'Card lido' : 'Card pendente'),
     pilula('Parecer', 'neutro', 'Não publicado'),
   ];
@@ -294,7 +294,7 @@ export function pilulasDaFalha(etapa: number): Pilula[] {
 // falhou ou revisão anterior a 17/11/2026), o traço com o que se sabe.
 export function pilulasDaPostada(acao: string | undefined, card: string | undefined, detalhe: Revisao | undefined, carregando: boolean): Pilula[] {
   return [
-    pilulaDosChecks(detalhe?.checks, carregando ? 'Lendo checks' : 'Checks sem registro'),
+    pilulaDosChecks(detalhe?.checks, carregando ? 'Lendo o CI' : 'CI sem registro'),
     pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Lendo o card' : 'Sem card'),
     pilulaDoParecer(acao),
   ];
@@ -330,7 +330,7 @@ export function pedacosDaPostada(r: { card?: string; resolvedAt?: number }, deta
   const card = r.card ?? detalhe?.card;
   const hora = horaCurta(r.resolvedAt, fuso);
   const pedacos: PedacoDaPostada[] = [];
-  if (hora) pedacos.push({ tipo: 'hora', texto: `postado às ${hora}` });
+  if (hora) pedacos.push({ tipo: 'hora', texto: `revisado às ${hora}` });
   if (rodada && rodada > 1) pedacos.push({ tipo: 'rodada', texto: `${rodada}ª rodada` });
   if (card) pedacos.push({ tipo: 'card', texto: `card ${card}` });
   return pedacos;
@@ -341,7 +341,7 @@ export function contextoDaPostada(r: { card?: string; resolvedAt?: number }, det
   const card = r.card ?? detalhe?.card;
   const hora = horaCurta(r.resolvedAt, fuso);
   // a primeira rodada é o normal: só a partir da segunda ela vira informação
-  return juntar(hora ? `postado às ${hora}` : '', rodada && rodada > 1 ? `${rodada}ª rodada` : '', card ? `card ${card}` : '');
+  return juntar(hora ? `revisado às ${hora}` : '', rodada && rodada > 1 ? `${rodada}ª rodada` : '', card ? `card ${card}` : '');
 }
 
 // A duração da revisão postada: a do diário quando ele sabe, senão a das etapas da sessão.

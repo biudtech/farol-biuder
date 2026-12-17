@@ -173,7 +173,7 @@ describe('tela Radar: carga, topo e estados', () => {
     const cartao = screen.getByRole('region', { name: 'Tudo revisado' });
     expect(cartao.querySelector('img')?.getAttribute('src')).toBe('/biud-simbolo.svg');
     expect(within(cartao).getByText('Nenhum PR na fila.')).toBeTruthy();
-    expect(titulos()).toEqual(['Tudo revisado', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Tudo revisado', 'Revisadas hoje']);
     // a próxima checagem aparece quando o motor manda
     act(() => { store.trocar({ snapshot: estado({ nextCheckAt: Date.now() + 60000, decisions: decisoes([], ontem) }) }); });
     expect(within(screen.getByRole('region', { name: 'Tudo revisado' })).getByText(/^Nenhum PR na fila\. A próxima checagem é (às|em) /)).toBeTruthy();
@@ -181,7 +181,7 @@ describe('tela Radar: carga, topo e estados', () => {
 
   it('com algo em curso, as seções vêm na ordem da tela', () => {
     montar(estado({ queue: [pr('dono/repo#12')] }));
-    expect(titulos()).toEqual(['Em análise', 'Fila', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Em análise', 'Fila', 'Revisadas hoje']);
     expect(screen.getByText('Nenhuma sessão em curso.')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Avisos do motor' })).toBeNull();
     expect(regiao().textContent).toBe('');
@@ -241,7 +241,7 @@ describe('tela Radar: carga, topo e estados', () => {
   it('estado que chega sem a chave de uma seção diz isso, e a tela desenha', () => {
     montar({ status: 'idle', activeSessions: [] });
     expect(within(screen.getByRole('list', { name: 'Avisos do motor' })).getByText(/chegou sem a fila, as revisões postadas/)).toBeTruthy();
-    expect(titulos()).toEqual(['Em análise', 'Fila', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Em análise', 'Fila', 'Revisadas hoje']);
   });
 
   it('PR com sessão em curso não aparece também na fila, e o que espera vaga e está na fila aparece uma vez', () => {
@@ -294,7 +294,7 @@ describe('tela Radar: sem mesa e sem espera do CI', () => {
   });
 });
 
-describe('tela Radar: Postadas hoje', () => {
+describe('tela Radar: Revisadas hoje', () => {
   it('lista só as publicadas de hoje do snapshot, com o link para o Histórico', () => {
     const agora = Date.now();
     montar(estado({
@@ -304,7 +304,7 @@ describe('tela Radar: Postadas hoje', () => {
         { id: 'r3', key: 'dono/repo#14', resolvedAt: agora - 3 * 86400000, action: 'approve', pr: { title: 'Aprovada antes' } },
       ]),
     }));
-    const secao = screen.getByRole('region', { name: 'Postadas hoje' });
+    const secao = screen.getByRole('region', { name: 'Revisadas hoje' });
     expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Aprovada hoje, ver o resultado de dono/repo#12']);
     expect(within(secao).getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
     expect(within(secao).getByRole('link', { name: 'Aprovada hoje, ver o resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=r1&pr=dono%2Frepo%2312');

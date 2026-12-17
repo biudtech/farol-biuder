@@ -276,7 +276,7 @@
 /* a posição do PR na fila, no canto do cartão */
 .posicao { font-size: var(--text-subhead); font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-/* A lista de linhas (Fila, Postadas hoje): uma superfície só, com o traço fino entre as linhas,
+/* A lista de linhas (Fila, Revisadas hoje): uma superfície só, com o traço fino entre as linhas,
    no lugar de um cartão por PR. */
 .linhas {
   container-type: inline-size;
@@ -332,7 +332,7 @@
   color: var(--danger-texto);
 }
 .tituloDosBloqueios > svg { flex: none; width: 20px; height: 20px; }
-.listaDeBloqueios { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0 0 0 calc(var(--esp-5) + var(--esp-2)); list-style: none; }
+.listaDeBloqueios { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
 .listaDeBloqueios > li { display: flex; flex-direction: column; gap: var(--esp-1); }
 .textoDoBloqueio { font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); text-wrap: pretty; }
 .arquivoDoBloqueio { width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); background: transparent; padding: 0; }

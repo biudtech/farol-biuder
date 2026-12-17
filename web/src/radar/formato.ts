@@ -82,7 +82,7 @@ export function hora(valor: number | string | null | undefined, fuso?: string): 
   return formatar(valor, 'hora', SO_HORA, fuso);
 }
 
-// Hora e minuto, sem o dia: o que a linha mostra de um fato do dia (Postadas hoje).
+// Hora e minuto, sem o dia: o que a linha mostra de um fato do dia (Revisadas hoje).
 export function horaCurta(valor: number | string | null | undefined, fuso?: string): string {
   return formatar(valor, 'minuto', HORA_E_MINUTO, fuso);
 }

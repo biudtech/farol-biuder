@@ -185,7 +185,7 @@ interface PropsDoCartao {
   // o nível do título do PR: 3 no Radar (debaixo do título da seção), 4 no Histórico (debaixo do
   // título do dia)
   nivelDoTitulo?: 3 | 4;
-  // uma linha de uma lista (a Fila, as Postadas hoje): sem caixa própria e sem avatar, dentro da
+  // uma linha de uma lista (a Fila, as Revisadas hoje): sem caixa própria e sem avatar, dentro da
   // superfície da lista, como a lista de deploys de uma plataforma de deploy
   linha?: boolean;
   // a coluna da esquerda da linha: a posição na fila, o ícone do desfecho

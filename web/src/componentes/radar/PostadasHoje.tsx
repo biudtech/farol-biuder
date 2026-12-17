@@ -1,6 +1,6 @@
 'use client';
 
-// A seção "Postadas hoje": das revisões resolvidas que o snapshot traz, as publicadas hoje, no
+// A seção "Revisadas hoje": das revisões resolvidas que o snapshot traz, as publicadas hoje, no
 // fuso do navegador (postadasDeHoje, src/radar/postadas.ts). Uma linha por revisão, numa lista só:
 // o título, quando foi postada, o parecer num chip e o Ver resultado; o bloqueio que pediu mudanças
 // aparece embaixo. Os checks, os critérios do card e a execução ficam no resultado (o Histórico com
@@ -10,7 +10,7 @@
 // cabeçalho leva para lá.
 import Link from 'next/link';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
-import { CircleCheck, CircleDashed, CircleX, Clock, MessageCircle, RotateCw, Send, Ticket } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleX, Clock, ListChecks, MessageCircle, RotateCw, Ticket } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
 import { Chip, Secao, ui, type Tom } from '@/componentes/ui';
@@ -111,7 +111,6 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
         // o que impede a aprovação, num bloco próprio: o título curto e cada bloqueio com o arquivo
         <section className={estilos.bloqueios} aria-label="O que impede a aprovação">
           <p className={estilos.tituloDosBloqueios}>
-            <CircleX aria-hidden="true" />
             {bloqueios.length === 1 ? 'O que impede a aprovação' : `${bloqueios.length} pontos impedem a aprovação`}
           </p>
           <ul className={estilos.listaDeBloqueios}>
@@ -159,7 +158,7 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
   const detalhes = useDetalhes(postadas, cliente);
   const postadasComSaida = useComSaida(postadas, (p) => p.id);
   return (
-    <Secao titulo="Postadas hoje" icone={<Send />} contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
+    <Secao titulo="Revisadas hoje" icone={<ListChecks />} contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
       {ilegiveis ? (
         <p className={ui.nota}>
           {ilegiveis === 1
