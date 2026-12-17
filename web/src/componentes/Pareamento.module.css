@@ -76,7 +76,7 @@
 .erro code { background: transparent; padding: 0; }
 
 .acoes { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
-.dica { flex: 1 1 200px; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); text-wrap: pretty; }
+.dica { flex: 1 1 160px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
 
 .botao {
   display: inline-flex;

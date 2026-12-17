@@ -128,6 +128,8 @@ export function TituloDeNivel({ nivel, className, id, children }: { nivel: Nivel
 }
 
 interface PropsDaSecao {
+  // o ícone lucide ao lado do título (o mesmo cabeçalho de seção em todas as telas)
+  icone?: ReactNode;
   titulo: string;
   nivel?: NivelDoTitulo;
   // o que fica à direita do título (um link, uma pílula)
@@ -138,11 +140,12 @@ interface PropsDaSecao {
   rotulo?: string;
 }
 
-export function Secao({ titulo, nivel = 2, extra, contagem, children, rotulo }: PropsDaSecao) {
+export function Secao({ titulo, nivel = 2, extra, contagem, children, rotulo, icone }: PropsDaSecao) {
   return (
     <section className={estilos.secao} aria-label={rotulo ?? titulo}>
       <div className={estilos.secaoCabecalho}>
         <div className={estilos.secaoTituloEContagem}>
+          {icone ? <span className={estilos.secaoIcone} aria-hidden="true">{icone}</span> : null}
           <TituloDeNivel nivel={nivel} className={estilos.secaoTitulo}>{titulo}</TituloDeNivel>
           {contagem ? (
             <span className={estilos.secaoContagem} data-tom={contagem.tom}>

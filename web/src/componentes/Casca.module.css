@@ -93,7 +93,8 @@
 
 .conteudo {
   min-height: 100dvh;
-  padding: var(--esp-6) var(--esp-4) calc(var(--esp-9) + var(--esp-8));
+  /* embaixo, o respiro da barra de abas do celular (flutuante, com a área segura) */
+  padding: var(--esp-6) var(--esp-4) calc(var(--esp-9) * 2 + env(safe-area-inset-bottom));
 }
 .conteudo:focus { outline: none; }
 

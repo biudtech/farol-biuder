@@ -56,16 +56,18 @@
 .cartao[data-linha="sim"] .cabeca { align-items: center; gap: var(--esp-3); }
 .cartao[data-linha="sim"] .titulo { font-size: var(--text-headline); line-height: var(--text-headline--line-height); }
 .cartao[data-linha="sim"] .corpo { gap: var(--esp-1); }
-/* a meta da linha fica numa linha só, com reticências: nunca quebra com o ponto abrindo a linha */
+/* a meta da linha ocupa a largura do bloco do título e quebra por pedaço (nunca no meio do nome do
+   repositório); só o pedaço que sozinho não cabe ganha reticências */
 .cartao[data-linha="sim"] .linhaDaChave {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--esp-4);
+  row-gap: var(--esp-1);
+  min-width: 0;
   font-size: var(--text-subhead);
   line-height: var(--text-subhead--line-height);
 }
-.cartao[data-linha="sim"] .linhaDaChave > * { margin-right: var(--esp-4); }
+.cartao[data-linha="sim"] .linhaDaChave > * { max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-3)); }
 
 /* a coluna da esquerda da linha: a posição na fila, o ícone do desfecho, a espera */
@@ -378,9 +380,15 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
      linha quebrada (a linha da lista continua numa linha só, com reticências) */
   .cartao:not([data-linha="sim"]) .linhaDaChave > * { flex-basis: 100%; }
   .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; }
-  .cartao[data-linha="sim"] .cabeca:has(> .inicio) > .botoes { padding-left: calc(var(--esp-7) + var(--esp-3)); }
+  .cartao[data-linha="sim"] .cabeca:has(> .inicio) > .botoes { padding-left: calc(var(--esp-5) + var(--esp-3)); }
   .cartao[data-linha="sim"] .botoes:not(:has(button, a)) { display: none; }
   .cartao[data-linha="sim"] .faixa { padding-left: 0; }
+  /* no estreito a coluna da esquerda encolhe (o ícone de 20 px), para o título não ir a 4 linhas,
+     e as ações da linha ficam na linha própria, à direita (o principal por último) */
+  .cartao[data-linha="sim"] .inicio { flex-basis: var(--esp-5); min-height: var(--esp-5); }
+  .cartao[data-linha="sim"] .inicio svg { width: 20px; height: 20px; }
+  .cabeca:has(> .inicio) > .resumo { padding-left: calc(var(--esp-5) + var(--esp-3)); }
+  .cartao[data-linha="sim"] .botoes { justify-content: flex-end; }
 }
 @media (max-width: 767px) {
   .cartao { padding: var(--esp-4); }

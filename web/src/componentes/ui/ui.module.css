@@ -36,6 +36,8 @@
 .secaoCabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .secaoTituloEContagem { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; }
 .secaoTitulo { font-size: var(--text-title-3); font-weight: 600; line-height: 28px; color: var(--text); }
+.secaoIcone { display: inline-flex; color: var(--muted); }
+.secaoIcone > svg { width: 20px; height: 20px; }
 .secaoContagem {
   display: inline-flex;
   align-items: center;

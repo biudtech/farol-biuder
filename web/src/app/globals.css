@@ -274,3 +274,13 @@ h1, h2, h3, p { margin: 0; }
     transition: none !important;
   }
 }
+
+/* O Chip de filtro do DS escolhido: no lugar do azul cheio (que competia com o botão principal,
+   e no escuro era o único azul cheio da tela), o azul suave com o texto da marca. O check que
+   cresce ao entrar continua. */
+:root [data-slot="chip"][data-state="on"],
+:root [data-slot="chip"][data-state="on"]:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-texto);
+}
