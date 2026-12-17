@@ -170,14 +170,15 @@ const CartaoDaRevisao = memo(function CartaoDaRevisao({ revisao: daPagina, leitu
             acao={(
               <span className={estilos.acoesDoCartao}>
                 {texto !== 'sem' ? (
-                  <button type="button" className={`${ui.botao} ${ui.fantasma} ${ui.pequeno}`} aria-controls={idDoReview} onClick={verReview}>
+                  <button type="button" className={estilos.linkDiscreto} aria-controls={idDoReview} onClick={verReview}>
                     {texto === 'postado' ? 'Ver o review postado' : 'Ver o texto da revisão'}
                     {' '}<span className={ui.soLeitor}>de {nome}</span>
                   </button>
                 ) : null}
-                <AbrirNoGitHub icone chave={r.key} url={r.pr?.url} />
+                {/* os links primeiro, discretos; o botão principal sempre à direita */}
+                <AbrirNoGitHub chave={r.key} url={r.pr?.url} />
                 {prDaUrl(r.pr?.url ?? '') ? (
-                  <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} primario={naoPostou} />
+                  <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} primario />
                 ) : (
                   <span className={ui.mini}>Sem o endereço do PR no GitHub, não dá para pedir revisão nova daqui.</span>
                 )}

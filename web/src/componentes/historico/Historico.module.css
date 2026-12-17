@@ -223,3 +223,14 @@
   .campos { grid-template-columns: 1fr; }
   .tituloDoDetalhe { font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); }
 }
+
+/* "Ver o review postado": navegação dentro do cartão, um link discreto na cor de apoio, abaixo do
+   botão principal na hierarquia (o mesmo desenho do Abrir no GitHub com texto) */
+.linkDiscreto {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--esp-2);
+  border: 0; background: transparent; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500;
+  color: var(--muted);
+  transition: color var(--dur-rapida) var(--curva-entrada);
+}
+.linkDiscreto:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
