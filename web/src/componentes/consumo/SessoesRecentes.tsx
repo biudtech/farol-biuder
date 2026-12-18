@@ -138,7 +138,7 @@ export const SessoesRecentes = memo(function SessoesRecentes({ sessoes, descarta
         <div className={estilos.peDaLista}>
           <span className={estilos.textoDoPe}>
             A mais nova primeiro, atualiza sozinha
-            <Dica rotulo={explicacao}>
+            <Dica aoToque rotulo={explicacao}>
               <button type="button" className={estilos.botaoDaDica} aria-label="Sobre as sessões recentes">
                 <Info aria-hidden="true" />
               </button>

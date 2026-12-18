@@ -38,7 +38,7 @@ export const AuditoriaDoRegistro = memo(function AuditoriaDoRegistro({ auditoria
             <div key={par.nome} className={estilos.parDoGrupo}>
               <dt className={estilos.termoComDica}>
                 {par.nome}
-                <Dica rotulo={par.dica}>
+                <Dica aoToque rotulo={par.dica}>
                   <button type="button" className={estilos.botaoDaDica} aria-label={`Sobre ${par.nome}`}>
                     <Info aria-hidden="true" />
                   </button>

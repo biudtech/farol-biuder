@@ -242,7 +242,7 @@ export const Pendencias = memo(function Pendencias({ pendencias, ilegiveis, aoAb
     <section className={ui.lista} aria-label="Sem nada postado ainda">
       <span className={estilos.rotuloComDica}>
         <h2 className={ui.grupo}>Sem nada postado ainda</h2>
-        <Dica rotulo={EXPLICACAO_DAS_PENDENCIAS}>
+        <Dica aoToque rotulo={EXPLICACAO_DAS_PENDENCIAS}>
           <button type="button" className={estilos.explicacao} aria-label="Sobre as revisões sem nada postado">
             <Info aria-hidden="true" focusable="false" />
           </button>

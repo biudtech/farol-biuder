@@ -61,8 +61,8 @@ describe('datas', () => {
 });
 
 describe('frases', () => {
-  it('espera diz só o motivo: a posição já está no chip "Esperando vaga"', () => {
-    expect(textoDaEspera({ posicao: 2, total: 3, motivo: 'limite-conta', ocupadas: 1, limite: 1 })).toBe('Todas as vagas da conta estão em uso.');
+  it('espera diz o motivo e, quando o motor mandou, as vagas em uso e a posição', () => {
+    expect(textoDaEspera({ posicao: 2, total: 3, motivo: 'limite-conta', ocupadas: 1, limite: 1 })).toBe('Todas as vagas da conta estão em uso (1 de 1). 2º de 3 na espera.');
     expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'aguardando-agendador' })).toBe('Começa na próxima passagem do agendador.');
     expect(textoDaEspera({ posicao: 1, total: 1, motivo: 'novo-motivo' })).toBe('Esperando uma vaga para começar.');
     expect(textoDaEspera(undefined)).toBe('Esperando uma vaga para começar.');

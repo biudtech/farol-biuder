@@ -121,7 +121,7 @@ export function Filtros({ consulta, repos, aoBuscar, aoFiltrar }: Props) {
             <div className={ui.rotulo}>
               <span className={estilos.rotuloComDica}>
                 <label htmlFor={idDoPeriodo}>Período</label>
-                <Dica rotulo={EXPLICACAO_DO_PERIODO}>
+                <Dica aoToque rotulo={EXPLICACAO_DO_PERIODO}>
                   <button type="button" className={estilos.explicacao} aria-label="Sobre o período">
                     <Info aria-hidden="true" focusable="false" />
                   </button>

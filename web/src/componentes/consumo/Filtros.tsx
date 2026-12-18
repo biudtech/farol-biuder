@@ -215,7 +215,7 @@ export function BarraDeFiltros({ consulta, opcoes, periodo, rotuloDoPerfil, aoMu
           <fieldset className={estilos.periodoDoFiltro}>
             <legend className={estilos.legendaDoPeriodo}>
               Outro período
-              <Dica rotulo={dicaDoPeriodo(consulta, periodo)}>
+              <Dica aoToque rotulo={dicaDoPeriodo(consulta, periodo)}>
                 <button type="button" className={estilos.botaoDaDica} aria-label="Sobre o período">
                   <Info aria-hidden="true" />
                 </button>

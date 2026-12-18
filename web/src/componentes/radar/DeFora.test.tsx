@@ -4,7 +4,7 @@
 // e "Revisar mesmo assim". O painel fecha no X e no Esc, prende o foco e devolve o foco a quem o
 // abriu.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrDeFora } from '@/contratos/de-fora';
 import { PainelDeFora, PilulaDeFora, usePainelDeFora } from './DeFora';
 import { controleFalso, nomes } from './apoio-de-teste';
@@ -82,7 +82,11 @@ describe('De fora da fila: o painel', () => {
   it('prende o foco: Tab no último volta ao primeiro, e Shift+Tab no primeiro vai ao último', () => {
     montar();
     fireEvent.click(pilula());
-    const focaveis = [...painel().querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')];
+    // o que está dentro da gaveta fechada de um cartão é inerte: o navegador não lhe dá o foco, e
+    // o giro tem de ser entre o primeiro e o último que de fato recebem
+    const todos = [...painel().querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')];
+    const focaveis = todos.filter((el) => !el.closest('[inert]'));
+    expect(focaveis.length).toBeLessThan(todos.length);
     const primeiro = focaveis[0] as HTMLElement;
     const ultimo = focaveis[focaveis.length - 1] as HTMLElement;
     ultimo.focus();
@@ -158,6 +162,26 @@ describe('De fora da fila: o foco quando o cartão sai', () => {
     expect(document.activeElement).not.toBe(document.body);
     expect(seguinte.contains(document.activeElement)).toBe(true);
     expect(within(seguinte).getByRole('heading', { level: 3 }).textContent).toBe('Ajuste');
+  });
+
+  // Fora do teste a saída é animada: o cartão que saiu fica 220 ms na tela, inerte. O foco não
+  // pode ficar nele nem cair no corpo da página.
+  it('com a saída animada, o foco vai ao cartão seguinte e não ao cartão inerte que ainda está saindo', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    try {
+      const { trocar } = montar();
+      fireEvent.click(pilula());
+      revisar(12).focus();
+      trocar(ITENS.slice(1));
+      const saindo = within(painel()).getAllByRole('article').filter((c) => c.hasAttribute('inert'));
+      expect(saindo).toHaveLength(1);
+      const ativo = document.activeElement as HTMLElement;
+      expect(ativo).not.toBe(document.body);
+      expect(ativo.closest('[inert]')).toBeNull();
+      expect(within(ativo.closest('article') as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Ajuste');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('o último cartão saiu: o foco vai ao que ficou por último', () => {

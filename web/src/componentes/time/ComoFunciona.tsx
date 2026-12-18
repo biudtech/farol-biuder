@@ -12,7 +12,7 @@ export function ComoFunciona({ rotulo, children }: { rotulo: string; children: s
   const id = useId();
   return (
     <p className={estilos.comoFunciona}>
-      <Dica rotulo={children}>
+      <Dica aoToque rotulo={children}>
         <button type="button" className={estilos.botaoComoFunciona} aria-describedby={id}>
           <Info aria-hidden="true" />
           {rotulo}

@@ -28,7 +28,7 @@ export function Titulo({ id, icone, children, dica, extra, refDoTitulo, nivel = 
       <span className={estilos.iconeDoTitulo} aria-hidden="true">{icone}</span>
       <H id={id} ref={refDoTitulo} tabIndex={refDoTitulo ? -1 : undefined} className={estilos.tituloDoPainel}>{children}</H>
       {dica ? (
-        <Dica rotulo={dica}>
+        <Dica aoToque rotulo={dica}>
           <button type="button" className={estilos.botaoDaDica} aria-label={`Sobre ${children}`}>
             <Info aria-hidden="true" />
           </button>

@@ -148,10 +148,12 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
   useLayoutEffect(() => {
     const posicao = posicaoDoFoco.current;
     if (!aberto || posicao === null || !caixa.current) return;
+    // O cartão que sai ainda fica um instante na tela, inerte, para a animação de saída
+    // (src/movimento/saida.ts): o foco dentro dele já está perdido, e ele não é destino.
     const ativo = document.activeElement;
-    if (ativo instanceof Node && ativo !== document.body && caixa.current.contains(ativo)) return;
+    if (ativo instanceof Element && ativo !== document.body && caixa.current.contains(ativo) && !ativo.closest('[inert]')) return;
     posicaoDoFoco.current = null;
-    const cartoes = [...(lista.current?.querySelectorAll<HTMLElement>('article') ?? [])];
+    const cartoes = [...(lista.current?.querySelectorAll<HTMLElement>('article:not([inert])') ?? [])];
     const alvo = cartoes[Math.min(posicao, cartoes.length - 1)];
     const focavel = alvo?.querySelector<HTMLElement>(FOCAVEIS);
     (focavel ?? fechar.current)?.focus();
@@ -175,7 +177,7 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
       return;
     }
     if (evento.key !== 'Tab' || !caixa.current) return;
-    const focaveis = [...caixa.current.querySelectorAll<HTMLElement>(FOCAVEIS)].filter((el) => el.getAttribute('aria-hidden') !== 'true');
+    const focaveis = [...caixa.current.querySelectorAll<HTMLElement>(FOCAVEIS)].filter((el) => el.getAttribute('aria-hidden') !== 'true' && !el.closest('[inert]'));
     const primeiro = focaveis[0];
     const ultimo = focaveis[focaveis.length - 1];
     if (!primeiro || !ultimo) return;

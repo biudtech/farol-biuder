@@ -132,7 +132,7 @@ function DetalheDaSessao({ op, modeloEPerfil: modelo }: { op: Operacao; modeloEP
           <div className={estilos.cabecaDoBloco}>
             <h4 className={estilos.tituloDoBlocoDaSessao}>Para onde foram os tokens{op.attempts.length > 1 ? ' (última tentativa)' : ''}</h4>
             {partes.length ? (
-              <Dica rotulo={`O custo é o da sessão inteira, ${textoDoCusto(op)}: o motor não tem preço por tipo de token.`}>
+              <Dica aoToque rotulo={`O custo é o da sessão inteira, ${textoDoCusto(op)}: o motor não tem preço por tipo de token.`}>
                 <button type="button" className={estilos.botaoDaDica} aria-label="Sobre os tokens">
                   <Info aria-hidden="true" />
                 </button>

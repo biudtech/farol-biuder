@@ -54,6 +54,9 @@ export function Casca({ children, app = appDoNavegador }: Props) {
   const roteador = useRouter();
   const tema = useTema();
   const conexao = useApp((e) => e.conexao, app);
+  // A versão à vista é a do front (a do pacote, que existe antes de o motor responder). A do
+  // motor vai na dica, e à vista só quando difere: é o sinal de que um dos dois não foi trocado.
+  const versaoDoMotor = useApp((e) => e.snapshot?.app?.version ?? '', app);
   const saindo = useApp((e) => e.saindo, app);
   const viaPortao = useApp((e) => e.viaPortao, app);
   const conteudo = useRef<HTMLElement>(null);
@@ -87,7 +90,9 @@ export function Casca({ children, app = appDoNavegador }: Props) {
       <Logo />
       <i className={estilos.divisorDaMarca} aria-hidden="true" />
       <span className={estilos.nome}>Farol</span>
-      <span className={estilos.versao} title="Versão do front">v{VERSAO}</span>
+      <span className={estilos.versao} title={versaoDoMotor ? `Versão do front. Motor: v${versaoDoMotor}` : 'Versão do front'}>
+        v{VERSAO}{versaoDoMotor && versaoDoMotor !== VERSAO ? ` · motor v${versaoDoMotor}` : ''}
+      </span>
     </Link>
   );
 

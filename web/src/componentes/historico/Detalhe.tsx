@@ -414,7 +414,7 @@ function Corpo({ revisao: r, outra, registro, controle, perfis }: { revisao: Rev
         <h2 id={idDasAcoes} className={ui.soLeitor}>Revisar de novo</h2>
         {pr ? (
           <>
-            <Dica rotulo={EXPLICACAO_DO_REVISAR}>
+            <Dica aoToque rotulo={EXPLICACAO_DO_REVISAR}>
               <button type="button" className={estilos.explicacao} aria-label="Sobre revisar de novo">
                 <Info aria-hidden="true" focusable="false" />
               </button>

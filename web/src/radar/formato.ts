@@ -106,9 +106,14 @@ const MOTIVO_DA_ESPERA: Record<string, string> = {
   'limite-global': 'Todas as vagas do Farol estão em uso',
 };
 
-// A posição já está no chip "Esperando vaga · Nº": aqui só o motivo.
+// O motivo e, quando o motor mandou, as vagas em uso e a posição na espera: o chip que levava a
+// posição saiu da linha, e sem isto a tela não diria mais quem começa primeiro.
 export function textoDaEspera(detalhe: DetalheDaEspera | undefined): string {
-  return `${(detalhe && proprio(MOTIVO_DA_ESPERA, detalhe.motivo)) ?? 'Esperando uma vaga para começar'}.`;
+  const motivo = (detalhe && proprio(MOTIVO_DA_ESPERA, detalhe.motivo)) ?? 'Esperando uma vaga para começar';
+  if (!detalhe) return `${motivo}.`;
+  const vagas = detalhe.ocupadas !== undefined && detalhe.limite !== undefined ? ` (${detalhe.ocupadas} de ${detalhe.limite})` : '';
+  const posicao = detalhe.posicao !== undefined && detalhe.total !== undefined && detalhe.total > 1 ? ` ${detalhe.posicao}º de ${detalhe.total} na espera.` : '';
+  return `${motivo}${vagas}.${posicao}`;
 }
 
 // Os tipos de parada que o motor grava (parkedParaUi, lib/engine/review.js). Tipo que este

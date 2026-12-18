@@ -1,6 +1,6 @@
 'use client';
 
-// O pódio do Time: os três que mais tiveram PR aprovado de primeira nos últimos 30 dias, no
+// O pódio do Time: os três que mais tiveram PR aprovado de primeira na janela dos números do motor, no
 // desenho clássico (o segundo à esquerda, o primeiro no meio e mais alto, com a coroa, o terceiro à
 // direita). Compacto (correção de 16/12/2026): no computador o título fica à esquerda e os degraus
 // à direita, numa faixa baixa; no celular, um embaixo do outro. O critério inteiro está no (i) do
@@ -14,7 +14,8 @@ import { Avatar } from './ListaDoTime';
 import estilos from './Time.module.css';
 
 const ORDEM_NA_TELA = [1, 0, 2] as const;
-const CRITERIO = 'Quem mais teve PR aprovado de primeira nos últimos 30 dias. Empate: mais PRs, depois menos bloqueios, depois a ordem do login.';
+// A janela é a que o motor mandou nos números (GET /api/team), não um mês de calendário.
+const criterio = (dias: number): string => `Quem mais teve PR aprovado de primeira nos últimos ${dias} dias, nos números que o motor manda. Empate: mais PRs, depois menos bloqueios, depois a ordem do login.`;
 
 // o primeiro nome, para o degrau estreito do celular (o nome inteiro vai no nome acessível)
 const primeiroNome = (nome: string): string => nome.split(/\s+/)[0] || nome;
@@ -24,14 +25,15 @@ export function Podio({ autores, aoAbrir }: { autores: readonly Autor[]; aoAbrir
   const podio = podioDoTime(autores);
   if (!podio.length) return null;
   const empates = empatesDoPodio(podio);
+  const dias = podio[0]?.numeros?.janelaDias ?? 30;
   return (
     <section className={estilos.podio} aria-labelledby={idDoTitulo}>
       <div className={estilos.corpoDoPodio}>
         <div className={estilos.ladoDoPodio}>
           <div className={estilos.cabecaDoPodio}>
             <Trophy aria-hidden="true" className={estilos.iconeDoPodio} />
-            <h2 id={idDoTitulo} className={estilos.tituloDoPodio}>Pódio do mês</h2>
-            <Dica rotulo={CRITERIO}>
+            <h2 id={idDoTitulo} className={estilos.tituloDoPodio}>{`Pódio dos últimos ${dias} dias`}</h2>
+            <Dica aoToque rotulo={criterio(dias)}>
               <button type="button" className={estilos.botaoDaDica} aria-label="Como o pódio é montado">
                 <Info aria-hidden="true" />
               </button>

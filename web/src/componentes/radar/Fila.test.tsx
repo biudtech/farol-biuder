@@ -113,7 +113,7 @@ describe('seção Fila', () => {
     render(<Fila fila={[]} emEspera={[espera]} detalhes={{ 'dono/repo#12': { posicao: 2, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 } }} vazio="vazio" controle={controle} />);
     // a meta não repete "esperando vaga": a frase de baixo já diz
     expect(screen.queryByText('esperando vaga')).toBeNull();
-    expect(screen.getByText('Todas as vagas do Farol estão em uso.')).toBeTruthy();
+    expect(screen.getByText('Todas as vagas do Farol estão em uso (2 de 2). 2º de 2 na espera.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('vazio')).toBeNull();
   });

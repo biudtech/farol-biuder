@@ -24,7 +24,7 @@ interface PropsDaExplicacao {
 export function Explicacao({ sobre, id, children }: PropsDaExplicacao) {
   return (
     <>
-      <Dica rotulo={children}>
+      <Dica aoToque rotulo={children}>
         <button type="button" className={estilos.explicacao} aria-label={`Sobre ${sobre}`}>
           <Info aria-hidden="true" focusable="false" />
         </button>

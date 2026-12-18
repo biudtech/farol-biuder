@@ -5,7 +5,7 @@
 // produção recusa o atributo style escrito no HTML (src/proxy.ts).
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Badge, Button, Skeleton, Spinner as SpinnerDoDs, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@biudtech/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useId, type ReactElement, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { useId, useState, type ReactElement, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import estilos from './ui.module.css';
 
 export { estilos as ui };
@@ -35,11 +35,27 @@ export function SetaDeIr() {
 // A dica do botão só de ícone: o Tooltip do DS 1.0 (cápsula azul com seta, entra com o movimento
 // dele, depois de 300 ms com o ponteiro parado ou no foco do teclado). O nome acessível continua no
 // próprio botão; a dica é para quem enxerga. Leva o provedor junto, para valer em qualquer lugar.
-export function Dica({ rotulo, children }: { rotulo: string; children: ReactElement }) {
+//
+// `aoToque` é para o botão que só informa (o (i) ao lado de um título): o Tooltip não abre no
+// toque, e sem isto quem está no celular não tem como ler a explicação. Com ele o clique abre a
+// dica, que fecha quando o foco sai, no Esc ou na rolagem. Não serve ao botão que faz algo.
+export function Dica({ rotulo, aoToque = false, children }: { rotulo: string; aoToque?: boolean; children: ReactElement }) {
+  const [aberta, setAberta] = useState(false);
+  if (!aoToque) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>{children}</TooltipTrigger>
+          <TooltipContent>{rotulo}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
   return (
     <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <Tooltip open={aberta} onOpenChange={setAberta}>
+        {/* o preventDefault segura o fechar que o Tooltip faz no clique do gatilho */}
+        <TooltipTrigger asChild onClick={(evento) => { evento.preventDefault(); setAberta(true); }}>{children}</TooltipTrigger>
         <TooltipContent>{rotulo}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
