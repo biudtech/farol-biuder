@@ -7,6 +7,40 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.0 (18/12/2026)
+
+A tela do Farol redesenhada com o Design System 1.0 da BIUD, trabalho do Marcos Lima: menu
+lateral, as cinco telas refeitas, tema claro e escuro e versão de celular. O motor não muda.
+
+### Tela
+
+- **Design System 1.0:** Radar, Histórico, Time, Consumo e Sistema passam a usar os componentes
+  do `@biudtech/ui`, com a casca de menu lateral no computador e barra no topo no celular. O
+  redesenho é do Marcos Lima (#88).
+- **Tema claro e escuro:** a troca de tema foi para o rodapé do menu lateral e para o topo no
+  celular (#88).
+- **Radar:** o painel De fora agrupa os PRs por motivo, e a frase de quem espera vaga diz a
+  posição na espera (#88).
+- **Time:** pódio dos autores do período que o motor mede (#88).
+- **Dica no toque:** no celular, a dica dos ícones de ajuda abre com um toque (#88).
+- **Versão do motor:** quando o motor e o front estão em versões diferentes, o rodapé mostra as
+  duas (#88).
+- **Consumo:** clicar num dia sem execução mantém o gráfico e a tabela por dia na tela, com o
+  caminho de volta ao período (#88).
+- **Pílula do CI:** só diz que o check falhou quando ele está vermelho; check rodando ou que ainda
+  não começou aparece como fora do verde (#88).
+
+### Operação
+
+- **Design System só no build:** o `@biudtech/ui` vem do GitHub Packages e é dependência só de
+  build. O `npm ci` completo do front pede `NODE_AUTH_TOKEN` com leitura de pacotes; o
+  `npm ci --omit=dev` do servidor instala só `next`, `react` e `react-dom`, sem token (#88).
+- **CI:** os jobs `web` e `pacote-do-front` baixam o Design System com o token do próprio run,
+  só de leitura, sem segredo cadastrado (#88).
+- **CSP:** o estilo que os componentes escrevem em execução recebe o nonce da página, e o
+  `test:servidor` reprova build que leve o motor de mentira ou componente que escreva estilo sem
+  nonce (#88).
+
 ## 3.1.1 (16/12/2026)
 
 Troca de perfil do Claude também quando o login é recusado, revisão mais precisa nos casos que
