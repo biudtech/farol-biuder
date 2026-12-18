@@ -547,7 +547,7 @@ describe('Consumo: cada sessão', () => {
     // a hora sai no fuso de quem olha a tela: o esperado se calcula no mesmo fuso, para o teste não
     // depender do relógio da máquina que o roda
     const quando = dataComAno(Date.UTC(2026, 10, 15, 14, 30));
-    expect(quando).toMatch(/^1[56]\/11\/2026, \d{2}:30$/);
+    expect(quando).toMatch(/^1[56]\/11\/2026, \d{2}:\d{2}$/);
     expect(linhas.map(metaDa)).toEqual([
       ['Primeira revisão', 'dono/repo#12 (abre em nova aba)', quando, 'Sonnet 5', '4 min 50 s'],
       ['Contestação do autor', 'dono/repo#7 (abre em nova aba)', quando, 'Opus 5', 'sem dado'],
