@@ -74,6 +74,36 @@ test('há um build de produção (rode npm run build antes deste teste)', () => 
   assert.ok(fs.existsSync(path.join(AQUI, '.next', 'BUILD_ID')), 'falta o build: npm run build');
 });
 
+// O que não pode estar no JavaScript servido. O motor de mentira (src/mock/) só existe no
+// `next dev`. E do Design System só entra o componente importado (optimizePackageImports no
+// next.config.ts): o aviso flutuante (sonner) e a gaveta (vaul) escrevem um <style> sem nonce ao
+// carregar, que a CSP barra em toda página.
+function javascriptDoBuild(pasta = path.join(AQUI, '.next')) {
+  const achados = [];
+  for (const item of fs.readdirSync(pasta, { withFileTypes: true })) {
+    if (item.name === 'cache' || item.name === 'dev') continue;
+    const caminho = path.join(pasta, item.name);
+    if (item.isDirectory()) achados.push(...javascriptDoBuild(caminho));
+    else if (item.name.endsWith('.js')) achados.push(caminho);
+  }
+  return achados;
+}
+
+test('o build não leva o motor de mentira nem os componentes do Design System que escrevem estilo sem nonce', () => {
+  const arquivos = javascriptDoBuild();
+  assert.ok(arquivos.length > 0, 'o build tem JavaScript');
+  const proibidos = [
+    ['farol-mock-cenario', 'o motor de mentira (src/mock/cenario.ts)'],
+    ['mock_farol_', 'o token falso do motor de mentira'],
+    ['data-sonner-toaster', 'o aviso flutuante do Design System (sonner)'],
+    ['data-vaul-drawer', 'a gaveta do Design System (vaul)'],
+  ];
+  for (const arquivo of arquivos) {
+    const texto = fs.readFileSync(arquivo, 'utf8');
+    for (const [marca, oQueE] of proibidos) assert.equal(texto.includes(marca), false, `${path.relative(AQUI, arquivo)} leva ${oQueE}`);
+  }
+});
+
 test('sem FAROL_WEB_SOCKET o servidor recusa, com a mensagem, e não sobe', async () => {
   for (const valor of [undefined, '', 'web.sock']) {
     const t = rodar(valor === undefined ? {} : { FAROL_WEB_SOCKET: valor });

@@ -5,6 +5,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, type ReactNode } from 'react';
 import { app, useApp } from '@/estado/instancia';
+import '@/seguranca/nonce-dos-estilos';
 import { Casca } from './Casca';
 import { Logo } from './Logo';
 import { Pareamento } from './Pareamento';
