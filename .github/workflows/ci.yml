@@ -54,6 +54,11 @@ jobs:
     name: web
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # O Design System da BIUD (@biudtech/ui) vem do GitHub Packages, que só entrega pacote a
+    # quem se identifica: o token é o do próprio run, só de leitura, e não há segredo cadastrado.
+    permissions:
+      contents: read
+      packages: read
     defaults:
       run:
         working-directory: web
@@ -70,6 +75,8 @@ jobs:
 
       - name: Dependências
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
 
       # Inclui as de desenvolvimento: nada sobe com vulnerabilidade conhecida. A única saída é
       # exceção com motivo e prazo em auditoria-excecoes.json (advisory sem versão corrigida, fora do build).
@@ -136,13 +143,17 @@ jobs:
   # endereço público do motor, e o docs/exemplos/autoatualizar.sh do servidor o baixa. Só na
   # main, só com os três gates verdes e só com a variável do repositório FAROL_API_PUBLICA
   # definida. O artefato leva o .next sem o cache e o commit em .next/REVISAO_FAROL, que o
-  # servidor confere antes de trocar. Não escreve no repositório e não usa segredo.
+  # servidor confere antes de trocar. Não escreve no repositório e não usa segredo cadastrado: o
+  # token que baixa o Design System é o do próprio run, só de leitura.
   pacote-do-front:
     name: pacote-do-front
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [gate, web, imagem]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.FAROL_API_PUBLICA != ''
+    permissions:
+      contents: read
+      packages: read
     defaults:
       run:
         working-directory: web
@@ -159,6 +170,8 @@ jobs:
 
       - name: Dependências
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
 
       - name: Build com o endereço público do motor
         run: npm run build

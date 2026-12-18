@@ -10,7 +10,9 @@ import type { Relatorio, SomaComNome } from '@/contratos/consumo';
 import { textoDoPeriodo } from '@/consumo/consulta';
 import { diaCurto, diaPorExtenso, dolar, fracao, inteiro } from '@/consumo/formato';
 import { TETO_DE_BARRAS, diasDoPeriodo, indicesDosRotulos, maiorDia } from '@/consumo/grafico';
-import { Linha, ui } from '../ui';
+import { ChartColumn } from 'lucide-react';
+import { Dica, Linha, ui } from '../ui';
+import { Titulo } from './Titulo';
 import estilos from './Consumo.module.css';
 
 const custo = (dia: SomaComNome): number | undefined => dia.costUsd;
@@ -46,7 +48,7 @@ export const CustoPorDia = memo(function CustoPorDia({ relatorio, dia: escolhido
 
   return (
     <section className={estilos.painel} aria-labelledby="consumo-por-dia">
-      <h2 id="consumo-por-dia" className={estilos.tituloDoPainel}>Custo por dia</h2>
+      <Titulo id="consumo-por-dia" icone={<ChartColumn />} dica="Custo estimado em dólar, por dia de Brasília. O dia mais caro fica em azul. Clique numa barra para ver só aquele dia; clique de novo para voltar ao período. Dia sem barra não teve execução, ou só teve execução de custo desconhecido: a tabela diz qual.">Custo por dia</Titulo>
       <p className={ui.soLeitor}>{resumoDoGrafico(relatorio)}</p>
       {dias ? (
         <div className={estilos.dias} role="group" aria-label="Custo por dia: cada dia filtra a tela">
@@ -55,32 +57,48 @@ export const CustoPorDia = memo(function CustoPorDia({ relatorio, dia: escolhido
             const altura = fracao(valor, maior);
             const ativo = escolhido === dia;
             return (
-              <button
-                key={dia}
-                type="button"
-                className={estilos.botaoDeBarra}
-                aria-pressed={ativo}
-                aria-label={`${ativo ? 'Tirar o filtro do dia' : 'Filtrar pelo dia'} ${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}
-                onClick={() => aoEscolher(dia)}
-              >
-                {escrito ? <span className={estilos.valorDoDia} aria-hidden="true">{valor === undefined ? '' : dolar(valor).replace('US$ ', '')}</span> : null}
-                <span className={estilos.colunaDaBarra} aria-hidden="true">
-                  <svg viewBox="0 0 10 100" preserveAspectRatio="none" focusable="false">
-                    {altura > 0 ? <rect className={estilos.barraDoDia} x={0} y={100 - altura} width={10} height={altura} /> : null}
-                  </svg>
-                </span>
-                <span className={estilos.rotuloDoDia} aria-hidden="true">{rotulados.has(i) ? diaCurto(dia) : ''}</span>
-              </button>
+              <Dica key={dia} rotulo={`${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}>
+                <button
+                  type="button"
+                  className={estilos.botaoDeBarra}
+                  aria-pressed={ativo}
+                  aria-label={`${ativo ? 'Tirar o filtro do dia' : 'Filtrar pelo dia'} ${diaPorExtenso(dia)}: ${valor === undefined ? 'sem execução' : dolar(valor)}`}
+                  onClick={() => aoEscolher(dia)}
+                >
+                  {escrito ? <span className={estilos.valorDoDia} aria-hidden="true">{valor === undefined ? '' : dolar(valor).replace('US$ ', '')}</span> : null}
+                  <span className={estilos.colunaDaBarra} aria-hidden="true">
+                    <svg viewBox="0 0 10 100" preserveAspectRatio="none" focusable="false">
+                      {altura > 0 ? <rect className={estilos.barraDoDia} data-neutra={altura < 100 ? '' : undefined} x={0} y={100 - altura} width={10} height={altura} /> : null}
+                    </svg>
+                  </span>
+                  <span className={estilos.rotuloDoDia} aria-hidden="true">{rotulados.has(i) ? diaCurto(dia) : ''}</span>
+                </button>
+              </Dica>
             );
           })}
         </div>
       ) : <p className={ui.mini}>O período passa de {TETO_DE_BARRAS} dias: as barras não são desenhadas, e a tabela traz todos os dias com execução.</p>}
-      <TabelaPorDia relatorio={relatorio} />
     </section>
   );
 });
 
-// A alternativa em texto do gráfico: a tabela dos dias com execução, fechada numa linha.
+// [curto, inteiro]: o cabeçalho que se vê e o nome inteiro da coluna
+const COLUNAS = [
+  ['Dia', 'Dia'],
+  ['Custo', 'Custo estimado'],
+  ['Execuções', 'Execuções'],
+  ['Sem custo', 'Execuções de custo desconhecido'],
+  ['Entrada', 'Tokens de entrada'],
+  ['Saída', 'Tokens de saída'],
+  ['Pensamento', 'Tokens de pensamento'],
+  ['Cache lido', 'Tokens de cache lido'],
+  ['Cache criado', 'Tokens de cache criado'],
+] as const;
+
+// A alternativa em texto do gráfico: a tabela dos dias com execução, fechada numa linha que fica
+// em largura inteira abaixo dos gráficos (no cartão do gráfico ela era uma caixa dentro de outra,
+// com as colunas cortadas). Cabeçalhos curtos; o nome inteiro de cada coluna vai no `title` e no
+// `abbr` lido pelo leitor de tela.
 export const TabelaPorDia = memo(function TabelaPorDia({ relatorio }: { relatorio: Relatorio }) {
   const { series } = relatorio;
   // a ordem do dia é formatação: a tabela acompanha o gráfico, do mais antigo ao mais novo
@@ -96,18 +114,12 @@ export const TabelaPorDia = memo(function TabelaPorDia({ relatorio }: { relatori
       {ordenada.length ? (
         <div className={estilos.rolagem} role="region" aria-label="Tabela do consumo por dia" tabIndex={0}>
           <table className={estilos.tabela}>
-            <caption>Consumo por dia de Brasília (o fuso em que o motor agrupa o diário), só os dias com execução.</caption>
+            <caption className={ui.soLeitor}>Consumo por dia de Brasília (o fuso em que o motor agrupa o diário), só os dias com execução.</caption>
             <thead>
               <tr>
-                <th scope="col">Dia</th>
-                <th scope="col">Custo estimado</th>
-                <th scope="col">Execuções</th>
-                <th scope="col">Execuções de custo desconhecido</th>
-                <th scope="col">Tokens de entrada</th>
-                <th scope="col">Tokens de saída</th>
-                <th scope="col">Tokens de pensamento</th>
-                <th scope="col">Tokens de cache lido</th>
-                <th scope="col">Tokens de cache criado</th>
+                {COLUNAS.map(([curto, nome]) => (
+                  <th key={curto} scope="col" abbr={nome} title={nome === curto ? undefined : nome}>{curto}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -128,7 +140,6 @@ export const TabelaPorDia = memo(function TabelaPorDia({ relatorio }: { relatori
           </table>
         </div>
       ) : <p className={ui.mini}>O motor não mandou nenhum dia com execução.</p>}
-      <p className={ui.mini}>Dia sem barra não teve execução, ou só teve execução de custo desconhecido; esta tabela diz qual.</p>
     </Linha>
   );
 });

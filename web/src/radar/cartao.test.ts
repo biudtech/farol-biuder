@@ -50,11 +50,11 @@ describe('o cartão do Radar, sem React', () => {
     expect(andamentoDaSessao({ ...base, etapa: 0, outras: 2 }).texto).toBe('Buscando o código do PR, com 2 outras revisões em andamento.');
     expect(andamentoDaSessao({ ...base, etapa: 1 }).texto).toBe('Lendo o card no Jira.');
     expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3, { percentual: 57.6, arquivosLidos: 1, arquivosTotais: 3, arquivoAtual: 'src/a.ts', restanteEstimadoMs: 180000 }) })).toMatchObject({
-      texto: 'Lendo o código: 1 de 3 arquivos', arquivo: 'src/a.ts', apoio: '',
-      barra: { tipo: 'definida', pct: 58, texto: 'da revisão inteira · termina em cerca de 3 min' },
+      texto: 'Lendo o código', arquivo: 'src/a.ts', apoio: '',
+      barra: { tipo: 'definida', pct: 58, texto: 'termina em cerca de 3 min' },
     });
-    expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3) })).toMatchObject({ texto: 'Lendo o código do PR.', barra: { tipo: 'definida', pct: 50, texto: 'da revisão inteira' } });
-    expect(andamentoDaSessao({ ...base, etapa: 3, progresso: progresso(4, { restanteEstimadoMs: 20000 }) }).barra).toMatchObject({ texto: 'da revisão inteira · termina em menos de 1 min' });
+    expect(andamentoDaSessao({ ...base, etapa: 2, progresso: progresso(3) })).toMatchObject({ texto: 'Lendo o código do PR.', barra: { tipo: 'definida', pct: 50, texto: '' } });
+    expect(andamentoDaSessao({ ...base, etapa: 3, progresso: progresso(4, { restanteEstimadoMs: 20000 }) }).barra).toMatchObject({ texto: 'termina em menos de 1 min' });
     expect(andamentoDaSessao({ ...base, etapa: 4 })).toMatchObject({ texto: 'Postando a revisão no GitHub.', apoio: '' });
     expect(andamentoDaSessao({ ...base, etapa: 4, conta: 'rev' }).apoio).toBe('pela conta @rev');
     expect(andamentoIniciando()).toMatchObject({ tipo: 'iniciando', etapa: 0, texto: 'Iniciando a revisão.', barra: { tipo: 'indefinida' } });
@@ -77,42 +77,45 @@ describe('o cartão do Radar, sem React', () => {
   });
 
   it('a pílula do card na sessão: pela etapa, e o card lido pela chave que o motor grava', () => {
-    expect(pilulasDaSessao(0)[1]?.texto).toBe('Ainda não lido');
-    expect(pilulasDaSessao(1, 'BT-1')[1]?.texto).toBe('Lendo os critérios');
-    expect(pilulasDaSessao(2, 'BT-1')[1]).toMatchObject({ tom: 'ok', icone: '✓', texto: 'BT-1 lido' });
-    expect(pilulasDaSessao(2)[1]).toMatchObject({ tom: 'neutro', texto: 'Nenhum card lido' });
+    expect(pilulasDaSessao(0)[1]?.texto).toBe('Card pendente');
+    expect(pilulasDaSessao(1, 'BT-1')[1]?.texto).toBe('Lendo o card');
+    expect(pilulasDaSessao(2, 'BT-1')[1]).toMatchObject({ tom: 'ok', icone: '✓', texto: 'Card lido' });
+    expect(pilulasDaSessao(2)[1]).toMatchObject({ tom: 'neutro', texto: 'Sem card' });
   });
 
   it('pílulas sem dado: o traço neutro, com o texto do que falta', () => {
     for (const p of pilulasDaSessao(0)) expect([p.icone, p.tom]).toEqual(['\u2013', 'neutro']);
     expect(pilulasDaPostada(undefined, undefined, undefined, false).map((p) => [p.icone, p.texto])).toEqual([
-      ['\u2013', 'Sem leitura gravada'], ['\u2013', 'Sem card'], ['\u2013', 'Nada foi publicado'],
+      ['\u2013', 'CI sem registro'], ['\u2013', 'Sem card'], ['\u2013', 'Não publicado'],
     ]);
-    expect(pilulasDaPostada('approve', undefined, undefined, true).map((p) => p.texto)).toEqual(['Carregando', 'Carregando', 'Aprovado']);
+    expect(pilulasDaPostada('approve', undefined, undefined, true).map((p) => p.texto)).toEqual(['Lendo o CI', 'Lendo o card', 'Aprovado']);
   });
 
   it('pílula dos checks pelo que o motor leu', () => {
     const checks = { conferidoNoHead: true, semExigencia: false, naoVerdes: [], herdados: [] };
-    expect(pilulaDosChecks(checks, '')).toMatchObject({ tom: 'ok', icone: '✓', texto: 'Verdes' });
-    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }] }, '')).toMatchObject({ tom: 'falha', icone: '✕', texto: '1 fora do verde' });
+    expect(pilulaDosChecks(checks, '')).toMatchObject({ tom: 'ok', icone: '✓', texto: 'CI verde' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }] }, '')).toMatchObject({ tom: 'falha', icone: '✕', texto: '1 check falhou' });
+    // o check que ainda roda e o que não começou não são falha
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'aviso', icone: '!', texto: '1 fora do verde' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'ausente' }, { nome: 'web', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'aviso', texto: '2 fora do verde' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }, { nome: 'web', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'falha', texto: '1 check falhou' });
     expect(pilulaDosChecks({ ...checks, conferidoNoHead: false }, '').tom).toBe('neutro');
-    expect(pilulaDosChecks({ ...checks, semExigencia: true }, '').texto).toBe('A base não exige check');
+    expect(pilulaDosChecks({ ...checks, semExigencia: true }, '').texto).toBe('Sem CI exigido');
     const tres = [{ nome: 'a', estado: '' }, { nome: 'b', estado: '' }, { nome: 'c', estado: '' }];
-    expect(pilulaDosChecks({ ...checks, herdados: tres }, '').texto).toBe('Verdes · a, b e mais 1 herdados da base');
+    expect(pilulaDosChecks({ ...checks, herdados: tres }, '').texto).toBe('CI verde · 3 herdados');
   });
 
   it('pílula do card pelos critérios', () => {
-    expect(pilulaDosCriterios([{ texto: 'a', atende: true }], undefined, '')).toMatchObject({ tom: 'ok', texto: '1 de 1 critério atendido' });
-    expect(pilulaDosCriterios([{ texto: 'a', atende: true }, { texto: 'b', atende: null }], undefined, '')).toMatchObject({ tom: 'aviso', icone: '!' });
+    expect(pilulaDosCriterios([{ texto: 'a', atende: true }], undefined, '')).toMatchObject({ tom: 'ok', texto: 'Card atendido' });
+    expect(pilulaDosCriterios([{ texto: 'a', atende: true }, { texto: 'b', atende: null }], undefined, '')).toMatchObject({ tom: 'aviso', icone: '!', texto: '1 de 2 critérios' });
   });
 
   it('linhas de contexto: só o que existe', () => {
-    expect(contextoDaSessao({}, 'UTC')).toBe('');
-    expect(contextoDaSessao({ startedAt: AGORA }, 'UTC')).toBe('começou às 14:32');
-    expect(contextoDaSessao({ arquivosPr: 1, pedido: { por: 'ana', em: '2026-11-16T14:03:00Z' }, startedAt: AGORA }, 'UTC')).toBe('1 arquivo · pedido por @ana às 14:03');
-    expect(contextoDaSessao({ startedAt: AGORA }, 'UTC', 'biud-2')).toBe('começou às 14:32 · Claude: biud-2');
+    expect(contextoDaSessao({})).toBe('');
+    expect(contextoDaSessao({ startedAt: AGORA })).toBe('');
+    expect(contextoDaSessao({ arquivosPr: 1, pedido: { por: 'ana', em: '2026-11-16T14:03:00Z' }, startedAt: AGORA })).toBe('1 arquivo · pedido por @ana');
     expect(contextoDaPostada({}, undefined, 'UTC')).toBe('');
-    expect(contextoDaPostada({ card: 'BT-1', resolvedAt: AGORA }, undefined, 'UTC')).toBe('card BT-1 · postado às 14:32');
+    expect(contextoDaPostada({ card: 'BT-1', resolvedAt: AGORA }, undefined, 'UTC')).toBe('revisado às 14:32 · card BT-1');
   });
 
   it('o desvio do relógio: navegador menos motor, arredondado ao segundo', () => {
@@ -123,12 +126,13 @@ describe('o cartão do Radar, sem React', () => {
     expect(andamentoDaSessao({ etapa: 2, agora: AGORA - desvioDoRelogio(AGORA - 60000, AGORA), outras: 0, ultimoEvento: AGORA - 70000 }).tipo).toBe('rodando');
   });
 
-  it('o rodapé da fila', () => {
-    expect(textoDaFila(1, {})).toBe('1º na fila: começa quando abrir uma vaga.');
+  it('o rodapé da fila diz só o que segura o PR, sem repetir a posição do canto', () => {
+    expect(textoDaFila(1, {})).toBe('');
     expect(textoDaFila(2, { parada: 'Parada.' })).toBe('Parada.');
-    expect(textoDaFila(3, { conflito: true })).toBe('3º na fila, em conflito com a base: volta sozinho quando o conflito for resolvido. Revisar agora não espera.');
-    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: AGORA } }, 'UTC')).toBe('1º na fila, esperando o limite do plano: tenta de novo a partir de 16/11, 14:32.');
-    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: null } })).toBe('1º na fila: nova tentativa automática (2ª) quando abrir uma vaga.');
+    expect(textoDaFila(3, { conflito: true })).toBe('Em conflito com a base. Volta sozinho quando o conflito for resolvido.');
+    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: AGORA } }, 'UTC')).toBe('Limite do plano: tenta de novo a partir de 16/11, 14:32.');
+    expect(textoDaFila(1, { retentativa: { tentativas: 2, aPartirDe: null } })).toBe('Nova tentativa automática (2ª) quando abrir uma vaga.');
+    expect(textoDaFila(1, { manual: true })).toBe('Só começa por Revisar agora.');
   });
 
   it('a cor do ponto da fila diz o mesmo que o texto', () => {

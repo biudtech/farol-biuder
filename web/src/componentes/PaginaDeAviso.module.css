@@ -17,10 +17,10 @@
   border-radius: var(--radius);
 }
 
-.codigo { margin: 0; font-size: 44px; line-height: 1; font-weight: 800; color: var(--accent-texto); }
-.titulo { font-size: 20px; font-weight: 800; }
+.codigo { margin: 0; font-size: var(--text-large-title); line-height: 1; font-weight: 600; color: var(--accent-texto); }
+.titulo { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 .texto { color: var(--muted); text-wrap: pretty; }
-.saida { margin-top: var(--esp-2); }
+.saida { margin-top: var(--esp-2); align-self: flex-end; }
 
 .botao {
   display: inline-flex;
@@ -28,12 +28,14 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--accent);
+  border: 1px solid transparent;
   border-radius: var(--radius-botao);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 800;
+  background: var(--botao);
+  color: var(--botao-texto);
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
-.botao:hover { color: var(--accent-ink); filter: brightness(1.08); }
+.botao:hover { background: var(--botao-hover); color: var(--botao-texto); }
+/* o botão da página de aviso fica à direita, como todo botão principal */
+.aviso > .botao, .aviso > a.botao, .aviso > button.botao { align-self: flex-end; }

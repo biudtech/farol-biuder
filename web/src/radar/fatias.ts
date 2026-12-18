@@ -48,6 +48,8 @@ export function resumoDoTopo(emAnalise: number, naFila: number): string {
 export interface AvisoDoMotor {
   tom: 'erro' | 'info';
   texto: string;
+  // o erro técnico como o motor mandou, recolhido atrás de "Ver o erro técnico"
+  detalhe?: string;
   // o aviso leva o Checar agora junto: a checagem que falhou
   checar?: true;
 }
@@ -66,7 +68,7 @@ export function avisosDoMotor(s: Snapshot, fuso?: string): AvisoDoMotor[] {
     }
   }
   if (s.status === 'error' && s.error) {
-    avisos.push({ tom: 'erro', texto: `A última checagem falhou: ${s.error}. O motor tenta de novo no próximo ciclo.`, checar: true });
+    avisos.push({ tom: 'erro', texto: 'A última checagem falhou. O motor tenta de novo no próximo ciclo.', detalhe: s.error, checar: true });
   }
   if (s.buscasPausadas?.length) {
     const quais = s.buscasPausadas.map((b) => `${b.conta || 'conta do motor'} até ${dataHora(b.ate, fuso)}`).join('; ');
@@ -120,4 +122,14 @@ export function textoDoTudoEmDia(s: Snapshot, agora: number = Date.now(), fuso?:
   const hoje = dia(proxima, fuso) === dia(agora, fuso);
   const quando = hoje ? `às ${horaCurta(proxima, fuso)}` : `em ${dataHora(proxima, fuso)}`;
   return `Nenhum PR na fila. A próxima checagem é ${quando}.`;
+}
+
+// O primeiro uso: nada na fila e nenhuma revisão postada ainda. A tela não diz "Tudo revisado"
+// (nada foi revisado): diz o que fazer, com a próxima checagem quando o motor manda.
+export function textoDoPrimeiroUso(s: Snapshot, agora: number = Date.now(), fuso?: string): string {
+  const proxima = s.nextCheckAt;
+  if (!proxima) return 'Revise um PR pela URL, no botão Revisar um PR.';
+  const hoje = dia(proxima, fuso) === dia(agora, fuso);
+  const quando = hoje ? `às ${horaCurta(proxima, fuso)}` : `em ${dataHora(proxima, fuso)}`;
+  return `Revise um PR pela URL ou espere a próxima checagem, ${quando}.`;
 }

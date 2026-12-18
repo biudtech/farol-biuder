@@ -137,7 +137,7 @@ describe('textos', () => {
   });
 
   it('o campo de esforço traz o termo oficial, e o modelo aceita nome completo só pelo arquivo', () => {
-    expect(NOME_DO_CAMPO_DE_ESFORCO).toBe('Esforço (effort) da revisão');
+    expect(NOME_DO_CAMPO_DE_ESFORCO).toBe('Esforço');
     // a escotilha do nome completo, no motor
     expect(raiz('lib/parse.js')).toContain('const MODEL_FULL_RE = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/;');
   });

@@ -1,24 +1,26 @@
 'use client';
 
-// A seção "Postadas hoje": das revisões resolvidas que o snapshot traz, as publicadas hoje, no
-// fuso do navegador (postadasDeHoje, src/radar/postadas.ts). Um cartão por revisão, no molde do
-// cartão da autoanálise: a borda pela cor do que saiu (aprovado verde, pediu mudanças vermelho,
-// comentado âmbar), as pílulas e a faixa com todas as etapas feitas. Os checks, os critérios do
-// card, os achados, a rodada, o tamanho e a execução só vêm em GET /api/decision: o cartão busca
-// o detalhe de cada revisão uma vez e, sem ele, as pílulas dizem o traço. O snapshot traz só as 30
+// A seção "Revisadas hoje": das revisões resolvidas que o snapshot traz, as publicadas hoje, no
+// fuso do navegador (postadasDeHoje, src/radar/postadas.ts). Uma linha por revisão, numa lista só:
+// o título, quando foi postada, o parecer num chip e o Ver resultado; o bloqueio que pediu mudanças
+// aparece embaixo. Os checks, os critérios do card e a execução ficam no resultado (o Histórico com
+// a revisão aberta). A rodada e o parecer vêm de GET /api/decision: a linha busca o detalhe de cada
+// revisão uma vez e, sem ele, diz o que o snapshot sabe. O snapshot traz só as 30
 // mais recentes: num dia cheio, as mais antigas do dia ficam só no Histórico, e o link do
 // cabeçalho leva para lá.
 import Link from 'next/link';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { SaindoDaLista, useComSaida } from '@/movimento/saida';
+import { CircleCheck, CircleDashed, CircleX, Clock, ListChecks, MessageCircle, RotateCw, Ticket } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lerDetalheDaRevisao, type Revisao } from '@/contratos/historico';
-import { Secao, ui } from '@/componentes/ui';
+import { Chip, Secao, ui, type Tom } from '@/componentes/ui';
 import { caminhoDoDetalhe } from '@/historico/consulta';
-import { andamentoDaPostada, contextoDaPostada, duracaoDaPostada, pilulasDaPostada } from '@/radar/cartao';
+import { pedacosDaPostada, pilulasDaPostada, type TomDaPilula } from '@/radar/cartao';
 import { nomeDoPr } from '@/radar/formato';
 import { postadasDeHoje, type Postada } from '@/radar/postadas';
 import type { Cliente } from '@/transporte/cliente';
 import { AcoesDoItem } from './AcoesDoItem';
-import { AbrirNoGitHub, BotaoOcupado, Cartao, estilosDoCartao, Faixa } from '@/componentes/cartao/Cartao';
+import { AbrirNoGitHub, BotaoOcupado, Cartao, Pilulas } from '@/componentes/cartao/Cartao';
 import { FaixaIniciando } from './EmAnalise';
 import type { ControleDeAcoes } from './useAcoes';
 import estilos from './Radar.module.css';
@@ -57,6 +59,23 @@ function useDetalhes(postadas: readonly Postada[], cliente: Pick<Cliente, 'get'>
   return detalhes;
 }
 
+// O desfecho na cor do que saiu (aprovado verde, pediu mudanças vermelho, comentado âmbar): o ícone na
+// coluna da esquerda e o chip à direita. A cor nunca vai sozinha.
+const TOM_DO_PARECER: Record<TomDaPilula, 'ok' | 'falha' | 'aviso' | undefined> = { ok: 'ok', falha: 'falha', aviso: 'aviso', neutro: undefined };
+const CHIP_DO_PARECER: Record<TomDaPilula, Tom> = { ok: 'ok', falha: 'ruim', aviso: 'aviso', neutro: 'neutro' };
+const ICONE_DO_PARECER: Record<TomDaPilula, ReactNode> = {
+  ok: <CircleCheck aria-hidden="true" />,
+  falha: <CircleX aria-hidden="true" />,
+  aviso: <MessageCircle aria-hidden="true" />,
+  neutro: <CircleDashed aria-hidden="true" />,
+};
+
+const ICONE_DO_PEDACO = {
+  hora: <Clock aria-hidden="true" />,
+  rodada: <RotateCw aria-hidden="true" />,
+  card: <Ticket aria-hidden="true" />,
+} as const;
+
 function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   p: Postada;
   detalhe: Revisao | undefined;
@@ -65,32 +84,56 @@ function CartaoDaPostada({ p, detalhe, carregando, iniciadaEm, controle }: {
   controle?: ControleDeAcoes;
 }) {
   const nome = nomeDoPr(p.chave);
-  const andamento = andamentoDaPostada(p.acao, detalhe);
-  const verResultado = (
-    <Link className={`${ui.botao} ${ui.pequeno} ${estilosDoCartao.botaoLink}`} href={p.endereco}>
-      Ver resultado{' '}<span className={ui.soLeitor}>de {p.chave}</span>
-    </Link>
-  );
-  let revisar = null;
-  if (iniciadaEm !== undefined) revisar = <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />;
-  else if (p.url && controle) {
-    revisar = <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome }, primario: true }]} controle={controle} />;
-  }
+  const [checks, card, parecer] = pilulasDaPostada(p.acao, p.card, detalhe, carregando);
+  const bloqueios = p.acao === 'request_changes' ? (detalhe?.achados ?? []).filter((a) => a.severidade === 'blocking') : [];
+  const iniciando = iniciadaEm !== undefined;
   return (
     <Cartao
-      tom={iniciadaEm !== undefined ? 'rodando' : andamento.tom}
+      linha
+      expansivel
+      tom={iniciando ? 'rodando' : 'fila'}
       chave={p.chave}
       url={p.url ?? undefined}
       autor={p.autor}
       titulo={p.titulo}
-      contexto={contextoDaPostada(p, detalhe)}
+      contexto={pedacosDaPostada(p, detalhe).map((x) => ({ icone: ICONE_DO_PEDACO[x.tipo], texto: x.texto }))}
       estado={iniciadaEm !== undefined ? 'iniciando a revisão' : p.desfecho}
-      botoes={<>{revisar}<AbrirNoGitHub chave={p.chave} url={p.url} /></>}
-      pilulas={pilulasDaPostada(p.acao, p.card, detalhe, carregando)}
+      hrefDoTitulo={p.endereco}
+      rotuloDoLink={`ver o resultado de ${p.chave}`}
+      inicio={parecer ? ICONE_DO_PARECER[parecer.tom] : undefined}
+      tomDoInicio={parecer ? TOM_DO_PARECER[parecer.tom] : undefined}
+      botoes={iniciando
+        ? <BotaoOcupado texto="Revisando" de={nome} chave={p.chave} />
+        : (parecer ? <Chip tom={CHIP_DO_PARECER[parecer.tom]}>{parecer.texto}</Chip> : null)}
     >
-      {iniciadaEm !== undefined ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : (
-        <Faixa andamento={andamento} de={nome} tempo={duracaoDaPostada({ stages: p.totalMs ? { totalMs: p.totalMs } : undefined }, detalhe)} acao={verResultado} />
-      )}
+      {iniciando ? <FaixaIniciando desde={iniciadaEm} de={nome} /> : null}
+      {!iniciando && bloqueios.length ? (
+        // o que impede a aprovação, num bloco próprio: o título curto e cada bloqueio com o arquivo
+        <section className={estilos.bloqueios} aria-label="O que impede a aprovação">
+          <p className={estilos.tituloDosBloqueios}>
+            {bloqueios.length === 1 ? 'O que impede a aprovação' : `${bloqueios.length} pontos impedem a aprovação`}
+          </p>
+          <ul className={estilos.listaDeBloqueios}>
+            {bloqueios.map((b, i) => (
+              <li key={`${b.titulo}-${i}`}>
+                <span className={estilos.textoDoBloqueio}>{b.titulo}</span>
+                {b.arquivo ? <code className={estilos.arquivoDoBloqueio}>{b.linha ? `${b.arquivo}:${b.linha}` : b.arquivo}</code> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {/* o rodapé da gaveta: os chips do que foi conferido à esquerda, as ações à direita */}
+      <div className={estilos.rodapeDaGaveta}>
+        {checks && card ? <Pilulas pilulas={[checks, card]} /> : <span />}
+        <div className={estilos.acoesDaGaveta}>
+          {/* o link vem antes; o botão principal fica sempre à direita */}
+          <AbrirNoGitHub chave={p.chave} url={p.url} />
+          {!iniciando && p.url && controle ? (
+            <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', url: p.url, deNovo: true, alvo: p.chave, nome } }]} controle={controle} />
+          ) : null}
+        </div>
+      </div>
     </Cartao>
   );
 }
@@ -113,8 +156,9 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
   // véspera troca de dia quando chega a próxima revisão resolvida.
   const { postadas, ilegiveis } = useMemo(() => postadasDeHoje(resolvidas, agora), [resolvidas, agora]);
   const detalhes = useDetalhes(postadas, cliente);
+  const postadasComSaida = useComSaida(postadas, (p) => p.id);
   return (
-    <Secao titulo="Postadas hoje" contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
+    <Secao titulo="Revisadas hoje" icone={<ListChecks />} contagem={postadas.length ? { n: postadas.length, rotulo: postadas.length === 1 ? 'revisão' : 'revisões' } : undefined} extra={<Link className={ui.link} href="/historico">Ver histórico</Link>}>
       {ilegiveis ? (
         <p className={ui.nota}>
           {ilegiveis === 1
@@ -123,16 +167,17 @@ export const PostadasHoje = memo(function PostadasHoje({ resolvidas, cliente, co
         </p>
       ) : null}
       {postadas.length ? (
-        <div className={estilos.cartoes}>
-          {postadas.map((p) => (
+        <div className={estilos.linhas}>
+          {postadasComSaida.map(({ item: p, saindo }) => (
+            <SaindoDaLista.Provider key={p.id} value={saindo}>
             <CartaoDaPostada
-              key={p.id}
               p={p}
               detalhe={detalhes.get(p.id) ?? undefined}
               carregando={Boolean(cliente) && !detalhes.has(p.id)}
               iniciadaEm={iniciadas.get(p.chave)}
               controle={controle}
             />
+            </SaindoDaLista.Provider>
           ))}
         </div>
       ) : (

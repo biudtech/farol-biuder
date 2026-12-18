@@ -40,6 +40,12 @@ function minutos(ms: number): number {
   return Math.max(1, Math.round(ms / MINUTO_MS));
 }
 
+// O quanto falta, curto, para o cabeçalho da linha fechada: "~5 min", "< 1 min".
+export function faltaCurto(ms: number | undefined): string {
+  if (ms === undefined) return '';
+  return ms < MINUTO_MS ? '< 1 min' : `~${Math.round(ms / MINUTO_MS)} min`;
+}
+
 function termina(ms: number | undefined): string {
   if (ms === undefined) return '';
   return ms < MINUTO_MS ? 'termina em menos de 1 min' : `termina em cerca de ${Math.round(ms / MINUTO_MS)} min`;
@@ -148,7 +154,7 @@ const juntar = (...partes: string[]): string => partes.filter(Boolean).join(' ·
 export function andamentoDaSessao(s: SinaisDaSessao): Andamento {
   const { etapa, progresso: p } = s;
   const barra: Barra = p
-    ? { tipo: 'definida', pct: Math.round(p.percentual), texto: juntar('da revisão inteira', termina(p.restanteEstimadoMs)) }
+    ? { tipo: 'definida', pct: Math.round(p.percentual), texto: termina(p.restanteEstimadoMs) }
     : { tipo: 'indefinida' };
   const base = { tipo: 'rodando' as const, etapa, tom: 'rodando' as const, barra };
   if ((etapa === CODIGO || etapa === CONFERENCIA) && s.ultimoEvento !== undefined && s.agora - s.ultimoEvento > SEM_SINAL_MS) {
@@ -160,7 +166,9 @@ export function andamentoDaSessao(s: SinaisDaSessao): Andamento {
   }
   if (etapa === CARD) return { ...base, texto: 'Lendo o card no Jira.', apoio: costuma(s.costumaMs) };
   if (etapa === CODIGO) {
-    const texto = p?.arquivosTotais === undefined ? 'Lendo o código do PR.' : `Lendo o código: ${p.arquivosLidos ?? 0} de ${p.arquivosTotais} arquivos`;
+    // Uma medida de progresso só: a barra com a porcentagem da revisão inteira. A contagem de
+    // arquivos lidos ("10 de 10") parecia contradizer a barra e saiu; fica o arquivo da vez.
+    const texto = p?.arquivoAtual ? 'Lendo o código' : 'Lendo o código do PR.';
     const andamento: Andamento = { ...base, texto, apoio: costuma(s.costumaMs) };
     if (p?.arquivoAtual) andamento.arquivo = p.arquivoAtual;
     return andamento;
@@ -232,84 +240,77 @@ function pilula(rotulo: Pilula['rotulo'], tom: TomDaPilula, texto: string): Pilu
   return { rotulo, tom, icone: ICONE[tom], texto };
 }
 
+// O texto dos chips diz só o estado de agora, em duas ou três palavras (o nome do chip fica para o
+// leitor de tela): "CI verde", "2 de 3 critérios", "Aprovado". O detalhe (quais checks, quais critérios)
+// fica na gaveta.
 function herdados(c: ChecksDoHead): string {
   if (!c.herdados.length) return '';
-  const nomes = c.herdados.slice(0, 2).map((h) => h.nome).join(', ');
-  const resto = c.herdados.length > 2 ? ` e mais ${c.herdados.length - 2}` : '';
-  return ` · ${nomes}${resto} ${c.herdados.length === 1 ? 'herdado' : 'herdados'} da base`;
+  return ` · ${c.herdados.length} ${c.herdados.length === 1 ? 'herdado' : 'herdados'}`;
 }
 
 export function pilulaDosChecks(c: ChecksDoHead | undefined, semDado: string): Pilula {
   if (!c) return pilula('Checks obrigatórios', 'neutro', semDado);
-  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'Não conferidos no commit revisado');
-  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'A base não exige check');
-  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} fora do verde${herdados(c)}`);
-  return pilula('Checks obrigatórios', 'ok', `Verdes${herdados(c)}`);
+  if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'CI a conferir');
+  if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem CI exigido');
+  // naoVerdes traz também o check que ainda roda e o que não começou: só o vermelho é falha
+  const falhas = c.naoVerdes.filter((check) => check.estado === 'vermelho').length;
+  if (falhas) return pilula('Checks obrigatórios', 'falha', `${falhas} ${falhas === 1 ? 'check falhou' : 'checks falharam'}${herdados(c)}`);
+  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'aviso', `${c.naoVerdes.length} fora do verde${herdados(c)}`);
+  return pilula('Checks obrigatórios', 'ok', `CI verde${herdados(c)}`);
 }
 
 export function pilulaDosCriterios(criterios: readonly CriterioDoCard[] | undefined, card: string | undefined, semDado: string): Pilula {
-  if (!criterios?.length) return pilula('Card', 'neutro', card ? `${card}: critérios não declarados` : semDado);
+  if (!criterios?.length) return pilula('Card', 'neutro', card ? 'Card sem critérios' : semDado);
   const atendidos = criterios.filter((c) => c.atende === true).length;
-  const texto = `${atendidos} de ${criterios.length} ${criterios.length === 1 ? 'critério atendido' : 'critérios atendidos'}`;
-  return pilula('Card', atendidos === criterios.length ? 'ok' : 'aviso', texto);
+  if (atendidos === criterios.length) return pilula('Card', 'ok', 'Card atendido');
+  return pilula('Card', 'aviso', `${atendidos} de ${criterios.length} critérios`);
 }
 
-function bloqueios(detalhe: Revisao | undefined): string {
-  const n = detalhe?.achados?.filter((a) => a.severidade === 'blocking').length ?? 0;
-  return n ? ` · ${n} ${n === 1 ? 'bloqueio' : 'bloqueios'}` : '';
-}
-
-export function pilulaDoParecer(acao: string | undefined, detalhe: Revisao | undefined): Pilula {
+export function pilulaDoParecer(acao: string | undefined): Pilula {
   if (acao === 'approve') return pilula('Parecer', 'ok', 'Aprovado');
-  if (acao === 'request_changes') return pilula('Parecer', 'falha', `Pediu mudanças${bloqueios(detalhe)}`);
+  // o chip diz só o parecer; quantos bloqueios e quais ficam no bloco da gaveta
+  if (acao === 'request_changes') return pilula('Parecer', 'falha', 'Pediu mudanças');
   if (acao === 'comment') return pilula('Parecer', 'aviso', 'Comentado');
-  return pilula('Parecer', 'neutro', 'Nada foi publicado');
+  return pilula('Parecer', 'neutro', 'Não publicado');
 }
 
 // Enquanto roda: os checks só são lidos no fim; o card, pela etapa e pela chave que o motor grava
 // logo depois de ler (`card` da sessão; ausente depois da etapa, nenhum card foi lido); o parecer,
 // em análise.
 export function pilulasDaSessao(etapa: number, card?: string): Pilula[] {
-  let doCard = pilula('Card', 'neutro', 'Nenhum card lido');
-  if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Ainda não lido');
-  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo os critérios');
-  else if (card) doCard = pilula('Card', 'ok', `${card} lido`);
-  return [pilula('Checks obrigatórios', 'neutro', 'Lidos no fim da revisão'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
+  let doCard = pilula('Card', 'neutro', 'Sem card');
+  if (etapa < CARD) doCard = pilula('Card', 'neutro', 'Card pendente');
+  else if (etapa === CARD) doCard = pilula('Card', 'neutro', 'Lendo o card');
+  else if (card) doCard = pilula('Card', 'ok', 'Card lido');
+  return [pilula('Checks obrigatórios', 'neutro', 'CI no fim da revisão'), doCard, pilula('Parecer', 'neutro', 'Em análise')];
 }
 
 export function pilulasDaFalha(etapa: number): Pilula[] {
   return [
-    pilula('Checks obrigatórios', 'neutro', 'Não lidos'),
-    pilula('Card', 'neutro', etapa > CARD ? 'Lido, sem parecer' : 'Ainda não lido'),
-    pilula('Parecer', 'neutro', 'Nada foi publicado'),
+    pilula('Checks obrigatórios', 'neutro', 'CI não lido'),
+    pilula('Card', 'neutro', etapa > CARD ? 'Card lido' : 'Card pendente'),
+    pilula('Parecer', 'neutro', 'Não publicado'),
   ];
 }
 
 // A postada: com o detalhe de GET /api/decision, os checks e os critérios; sem ele (carregando,
 // falhou ou revisão anterior a 17/11/2026), o traço com o que se sabe.
 export function pilulasDaPostada(acao: string | undefined, card: string | undefined, detalhe: Revisao | undefined, carregando: boolean): Pilula[] {
-  const semDado = carregando ? 'Carregando' : 'Sem leitura gravada';
   return [
-    pilulaDosChecks(detalhe?.checks, semDado),
-    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Carregando' : 'Sem card'),
-    pilulaDoParecer(acao, detalhe),
+    pilulaDosChecks(detalhe?.checks, carregando ? 'Lendo o CI' : 'CI sem registro'),
+    pilulaDosCriterios(detalhe?.criteriosDoCard, card, carregando ? 'Lendo o card' : 'Sem card'),
+    pilulaDoParecer(acao),
   ];
 }
 
 // ---------- a linha de contexto ----------
 
-function tamanho(t: Revisao['tamanhoDoPr']): string {
-  if (!t) return '';
-  const arquivos = `${t.arquivos} ${t.arquivos === 1 ? 'arquivo' : 'arquivos'}`;
-  return t.adicoes !== undefined && t.remocoes !== undefined ? `${arquivos}, +${t.adicoes} −${t.remocoes}` : arquivos;
-}
 
-// `perfil` é o rótulo do perfil do Claude que a sessão usa (perfilId lido em config.claudeProfiles).
-export function contextoDaSessao(s: { arquivosPr?: number; pedido?: { por: string; em: string }; startedAt?: number }, fuso?: string, perfil?: string): string {
+// O contexto da sessão em poucas palavras: o tamanho do PR e quem pediu. A hora do pedido e o
+// perfil do Claude ficam fora do Radar (o perfil está no Consumo e no Sistema).
+export function contextoDaSessao(s: { arquivosPr?: number; pedido?: { por: string; em: string }; startedAt?: number }): string {
   const arquivos = s.arquivosPr ? `${s.arquivosPr} ${s.arquivosPr === 1 ? 'arquivo' : 'arquivos'}` : '';
-  const pedido = s.pedido ? horaCurta(s.pedido.em, fuso) : '';
-  const quando = pedido ? `pedido por @${s.pedido?.por} às ${pedido}` : (horaCurta(s.startedAt, fuso) ? `começou às ${horaCurta(s.startedAt, fuso)}` : '');
-  return juntar(arquivos, quando, perfil ? `Claude: ${perfil}` : '');
+  return juntar(arquivos, s.pedido?.por ? `pedido por @${s.pedido.por}` : '');
 }
 
 // O rótulo do perfil do Claude pelo id: o `label` do perfil em config.claudeProfiles, ou o próprio
@@ -324,11 +325,26 @@ export function contextoDaFila(pr: { updatedAt?: string }, fuso?: string): strin
   return quando ? `atualizado em ${quando}` : '';
 }
 
+// Os pedaços do contexto da postada, para a tela pôr o ícone de cada um.
+export interface PedacoDaPostada { tipo: 'hora' | 'rodada' | 'card'; texto: string }
+
+export function pedacosDaPostada(r: { card?: string; resolvedAt?: number }, detalhe: Revisao | undefined, fuso?: string): PedacoDaPostada[] {
+  const rodada = rodadaDesta(detalhe)?.rodada;
+  const card = r.card ?? detalhe?.card;
+  const hora = horaCurta(r.resolvedAt, fuso);
+  const pedacos: PedacoDaPostada[] = [];
+  if (hora) pedacos.push({ tipo: 'hora', texto: `revisado às ${hora}` });
+  if (rodada && rodada > 1) pedacos.push({ tipo: 'rodada', texto: `${rodada}ª rodada` });
+  if (card) pedacos.push({ tipo: 'card', texto: `card ${card}` });
+  return pedacos;
+}
+
 export function contextoDaPostada(r: { card?: string; resolvedAt?: number }, detalhe: Revisao | undefined, fuso?: string): string {
   const rodada = rodadaDesta(detalhe)?.rodada;
   const card = r.card ?? detalhe?.card;
   const hora = horaCurta(r.resolvedAt, fuso);
-  return juntar(rodada ? `${rodada}ª rodada` : '', card ? `card ${card}` : '', tamanho(detalhe?.tamanhoDoPr), hora ? `postado às ${hora}` : '');
+  // a primeira rodada é o normal: só a partir da segunda ela vira informação
+  return juntar(hora ? `revisado às ${hora}` : '', rodada && rodada > 1 ? `${rodada}ª rodada` : '', card ? `card ${card}` : '');
 }
 
 // A duração da revisão postada: a do diário quando ele sabe, senão a das etapas da sessão.
@@ -337,7 +353,8 @@ export function duracaoDaPostada(r: { stages?: { totalMs: number } }, detalhe: R
   return ms === undefined ? '' : tempoDecorrido(ms);
 }
 
-// O que segura um PR da fila, pelo que o motor diz: a parada, o conflito com a base, a
+// O que segura um PR da fila, pelo que o motor diz (sem repetir a posição, que o cartão mostra no
+// canto): a parada, o conflito com a base, a
 // retentativa automática (com `aPartirDe`, o reset do limite do plano) e o início que espera o
 // clique. Todos se resolvem sozinhos ou com o clique: o que não volta sozinho está em De fora.
 export interface EsperaDaFila {
@@ -348,17 +365,18 @@ export interface EsperaDaFila {
 }
 
 // O rodapé da fila: a posição e o que segura o PR, quando o motor diz.
-export function textoDaFila(posicao: number, o: EsperaDaFila, fuso?: string): string {
+export function textoDaFila(_posicao: number, o: EsperaDaFila, fuso?: string): string {
   if (o.parada) return o.parada;
-  if (o.conflito) return `${posicao}º na fila, em conflito com a base: volta sozinho quando o conflito for resolvido. Revisar agora não espera.`;
+  if (o.conflito) return 'Em conflito com a base. Volta sozinho quando o conflito for resolvido.';
   if (o.retentativa) {
     const quando = dataHora(o.retentativa.aPartirDe, fuso);
-    if (quando) return `${posicao}º na fila, esperando o limite do plano: tenta de novo a partir de ${quando}.`;
+    if (quando) return `Limite do plano: tenta de novo a partir de ${quando}.`;
     const n = o.retentativa.tentativas;
-    return `${posicao}º na fila: nova tentativa automática${n > 0 ? ` (${n}ª)` : ''} quando abrir uma vaga.`;
+    return `Nova tentativa automática${n > 0 ? ` (${n}ª)` : ''} quando abrir uma vaga.`;
   }
-  if (o.manual) return `${posicao}º na fila: o motor não abre esta revisão sozinho, ela começa por Revisar agora.`;
-  return `${posicao}º na fila: começa quando abrir uma vaga.`;
+  if (o.manual) return 'Só começa por Revisar agora.';
+  // seguir sozinho na vez dele é o normal da fila: a posição já está no canto, não há o que dizer
+  return '';
 }
 
 // A cor do ponto do rodapé da fila, que repete o texto: segue sozinho (ok), espera algo (aviso),

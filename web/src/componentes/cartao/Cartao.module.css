@@ -1,30 +1,104 @@
-/* O cartão único de um PR (redesenho de 19/11/2026): cartão na superfície, raio 16, borda pela cor
-   do estado, sombra leve só no em análise. Só as variáveis de globals.css: texto de estado usa as
-   variáveis -texto, sobre a superfície ou sobre o fundo suave do estado (pares de
-   src/tema/contraste.test.ts). A borda mistura a cor do estado com a superfície, para ficar
-   leve nos dois temas. */
+/* O cartão único de um PR, no Design System 1.0: superfície branca, raio 24 e sombra fina no lugar
+   da borda. O estado não pinta a borda: ele está escrito no texto, e a cor fica só no ponto, no
+   ícone e na barra (cor só onde informa). Só as variáveis de globals.css: texto de estado usa as
+   variáveis -texto (pares de src/tema/contraste.test.ts).
+
+   O layout é decidido pela largura do próprio cartão (container query), não pela da janela: o
+   mesmo cartão cabe no Radar com o menu lateral, num tablet ou no celular sem esmagar o título. */
 
 .cartao {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
   min-width: 0;
   padding: var(--esp-cartao);
   background: var(--surface);
-  border: 1.5px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }
-.cartao[data-tom="rodando"] { border: 2px solid var(--accent); box-shadow: var(--shadow); }
-.cartao[data-tom="ok"] { border-color: color-mix(in srgb, var(--ok) 40%, var(--surface)); }
-.cartao[data-tom="falha"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
-.cartao[data-tom="aviso"] { border-color: color-mix(in srgb, var(--aviso) 55%, var(--surface)); }
+/* Só o item que chega depois da carga entra com movimento (o PR novo na fila, a revisão que acabou
+   de ser postada). A carga da tela não anima: é uma tela vista o dia inteiro. */
+/* A cascata das linhas: cada linha entra 40 ms depois da anterior, logo depois da sua seção (a
+   seção entra pela .pagina, em ui.module.css). Só na montagem: a linha que o motor atualiza não
+   remonta. O item que chega depois da carga (data-novo) entra sem esperar a fila. */
+.cartao { animation: entra var(--dur-cascata) var(--curva-entrada) both; animation-delay: calc(var(--passo-cascata) * (var(--ordem, 0) + 3)); }
+.cartao:nth-child(2) { --ordem: 1; }
+.cartao:nth-child(3) { --ordem: 2; }
+.cartao:nth-child(4) { --ordem: 3; }
+.cartao:nth-child(5) { --ordem: 4; }
+.cartao:nth-child(6) { --ordem: 5; }
+.cartao:nth-child(7) { --ordem: 6; }
+.cartao:nth-child(8) { --ordem: 7; }
+.cartao:nth-child(9) { --ordem: 8; }
+.cartao:nth-child(n+10) { --ordem: 9; }
+.cartao[data-novo="sim"] { animation: entra var(--dur-entrada) var(--curva-entrada) both; animation-delay: 0s; }
+/* o cartão solto que abre (a sessão que falhou, o painel de fora) responde como o ExpandableCard
+   do DS: sobe 2 px no hover e encolhe 1% ao apertar */
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]) { transition: transform var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada); }
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]):hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada); }
+.cartao[data-expansivel="sim"]:not([data-linha="sim"]):active { transform: scale(.99); }
 .cartao[data-compacto="sim"] { gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); }
+
+/* A linha de uma lista: sem caixa própria. A superfície e o raio são da lista (.linhas, em
+   Radar.module.css); a linha ganha o fundo do ponteiro. Sem avatar: o autor está escrito, e a
+   coluna da esquerda é a do que importa (a posição na fila, o desfecho da revisão). */
+.cartao[data-linha="sim"] {
+  gap: var(--esp-2);
+  padding: var(--esp-6) var(--esp-6);
+  border-radius: 0;
+  box-shadow: none;
+  /* só a cor: a imagem de fundo é o traço recuado que a lista desenha entre as linhas */
+  background-color: transparent;
+  transition: background-color var(--dur-rapida) var(--curva-entrada);
+}
+.cartao[data-linha="sim"]:hover { background-color: var(--hover); }
+.cartao[data-linha="sim"] .cabeca { align-items: center; gap: var(--esp-3); }
+.cartao[data-linha="sim"] .titulo { font-size: var(--text-headline); line-height: var(--text-headline--line-height); }
+.cartao[data-linha="sim"] .corpo { gap: var(--esp-1); }
+/* a meta da linha ocupa a largura do bloco do título e quebra por pedaço (nunca no meio do nome do
+   repositório); só o pedaço que sozinho não cabe ganha reticências */
+.cartao[data-linha="sim"] .linhaDaChave {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--esp-4);
+  row-gap: var(--esp-1);
+  min-width: 0;
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+}
+.cartao[data-linha="sim"] .linhaDaChave > * { max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cartao[data-linha="sim"] .faixa { padding-left: calc(var(--esp-7) + var(--esp-3)); }
+
+/* a coluna da esquerda da linha: a posição na fila, o ícone do desfecho, a espera */
+.inicio {
+  flex: 0 0 var(--esp-7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--esp-7);
+  color: var(--muted);
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.inicio svg { width: 24px; height: 24px; }
+.inicio[data-tom="ok"] { color: var(--ok-texto); }
+.inicio[data-tom="falha"] { color: var(--danger-texto); }
+.inicio[data-tom="aviso"] { color: var(--aviso-texto); }
+/* a linha curta em cima do título: footnote semibold, na cor do tom (neutro no apoio) */
+.sobretitulo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
+.sobretitulo[data-tom="ok"] { color: var(--ok-texto); }
+.sobretitulo[data-tom="falha"] { color: var(--danger-texto); }
+.sobretitulo[data-tom="aviso"] { color: var(--aviso-texto); }
+.inicio[data-tom="marca"] { color: var(--accent-texto); }
 
 .cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); min-width: 0; }
 .avatar {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   object-fit: cover;
   display: flex;
@@ -32,10 +106,11 @@
   justify-content: center;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+  font-weight: 600;
 }
-.avatar[data-pequeno="sim"] { flex-basis: 40px; width: 40px; height: 40px; font-size: 14px; }
+.avatar[data-pequeno="sim"] { flex-basis: 32px; width: 32px; height: 32px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
 .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
 .linhaDaChave {
   display: flex;
@@ -43,74 +118,125 @@
   align-items: center;
   gap: var(--esp-1) var(--esp-2);
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
-.chave { font-weight: 700; color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
-a.chave:hover { color: var(--link-hover); text-decoration: underline; }
-.quem { overflow-wrap: anywhere; }
-.meta { overflow-wrap: anywhere; }
-.meta::before { content: "·"; margin-right: var(--esp-2); color: var(--apagado); }
-.titulo { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty; }
-.cartao[data-tom="rodando"] .titulo { font-size: 17px; }
-.cartao[data-compacto="sim"] .titulo { font-size: 15px; }
-.botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
+.chave { font-weight: 500; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+a.chave:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.quem, .meta { overflow-wrap: anywhere; }
+/* cada pedaço da meta com o ícone dele e espaço entre eles, sem os pontos */
+.linhaDaChave > .chave, .linhaDaChave > .quem, .linhaDaChave > .meta { display: inline-flex; align-items: center; gap: var(--esp-1); vertical-align: top; }
+.iconeDaMeta, .linhaDaChave > .meta > svg { width: 14px; height: 14px; flex: none; color: var(--apagado); }
+.linhaDaChave { column-gap: var(--esp-4); }
+.titulo { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: var(--text-body--line-height); color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
+.linkDoTitulo { color: inherit; text-decoration: none; }
+.linkDoTitulo:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+/* a linha inteira leva ao resultado: o link do título cobre a linha, e os botões ficam por cima */
+.cartao[data-linha="sim"]:has(.linkDoTitulo) { position: relative; }
+.cartao[data-linha="sim"] .linkDoTitulo::after { content: ""; position: absolute; inset: 0; }
+.cartao[data-linha="sim"] .botoes, .cartao[data-linha="sim"] .chave { position: relative; z-index: 1; }
+.desfecho { font-weight: 600; }
+.desfecho[data-tom="ok"] { color: var(--ok-texto); }
+.desfecho[data-tom="falha"] { color: var(--danger-texto); }
+.desfecho[data-tom="aviso"] { color: var(--aviso-texto); }
+.cartao[data-compacto="sim"] .titulo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.botoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); flex-shrink: 0; }
 .botaoLink { text-decoration: none; white-space: nowrap; }
-.botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); }
+.iconeDoLink { width: 16px; height: 16px; flex: none; }
+/* o Abrir no GitHub com texto é navegação, não ação: um link discreto na cor de apoio, abaixo do
+   botão da gaveta na hierarquia; no ponteiro ganha a cor do texto e o ícone anda para o canto */
+.linkDoGithub {
+  display: inline-flex; align-items: center; gap: var(--esp-1);
+  min-height: 40px; padding: 0 var(--esp-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 500;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-radius: 999px;
+  transition: color var(--dur-rapida) var(--curva-entrada);
+}
+.linkDoGithub:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.linkDoGithub .iconeDoLink { transition: transform var(--dur-entrada) var(--curva-mola); }
+.linkDoGithub:hover .iconeDoLink { transform: translate(2px, -2px); }
+.botaoOcupado { gap: var(--esp-2); background: var(--accent-soft); border-color: transparent; color: var(--accent-texto); font-weight: 600; }
 .botaoOcupado, .botaoOcupado:hover { cursor: default; background: var(--accent-soft); color: var(--accent-texto); }
+/* "Revisando" é um estado, não uma ação: na altura dos chips (28 px), com o texto menor */
+.botaoOcupado { min-height: 28px; padding: 0 var(--esp-3); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+.botaoOcupado svg, .botaoOcupado [role="status"] { width: 14px; height: 14px; }
+
+/* o "Abrir no GitHub" em ícone: o mesmo alvo de 40 px dos botões, sem texto à vista */
+.icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
+}
+.icone:hover { background: var(--surface-2); color: var(--text); }
+.icone svg { width: 18px; height: 18px; transition: transform var(--dur-entrada) var(--curva-mola); }
+.icone:hover svg { transform: translate(2px, -2px); }
+.icone:active { transform: scale(.92); }
+.icone { transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada), transform var(--dur-entrada) var(--curva-mola); }
 
 /* as pílulas: chips arredondados na cor do estado, com o texto do mesmo estado */
 .pilulas { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
 .pilula {
-  display: inline-block;
+  /* o ícone e o texto centrados na mesma linha */
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
-  padding: var(--esp-2) var(--esp-3);
+  padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-footnote);
+  font-weight: 500;
+  line-height: var(--text-footnote--line-height);
   overflow-wrap: anywhere;
 }
 .pilula[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
 .pilula[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
 .pilula[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
-.iconeDaPilula { margin-right: var(--esp-2); font-weight: 800; }
-.rotuloDaPilula { margin-right: var(--esp-1); font-weight: 600; }
-.rotuloDaPilula::after { content: ":"; }
+.iconeDaPilula { display: inline-flex; margin-right: var(--esp-1); }
+.iconeDaPilula > svg { width: 14px; height: 14px; stroke-width: 2.25; }
 
-/* a faixa: a barra única, as etapas e o rodapé */
-.faixa { display: flex; flex-direction: column; gap: var(--esp-4); }
-.percentual { display: flex; align-items: center; gap: var(--esp-4); }
+/* a faixa: a barra única com a porcentagem e quando termina na mesma linha, e o rodapé */
+.faixa { display: flex; flex-direction: column; gap: var(--esp-3); }
+.percentual { display: flex; align-items: center; gap: var(--esp-3); }
 .numero {
-  min-width: 92px;
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.8px;
-  color: var(--accent-texto);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 600;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
-.barra { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.barra[data-indefinida="sim"] { height: 6px; }
-.barra svg { display: block; width: 100%; height: 10px; }
-.cheio { fill: var(--accent); }
-.legenda { font-size: 12px; font-weight: 700; color: var(--muted); }
-.corre { position: absolute; top: 0; bottom: 0; left: -32%; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
-@keyframes correDaFaixa { 0% { left: -32%; } 100% { left: 100%; } }
+.colunaDaBarra { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--esp-3); }
+.barra { position: relative; display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.barra svg { display: block; width: 100%; height: 6px; }
+.cheio { fill: var(--accent); transition: width .6s linear; }
+.legenda { flex: none; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); white-space: nowrap; }
+.corre { position: absolute; top: 0; bottom: 0; left: 0; width: 32%; border-radius: 999px; background: var(--accent); animation: correDaFaixa 1.5s ease-in-out infinite; }
+@keyframes correDaFaixa { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
 
-.etapas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
-.etapa { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 12px; font-weight: 600; color: var(--apagado); }
-.tracoDaEtapa { position: relative; display: block; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.etapa[data-estado="feita"] { color: var(--ok-texto); font-weight: 700; }
-.etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); }
-.etapa[data-estado="agora"] { color: var(--accent-texto); font-weight: 800; }
-.etapa[data-estado="agora"] .tracoDaEtapa { background: var(--accent); }
-.etapa[data-estado="erro"] { color: var(--danger-texto); font-weight: 800; }
-.etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger); }
+/* As etapas são detalhe da barra: o rodapé já diz o que a sessão faz agora, então a lista das cinco
+   fica para o leitor de tela (a barra é o que se vê). */
+.etapas {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.etapa { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.tracoDaEtapa { position: relative; display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.iconeDaEtapa { display: none; }
 .nomeDaEtapa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* a etapa da vez pulsa no traço; com movimento reduzido fica parada */
 .giro { position: absolute; inset: 0; background: var(--surface); opacity: .35; animation: giroDaEtapa 1.2s ease-in-out infinite; }
 @keyframes giroDaEtapa { 0%, 100% { opacity: 0; } 50% { opacity: .35; } }
 
@@ -120,9 +246,8 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
-  font-size: 13px;
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
 .textoDoRodape { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; color: var(--text); overflow-wrap: anywhere; }
@@ -130,7 +255,21 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
 .textoDoRodape[data-tom="ok"] { color: var(--ok-texto); }
 .textoDoRodape[data-tom="falha"] { color: var(--danger-texto); }
 .textoDoRodape[data-tom="aviso"] { color: var(--aviso-texto); }
-.arquivo { font-size: 12px; }
+.arquivo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+/* O que a revisão faz agora, como um pensamento: menor, em itálico e na cor de apoio, com um
+   brilho que atravessa o texto (o padrão das interfaces de IA). Com movimento reduzido, parado. */
+.textoDoRodape[data-tom="rodando"] { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-style: italic; }
+.iconeDoPensamento { flex: none; width: 14px; height: 14px; color: var(--accent-texto); opacity: .8; }
+.pensamento {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: brilhoDoPensamento 2.4s linear infinite;
+}
+.pensamento .arquivo { -webkit-text-fill-color: var(--muted); font-style: normal; background: transparent; }
+@keyframes brilhoDoPensamento { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .pensamento { animation: none; -webkit-text-fill-color: currentColor; background: none; } }
 .ponto { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
 .ponto[data-tom="aviso"] { background: var(--aviso); }
 .ponto[data-tom="falha"] { background: var(--danger); }
@@ -138,19 +277,135 @@ a.chave:hover { color: var(--link-hover); text-decoration: underline; }
 .tempoEApoio { display: inline-flex; flex-wrap: wrap; gap: 0 var(--esp-2); color: var(--muted); font-variant-numeric: tabular-nums; }
 .tempo + .apoio::before { content: "·"; margin-right: var(--esp-2); }
 
+/* ---------- a linha que abre ----------
+   Fechada, o cabeçalho (o estado, o título, o resumo e a seta); aberta, a gaveta com as pílulas, as
+   etapas em passo a passo e o rodapé. A gaveta anima a altura pela grade (0fr para 1fr); o
+   conteúdo aparece um pouco depois e some antes, mais rápido. */
+.cartao[data-expansivel="sim"] { gap: 0; padding: 0; }
+.cartao[data-expansivel="sim"] .cabeca { padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6); cursor: pointer; }
+.cartao[data-expansivel="sim"][data-aberta="sim"] { background-color: var(--hover); }
+.resumo { display: flex; align-items: center; gap: var(--esp-3); flex: none; }
+.gaveta { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-entrada) var(--curva-entrada); }
+.cartao[data-aberta="sim"] .gaveta { grid-template-rows: 1fr; }
+.dentroDaGaveta {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: 0 var(--esp-6) 0 calc(var(--esp-6) + var(--esp-7) + var(--esp-3));
+  opacity: 0;
+  transition: opacity var(--dur-saida) var(--curva-saida), padding var(--dur-entrada) var(--curva-entrada);
+}
+.cartao[data-aberta="sim"] .dentroDaGaveta {
+  opacity: 1;
+  padding-bottom: var(--esp-6);
+  transition: opacity var(--dur-entrada) var(--curva-entrada) 60ms, padding var(--dur-entrada) var(--curva-entrada);
+}
+.cartao[data-expansivel="sim"] .faixa { padding-left: 0; gap: var(--esp-4); }
+/* na gaveta, o rodapé (o que a sessão faz agora, o tempo e as ações) fica numa faixa própria */
+.cartao[data-expansivel="sim"] .rodape { padding-top: var(--esp-3); border-top: 1px solid var(--borda-suave); }
+/* na linha que abre, o link do título não cobre a linha: o clique no cabeçalho abre a gaveta */
+.cartao[data-expansivel="sim"] .linkDoTitulo::after { content: none; }
+/* com o resumo no cabeçalho, a barra grande da gaveta só repetiria: fica para o leitor de tela */
+.cartao[data-resumo="sim"] .percentual {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* o resumo fechado: a mini barra, a porcentagem e quanto falta */
+.miniBarra { display: block; width: 120px; height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.miniBarra svg { display: block; width: 100%; height: 100%; }
+.falta { min-width: 64px; color: var(--muted); font-size: var(--text-body); line-height: var(--text-body--line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* as etapas em passo a passo, na linha que abre, em três pesos: a etapa de agora é a mais forte
+   (azul cheio, anel que pulsa, nome em negrito na cor da marca), as feitas vêm em verde cheio com o
+   nome no texto, e as que faltam ficam no contorno, com o nome na cor de apoio. O traço que liga
+   uma etapa à próxima é verde até onde a revisão chegou e não encosta nos círculos. */
+.cartao[data-expansivel="sim"] .etapas {
+  position: static; width: 100%; height: auto; overflow: visible; clip-path: none; white-space: normal;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: var(--esp-2) 0;
+}
+.cartao[data-expansivel="sim"] .etapa { position: relative; flex-direction: column; gap: var(--esp-2); }
+.cartao[data-expansivel="sim"] .etapa + .etapa::before {
+  content: ""; position: absolute; top: 21px; right: calc(50% + 30px); left: calc(-50% + 30px);
+  height: 3px; border-radius: 999px; background: var(--border);
+  transition: background-color var(--dur-entrada) var(--curva-entrada);
+}
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] + .etapa::before,
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"]::before,
+.cartao[data-expansivel="sim"] .etapa[data-estado="erro"]::before { background: var(--ok); }
+.cartao[data-expansivel="sim"] .tracoDaEtapa {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 44px; height: 44px; overflow: visible;
+  background: transparent; color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  transition: background-color var(--dur-entrada) var(--curva-entrada), color var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada);
+}
+.cartao[data-expansivel="sim"] .iconeDaEtapa { display: block; width: 20px; height: 20px; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .tracoDaEtapa { background: var(--ok); color: var(--accent-ink); box-shadow: none; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .iconeDaEtapa { stroke-width: 2.75; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .tracoDaEtapa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .giro {
+  inset: 0; border-radius: 999px; background: transparent; opacity: 1;
+  box-shadow: 0 0 0 0 var(--accent);
+  animation: anelDaEtapa 1.8s var(--curva-saida) infinite;
+}
+@keyframes anelDaEtapa { 0% { box-shadow: 0 0 0 0 var(--accent-soft); opacity: 1; } 100% { box-shadow: 0 0 0 12px var(--accent-soft); opacity: 0; } }
+.cartao[data-expansivel="sim"] .etapa[data-estado="erro"] .tracoDaEtapa { background: var(--danger-soft); color: var(--danger-texto); box-shadow: none; }
+.cartao[data-expansivel="sim"] .nomeDaEtapa { max-width: 100%; text-align: center; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.cartao[data-expansivel="sim"] .etapa[data-estado="feita"] .nomeDaEtapa { color: var(--text); }
+.cartao[data-expansivel="sim"] .etapa[data-estado="agora"] .nomeDaEtapa { color: var(--accent-texto); font-weight: 600; }
+.cartao[data-expansivel="sim"] .etapa[data-estado="erro"] .nomeDaEtapa { color: var(--danger-texto); font-weight: 600; }
+
 /* Movimento reduzido: o pulso da etapa para, e a barra indefinida vira uma faixa parada. */
 @media (prefers-reduced-motion: reduce) {
   .giro, .corre { animation: none; }
   .giro { opacity: 0; }
-  .corre { left: 0; width: 100%; opacity: .45; }
+  .corre { width: 100%; opacity: .45; transform: none; }
 }
 
-/* Janela estreita: os botões descem para baixo do título, a porcentagem encolhe e as etapas ficam
-   só com o traço e o nome menor. */
-@media (max-width: 760px) {
-  .cartao { padding: var(--esp-4); }
+/* Cartão estreito (celular, tablet com o menu, janela dividida): os botões descem para baixo do
+   título, alinhados com ele; na linha, a coluna da esquerda e o título continuam lado a lado. */
+@container (max-width: 560px) {
+  /* a seta de abrir não cai sozinha numa linha: fica no canto de cima, ao lado do título */
+  .cartao[data-expansivel="sim"][data-resumo="sim"] .cabeca { position: relative; padding-right: calc(var(--esp-7) + var(--esp-3)); }
+  .cartao[data-expansivel="sim"][data-resumo="sim"] .cabeca > button[aria-controls] { position: absolute; top: var(--esp-1); right: 0; }
+  .resumo { flex-basis: 100%; }
+  /* o recuo da coluna do ícone só existe quando a linha tem ícone */
+  .cabeca:has(> .inicio) > .resumo { padding-left: calc(var(--esp-7) + var(--esp-3)); }
+  .miniBarra { flex: 1 1 auto; width: auto; }
+  .dentroDaGaveta { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+  .cartao[data-expansivel="sim"] .etapa:not([data-estado="agora"]) .nomeDaEtapa { display: none; }
   .cabeca { flex-wrap: wrap; }
   .botoes { flex-basis: 100%; justify-content: flex-start; }
-  .numero { min-width: 0; font-size: 28px; }
-  .etapa { font-size: 11px; }
+  /* cartão estreito: cada pedaço da linha de contexto na própria linha, sem o ponto que abriria a
+     linha quebrada (a linha da lista continua numa linha só, com reticências) */
+  .cartao:not([data-linha="sim"]) .linhaDaChave > * { flex-basis: 100%; }
+  .cartao[data-linha="sim"] .cabeca { flex-wrap: wrap; }
+  .cartao[data-linha="sim"] .cabeca:has(> .inicio) > .botoes { padding-left: calc(var(--esp-5) + var(--esp-3)); }
+  .cartao[data-linha="sim"] .botoes:not(:has(button, a)) { display: none; }
+  .cartao[data-linha="sim"] .faixa { padding-left: 0; }
+  /* no estreito a coluna da esquerda encolhe (o ícone de 20 px), para o título não ir a 4 linhas,
+     e as ações da linha ficam na linha própria, à direita (o principal por último) */
+  .cartao[data-linha="sim"] .inicio { flex-basis: var(--esp-5); min-height: var(--esp-5); }
+  .cartao[data-linha="sim"] .inicio svg { width: 20px; height: 20px; }
+  .cabeca:has(> .inicio) > .resumo { padding-left: calc(var(--esp-5) + var(--esp-3)); }
+  .cartao[data-linha="sim"] .botoes { justify-content: flex-end; }
 }
+@media (max-width: 767px) {
+  .cartao { padding: var(--esp-4); }
+  /* a linha que abre fica de fora: o recuo dela é o do cabeçalho e o da gaveta */
+  .cartao[data-linha="sim"]:not([data-expansivel="sim"]) { padding: var(--esp-3) var(--esp-4); }
+}
+
+/* Ao abrir a gaveta, o que está dentro entra em cascata (o passo a passo, o rodapé, os chips),
+   logo depois de a altura abrir. */
+.cartao[data-aberta="sim"] .dentroDaGaveta > * { animation: entra var(--dur-cascata) var(--curva-entrada) both; animation-delay: calc(var(--passo-cascata) * 2); }
+.cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(2) { animation-delay: calc(var(--passo-cascata) * 3); }
+.cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 4); }
+.cartao[data-aberta="sim"] .dentroDaGaveta > :nth-child(n+4) { animation-delay: calc(var(--passo-cascata) * 5); }
+
+/* A saída: o item que saiu da lista some com um fade curto e anda um pouco para a direita, antes de
+   sair do DOM (useComSaida, src/movimento/saida.ts). */
+.cartao[data-saindo="sim"] { animation: sai var(--dur-saida) var(--curva-saida) both; animation-delay: 0s; pointer-events: none; }

@@ -62,6 +62,28 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
     }
   });
 
+  it('os alertas do motor (fundo cheio): a tinta e o apoio a 4,5:1 sobre o fundo de cada um', () => {
+    for (const [tinta, fundo] of [['--alerta-erro-tinta', '--alerta-erro'], ['--alerta-erro-apoio', '--alerta-erro'], ['--alerta-aviso-tinta', '--alerta-aviso'], ['--alerta-aviso-apoio', '--alerta-aviso']] as const) {
+      expect(contraste(de(tinta), de(fundo)), `${tinta} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('o botão comum (cheio, sem borda): texto 4,5:1, também no hover, e o botão 3:1 contra o cartão e o fundo', () => {
+    for (const cor of ['--botao', '--botao-hover']) {
+      expect(contraste(de('--botao-texto'), de(cor)), `--botao-texto sobre ${cor}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const fundo of ['--surface', '--bg']) {
+      expect(contraste(de('--botao'), de(fundo)), `--botao sobre ${fundo}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('botão principal e botão destrutivo (os do DS 1.0): texto 4,5:1 e o botão 3:1 contra os fundos', () => {
+    for (const [botao, texto] of [['--botao-principal', '--botao-principal-texto'], ['--botao-perigo', '--botao-perigo-texto']] as const) {
+      expect(contraste(de(texto), de(botao)), `${texto} sobre ${botao}`).toBeGreaterThanOrEqual(4.5);
+      for (const fundo of fundos) expect(contraste(de(botao), de(fundo)), `${botao} sobre ${fundo}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('botão primário: 4,5:1', () => {
     expect(contraste(de('--accent-ink'), de('--accent'))).toBeGreaterThanOrEqual(4.5);
   });
@@ -144,8 +166,8 @@ describe.each(TEMAS)('contraste AA no tema %s', (nome, v) => {
 
   // No redesenho (lote 5) as barras horizontais são --accent sobre o trilho --surface-2; a barra
   // do dia escolhido é --text; o nome do repositório é --link e, escolhido, --accent-ink sobre
-  // --accent; o período marcado e a pílula são --surface sobre --text; a nota dos números é
-  // --apagado.
+  // --accent; a pílula é --accent-texto sobre --accent-soft (o par da aba ativa); a nota dos
+  // números é --apagado.
   it('as barras, os botões que viram filtro e as pílulas do Consumo: 3:1 no gráfico, 4,5:1 no texto', () => {
     expect(contraste(de('--accent'), de('--surface-2')), '--accent sobre --surface-2').toBeGreaterThanOrEqual(3);
     expect(contraste(de('--text'), de('--surface')), '--text sobre --surface').toBeGreaterThanOrEqual(3);
@@ -182,8 +204,8 @@ describe('o CSS do Consumo', () => {
     expect(css).toMatch(/\.valorDoDia \{[^}]*color: var\(--muted\);/);
     expect(css).toMatch(/\.nomeClicavel \{[^}]*color: var\(--link\);/);
     expect(css).toContain('.nomeClicavel[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }');
-    expect(css).toContain('.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 800; }');
-    expect(css).toMatch(/\.tirar \{[^}]*background: var\(--text\);\s*color: var\(--surface\);/);
+    // o período pronto é o Chip do DS; a pílula do filtro é o texto da primária sobre o fundo suave dela
+    expect(css).toMatch(/\.tirar \{[^}]*background: var\(--accent-soft\);\s*color: var\(--accent-texto\);/);
     expect(css).toMatch(/outline: 2px solid var\(--foco\);/);
     expect(css).toMatch(/\.rolagem \{[^}]*background: var\(--surface\);/);
   });

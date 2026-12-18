@@ -82,7 +82,7 @@ export function hora(valor: number | string | null | undefined, fuso?: string): 
   return formatar(valor, 'hora', SO_HORA, fuso);
 }
 
-// Hora e minuto, sem o dia: o que a linha mostra de um fato do dia (Postadas hoje).
+// Hora e minuto, sem o dia: o que a linha mostra de um fato do dia (Revisadas hoje).
 export function horaCurta(valor: number | string | null | undefined, fuso?: string): string {
   return formatar(valor, 'minuto', HORA_E_MINUTO, fuso);
 }
@@ -101,17 +101,19 @@ export const ROTULO_DO_MOTIVO: Record<TipoDeMotivo, string> = {
 
 // Os motivos de espera que o agendador grava (esperaParaTela, lib/engine/headless-fila.js).
 const MOTIVO_DA_ESPERA: Record<string, string> = {
-  'aguardando-agendador': 'Aguardando a próxima passagem do agendador',
-  'limite-conta': 'Limite de revisões simultâneas da conta atingido',
-  'limite-global': 'Limite total de revisões simultâneas atingido',
+  'aguardando-agendador': 'Começa na próxima passagem do agendador',
+  'limite-conta': 'Todas as vagas da conta estão em uso',
+  'limite-global': 'Todas as vagas do Farol estão em uso',
 };
 
+// O motivo e, quando o motor mandou, as vagas em uso e a posição na espera: o chip que levava a
+// posição saiu da linha, e sem isto a tela não mostraria mais a posição na espera.
 export function textoDaEspera(detalhe: DetalheDaEspera | undefined): string {
-  if (!detalhe) return 'Na fila de execução.';
-  const motivo = proprio(MOTIVO_DA_ESPERA, detalhe.motivo) ?? 'Motivo da espera ainda não confirmado pelo agendador';
-  const vagas = detalhe.ocupadas !== undefined && detalhe.limite !== undefined ? ` (${detalhe.ocupadas}/${detalhe.limite})` : '';
-  const posicao = detalhe.posicao !== undefined && detalhe.total !== undefined ? `, posição ${detalhe.posicao} de ${detalhe.total}` : '';
-  return `Na fila de execução${posicao}. ${motivo}${vagas}.`;
+  const motivo = (detalhe && proprio(MOTIVO_DA_ESPERA, detalhe.motivo)) ?? 'Esperando uma vaga para começar';
+  if (!detalhe) return `${motivo}.`;
+  const vagas = detalhe.ocupadas !== undefined && detalhe.limite !== undefined ? ` (${detalhe.ocupadas} de ${detalhe.limite})` : '';
+  const posicao = detalhe.posicao !== undefined && detalhe.total !== undefined && detalhe.total > 1 ? ` ${detalhe.posicao}º de ${detalhe.total} na espera.` : '';
+  return `${motivo}${vagas}.${posicao}`;
 }
 
 // Os tipos de parada que o motor grava (parkedParaUi, lib/engine/review.js). Tipo que este

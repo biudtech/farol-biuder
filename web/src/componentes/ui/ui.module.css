@@ -4,13 +4,22 @@
 /* ---------- página ---------- */
 .pagina {
   width: 100%;
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--esp-secoes);
 }
-.paginaEstreita { max-width: 880px; }
+.paginaEstreita { max-width: 960px; }
+/* A cascata da tela: o cabeçalho e cada seção entram um após o outro. Só na montagem: o estado que
+   chega depois pelo motor não remonta a seção, e nada pisca. */
+/* backwards, e não both: o estado final é o natural, e manter a animação depois do fim deixaria
+   cada seção com um contexto de empilhamento próprio, com o painel flutuante preso dentro dela */
+.pagina > * { animation: entra var(--dur-cascata) var(--curva-entrada) backwards; }
+.pagina > :nth-child(2) { animation-delay: calc(var(--passo-cascata) * 2); }
+.pagina > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 4); }
+.pagina > :nth-child(4) { animation-delay: calc(var(--passo-cascata) * 6); }
+.pagina > :nth-child(n+5) { animation-delay: calc(var(--passo-cascata) * 8); }
 
 .cabecalho {
   display: flex;
@@ -20,15 +29,17 @@
   gap: var(--esp-4);
 }
 .cabecalhoTexto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
-.titulo { font-size: 32px; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; }
-.tituloMenor { font-size: 26px; line-height: 1.25; }
-.sub { font-size: 15px; color: var(--muted); }
+.titulo { font-size: var(--text-title-1); font-weight: 600; line-height: 36px; text-wrap: balance; }
+.tituloMenor { font-size: var(--text-title-2); line-height: 32px; }
+.sub { font-size: var(--text-subhead); line-height: 20px; color: var(--muted); text-wrap: pretty; }
 .cabecalhoAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); position: relative; }
 
 .secao { display: flex; flex-direction: column; gap: var(--esp-4); }
 .secaoCabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .secaoTituloEContagem { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; }
-.secaoTitulo { font-size: 18px; font-weight: 800; color: var(--text); }
+.secaoTitulo { font-size: var(--text-title-3); font-weight: 600; line-height: 28px; color: var(--text); }
+.secaoIcone { display: inline-flex; color: var(--muted); }
+.secaoIcone > svg { width: 20px; height: 20px; }
 .secaoContagem {
   display: inline-flex;
   align-items: center;
@@ -36,19 +47,21 @@
   border-radius: 999px;
   background: var(--neutro-soft);
   color: var(--neutro-texto);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 .secaoContagem[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
 .lista { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
-.grupo { margin: var(--esp-2) 0 0; font-size: 12px; font-weight: 700; color: var(--apagado); }
+.grupo { margin: var(--esp-2) 0 0; font-size: var(--text-subhead); font-weight: 600; line-height: 20px; color: var(--muted); }
 .grupo:first-child { margin-top: var(--esp-1); }
 
 /* ---------- a linha que abre ---------- */
 .linha {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-linha);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .resumo {
   list-style: none;
@@ -61,21 +74,13 @@
   min-width: 0;
 }
 .resumo::-webkit-details-marker { display: none; }
+.resumo { transition: background-color var(--dur-rapida) var(--curva-entrada); }
 .resumo:hover { background: var(--hover); }
-.resumo::after {
-  content: "";
-  margin-left: auto;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--apagado);
-  border-bottom: 2px solid var(--apagado);
-  transform: rotate(45deg);
-  transition: transform .15s;
-  flex: none;
-}
-/* quem já empurra a meta para a direita fica com o espaço; a seta vem logo depois dela */
-.resumo:has(.empurra)::after { margin-left: var(--esp-1); }
-.linha[open] > .resumo::after { transform: rotate(-135deg); }
+.resumo:hover .setaDeAbrir { color: var(--text); }
+/* a mesma seta de abrir do resto do app, à direita; quem já empurra a meta fica com o espaço */
+.resumo > .setaDeAbrir { margin-left: auto; }
+.resumo:has(.empurra) > .setaDeAbrir { margin-left: var(--esp-1); }
+.linha[open] > .resumo .setaDeAbrir { transform: rotate(180deg); }
 .linha[open] > .resumo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .corpo {
   padding: var(--esp-4) var(--esp-5) var(--esp-5);
@@ -92,7 +97,8 @@
   gap: var(--esp-4);
   padding: var(--esp-3) var(--esp-5);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
+  box-shadow: 0 0 0 1px var(--border);
   border-radius: var(--radius-linha);
   color: inherit;
   text-decoration: none;
@@ -104,18 +110,19 @@
 .linhaLink:hover { background: var(--hover); color: inherit; }
 
 .t {
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 24px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.r { font-size: 12px; font-weight: 700; color: var(--apagado); white-space: nowrap; }
+.r { font-size: var(--text-footnote); font-weight: 500; line-height: 16px; color: var(--apagado); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .empurra { margin-left: auto; }
-.mini { font-size: 13px; color: var(--muted); }
-.texto { font-size: 14px; line-height: 1.55; }
-.linhaDeValor { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-size: 14px; flex-wrap: wrap; }
+.mini { font-size: var(--text-subhead); line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.texto { font-size: var(--text-subhead); line-height: 20px; text-wrap: pretty; }
+.linhaDeValor { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); flex-wrap: wrap; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-cartoes); }
 .grade4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-cartoes); }
@@ -134,25 +141,10 @@
 .bolinha[data-tom="neutro"] { background: var(--neutro); }
 .bolinha[data-tom="marca"] { background: var(--accent); }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-  padding: var(--esp-1) var(--esp-3);
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
-}
-.chip[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
-.chip[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
-.chip[data-tom="ruim"] { background: var(--danger-soft); color: var(--danger-texto); }
-.chip[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
-.chipPequeno { padding: var(--esp-meio) var(--esp-2); font-size: 12px; }
 
-/* ---------- botões e campos ---------- */
+/* ---------- botões e campos ----------
+   O Botao é o Button do DS. As classes abaixo são para o <a> e o <summary> que precisam da cara
+   de botão (Abrir no GitHub, Revisar um PR): cápsula de 40 px, contorno, como o outline do DS. */
 .botao {
   display: inline-flex;
   align-items: center;
@@ -161,25 +153,40 @@
   min-height: 40px;
   padding: 0 var(--esp-4);
   border-radius: var(--radius-botao);
-  border: 1px solid var(--borda-botao);
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 700;
-  font-size: 14px;
+  border: 1px solid transparent;
+  background: var(--botao);
+  color: var(--botao-texto);
+  font-weight: 600;
+  font-size: var(--text-subhead);
+  line-height: 20px;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
-.botao:hover { background: var(--hover); color: var(--text); }
-.botao:disabled { opacity: .6; cursor: default; }
-.primario { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 800; }
-.primario:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.08); }
-.fantasma { border-color: transparent; background: transparent; color: var(--muted); }
+.botao:hover { background: var(--botao-hover); color: var(--botao-texto); }
+.botao:active { transform: scale(.96); }
+/* o aperto volta com a mola do DS; a cor troca rápido */
+.botao { transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada), transform var(--dur-entrada) var(--curva-mola); }
+.botao:active { transition-duration: var(--dur-press); }
+/* o ícone de abrir fora anda para o canto, o de ir anda para a frente */
+.botao svg { transition: transform var(--dur-entrada) var(--curva-mola); }
+.botao:hover svg[data-ir="fora"] { transform: translate(2px, -2px); }
+.botao:hover svg[data-ir="frente"] { transform: translateX(3px); }
+.botao:disabled { opacity: .4; cursor: default; }
+.primario { border-color: var(--botao-principal); background: var(--botao-principal); color: var(--botao-principal-texto); }
+.primario:hover { background: var(--botao-principal); color: var(--botao-principal-texto); filter: brightness(1.08); }
+.perigo { border-color: var(--botao-perigo); background: var(--botao-perigo); color: var(--botao-perigo-texto); }
+.perigo:hover { background: var(--botao-perigo); color: var(--botao-perigo-texto); filter: brightness(1.08); }
+.fantasma { border-color: transparent; background: transparent; color: var(--text); }
+/* a ação que interrompe ou desfaz (Cancelar): texto em vermelho, fundo vermelho suave no ponteiro */
+.botao.textoDePerigo, .botao.textoDePerigo:hover { color: var(--danger-texto); }
+.botao.textoDePerigo:hover { background: var(--danger-soft); }
 .fantasma:hover { background: var(--surface-2); color: var(--text); }
-.pequeno { min-height: 34px; padding: 0 var(--esp-3); font-size: 13px; }
+.pequeno, .botaoPequeno { padding: 0 var(--esp-3); }
 .link {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  line-height: 20px;
   color: var(--link);
   text-decoration: none;
   background: none;
@@ -187,21 +194,24 @@
   padding: 0;
   cursor: pointer;
 }
-.link:hover { color: var(--link-hover); text-decoration: underline; }
+.link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 4px; }
 
-.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: 13px; font-weight: 700; color: var(--muted); }
+.rotulo { display: flex; flex-direction: column; gap: var(--esp-2); font-size: var(--text-subhead); font-weight: 500; line-height: 20px; color: var(--text); }
 .campo {
   min-height: 44px;
   padding: 0 var(--esp-4);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   border: 1px solid var(--borda-campo);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
   width: 100%;
   min-width: 0;
+  transition: border-color .15s, box-shadow .15s;
 }
-.campo:disabled { opacity: .7; }
+.campo:hover { border-color: var(--muted); }
+.campo:focus-visible { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px var(--accent-soft); }
+.campo:disabled { opacity: .4; }
 /* a seta nativa do select ignora o padding e cola na borda: a daqui fica à distância do texto.
    Desenhada com gradiente, porque a CSP não deixa estilo em linha nem imagem de fora */
 select.campo {
@@ -214,40 +224,95 @@ select.campo {
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
-.marcador { display: flex; align-items: center; gap: var(--esp-3); font-size: 14px; }
+.marcador { display: flex; align-items: center; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+
+/* o chip escrito à mão (quem não usa o componente): mesmo desenho do Badge do DS */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: 999px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--neutro-soft);
+  color: var(--neutro-texto);
+}
+.chip[data-tom="ok"] { background: var(--ok-soft); color: var(--ok-texto); }
+.chip[data-tom="aviso"] { background: var(--aviso-soft); color: var(--aviso-texto); }
+.chip[data-tom="ruim"] { background: var(--danger-soft); color: var(--danger-texto); }
+.chip[data-tom="marca"] { background: var(--accent-soft); color: var(--accent-texto); }
+.chipPequeno { padding: var(--esp-meio) var(--esp-2); }
 
 /* ---------- caixas ---------- */
-.cartao { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--esp-cartao); }
+.cartao { background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: var(--radius); padding: var(--esp-cartao); }
 .vazio {
   margin: 0;
   padding: var(--esp-cartao);
   background: var(--surface);
-  border: 1px dashed var(--borda-campo);
+  border: 1px dashed var(--border);
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-subhead);
+  line-height: 20px;
   color: var(--muted);
 }
-.erro {
+/* Os três níveis de aviso do app, iguais em todas as telas:
+   1. .alerta (abaixo): o alerta do motor ou o erro que impede a página, de fundo cheio;
+   2. .nota: a nota informativa dentro do conteúdo (há revisões novas, edição por salvar), uma faixa
+      neutra com o ícone opcional na frente e a ação, quando há, encostada à direita;
+   3. .erro: o erro pequeno de um formulário ou de um teste, no vermelho suave do bloco de bloqueio. */
+.nota, .erro {
   display: flex;
-  gap: var(--esp-4);
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 16px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  color: var(--text);
+  text-wrap: pretty;
+}
+.nota { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--borda-suave); }
+.erro { background: var(--danger-soft); }
+.nota > svg, .erro > svg { flex: none; width: 18px; height: 18px; }
+.nota > svg { color: var(--muted); }
+.erro > svg, .erro strong { color: var(--danger-texto); }
+.nota > span, .erro > span { flex: 1 1 240px; min-width: 0; }
+/* a ação da nota ou do erro fica à direita, na mesma linha quando cabe */
+.nota > :is(button, a):last-child, .erro > :is(button, a):last-child { margin-left: auto; }
+
+/* O alerta do motor: fundo cheio, ícone na frente e a tinta do alerta em tudo o que está dentro
+   (texto, apoio e o botão de contorno, que fica transparente com a borda na cor da tinta). */
+.alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
   padding: var(--esp-4) var(--esp-5);
-  background: var(--erro-fundo);
-  border: 1px solid var(--erro-borda);
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
   color: var(--text);
 }
-.nota {
-  padding: var(--esp-4) var(--esp-5);
-  background: var(--nota-fundo);
-  border: 1px solid var(--nota-borda);
-  border-radius: var(--radius);
-  font-size: 14px;
-  color: var(--text);
+.alerta > svg { flex: none; width: 20px; height: 20px; margin-top: var(--esp-meio); }
+.alerta[data-tom="erro"] {
+  --text: var(--alerta-erro-tinta);
+  --muted: var(--alerta-erro-apoio);
+  --botao: var(--alerta-erro-tinta);
+  --botao-texto: var(--alerta-erro);
+  --botao-hover: var(--alerta-erro-botao-hover);
+  background: var(--alerta-erro);
 }
+.alerta[data-tom="aviso"] {
+  --text: var(--alerta-aviso-tinta);
+  --muted: var(--alerta-aviso-apoio);
+  --botao: var(--alerta-aviso-tinta);
+  --botao-texto: var(--alerta-aviso);
+  --botao-hover: var(--alerta-aviso-botao-hover);
+  background: var(--alerta-aviso);
+}
+.alerta strong { font-weight: 600; }
+.alerta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 
 /* o painel que abre de um botão (Revisar um PR, Filtrar) */
 .gaveta { position: relative; }
@@ -297,8 +362,8 @@ select.campo {
   background-size: 800px 100%;
   animation: brilho 1.4s linear infinite;
 }
-.esqueletoLinha { height: 52px; border-radius: var(--radius-linha); }
-.esqueletoBloco { height: 120px; border-radius: var(--radius); }
+.esqueletoLinha { display: block; height: 64px; border-radius: var(--radius-linha); }
+.esqueletoBloco { display: block; height: 120px; border-radius: var(--radius); }
 .esqueletos { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
 
 .barra { position: relative; height: 4px; border-radius: 999px; background: var(--borda-suave); overflow: hidden; }
@@ -316,3 +381,42 @@ select.campo {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A seta de abrir e fechar e o botão só de ícone que a leva: iguais em todo o app (Radar, Histórico,
+   Consumo, Sistema). Sem borda; o fundo aparece só no hover, como nas listas do iOS. */
+.botaoDeAbrir {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted); cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-entrada), color var(--dur-rapida) var(--curva-entrada);
+}
+.botaoDeAbrir:hover { background: var(--surface-2); color: var(--text); }
+.setaDeAbrir {
+  flex: none; width: 20px; height: 20px; color: var(--muted);
+  transition: transform var(--dur-entrada) var(--curva-entrada);
+}
+.botaoDeAbrir:hover .setaDeAbrir { color: var(--text); }
+[aria-expanded="true"] .setaDeAbrir { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .setaDeAbrir { transition: none; } }
+/* a seta de ir anda para a frente quando o ponteiro está no que a leva */
+:is(a, button):hover [data-ir="frente"] { transform: translateX(3px); transition: transform var(--dur-entrada) var(--curva-mola); }
+
+/* O popup de confirmação (Confirmacao, o AlertDialog do DS): centrado no computador; no celular,
+   uma folha de largura inteira presa embaixo, só com os cantos de cima arredondados. */
+.tituloDaConfirmacao { font-size: var(--text-headline, var(--text-body)); line-height: var(--text-body--line-height); font-weight: 600; color: var(--text); }
+@media (max-width: 640px) {
+  .popupDeConfirmacao {
+    align-self: end;
+    width: calc(100% + var(--esp-3) * 2);
+    max-width: none;
+    margin: 0 calc(var(--esp-3) * -1) calc(var(--esp-3) * -1);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
+  }
+}
+
+/* A linha que abre (details): o conteúdo entra em cascata a cada abertura. */
+.linha[open] > .corpo > * { animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.linha[open] > .corpo > :nth-child(2) { animation-delay: var(--passo-cascata); }
+.linha[open] > .corpo > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.linha[open] > .corpo > :nth-child(n+4) { animation-delay: calc(var(--passo-cascata) * 3); }

@@ -32,7 +32,7 @@ sistema com Node 24.
 
    ```sh
    cd web
-   npm ci
+   NODE_AUTH_TOKEN=$(gh auth token) npm ci
    cp .env.example .env.local
    npm run dev
    ```
@@ -53,9 +53,25 @@ alcança.
 | Variável | O que é |
 |---|---|
 | `NEXT_PUBLIC_FAROL_API` | A origem do motor, sem caminho: `http://127.0.0.1:47170` em desenvolvimento, `https://...` hospedado. É lida no build e fica pública no bundle. Entra também no `connect-src` da CSP. Só `http` ou `https`, com nome de host, IPv4 ou IPv6 entre colchetes e porta opcional; valor com curinga, espaço, usuário, caminho, query ou fragmento é recusado, e a tela avisa que falta o endereço |
+| `NEXT_PUBLIC_FAROL_MOCK` | Só desenvolvimento: `1` no `npm run dev` troca o motor pelo motor de mentira de `src/mock/` (fixtures fictícias, SSE simulado, cenários por `?cenario=`), e `NEXT_PUBLIC_FAROL_API` pode ficar vazia. No `npm run build` não tem efeito: o mock não entra no build. Guia em [`src/mock/README.md`](src/mock/README.md) |
 
-É a única. Nenhuma variável deste pacote guarda segredo, e nenhuma deve guardar: o que tem
+Fora o mock, é a única. Nenhuma variável deste pacote guarda segredo, e nenhuma deve guardar: o que tem
 prefixo `NEXT_PUBLIC_` vai para o navegador.
+
+## O Design System e o registro privado
+
+A tela usa o Design System 1.0 da BIUD (`@biudtech/ui`), que vem do GitHub Packages
+(`.npmrc`), e os ícones do `lucide-react`. O GitHub Packages só entrega pacote a quem se
+identifica, então o `npm ci` completo precisa de um token com leitura de pacotes da organização
+na variável `NODE_AUTH_TOKEN` (com o `gh` logado e o escopo `read:packages`:
+`NODE_AUTH_TOKEN=$(gh auth token) npm ci`). O `.npmrc` não guarda token: só lê a variável. No CI
+o token é o do próprio run, só de leitura (`packages: read` nos jobs `web` e `pacote-do-front`).
+
+Os dois pacotes ficam em `devDependencies` de propósito: o Next os compila para dentro do
+`.next` no build, e servir o build não precisa deles. Assim o `npm ci --omit=dev` do servidor
+instala só `next`, `react` e `react-dom`, do registro público, sem token nenhum
+(`src/teste/dependencias-de-producao.test.ts` trava isso). Quem só serve o build pronto não
+precisa de acesso ao registro privado; quem roda `npm run dev`, os testes ou o build, precisa.
 
 ## Scripts
 
@@ -88,7 +104,7 @@ build; exceção vencida e advisory nova reprovam. Hoje não há nenhuma. O `ove
 | Pasta | O que mora nela |
 |---|---|
 | `src/app/` | As rotas (App Router). Uma pasta por aba, o `layout.tsx` da raiz, o `globals.css` com as cores dos dois temas e as páginas de aviso do front (`not-found.tsx`, `error.tsx` e `global-error.tsx`) |
-| `src/componentes/` | Componentes de React, cada um com o CSS Module ao lado. Os de uma tela ficam numa pasta com o nome dela (`radar/`, `historico/`, `time/`, `consumo/`, `sistema/`), com um CSS Module só (o Radar tem também o do painel De fora). `cartao/` é o cartão único de um PR, que todas as telas usam (redesenho de 19/11/2026). `Markdown.tsx` desenha o texto de um review |
+| `src/componentes/` | Componentes de React, cada um com o CSS Module ao lado. Os de uma tela ficam numa pasta com o nome dela (`radar/`, `historico/`, `time/`, `consumo/`, `sistema/`), com um CSS Module só (o Radar tem também o do painel De fora). `cartao/` é o cartão único de um PR, que todas as telas usam (redesenho de 19/11/2026). `ui/` são as peças comuns do Farol sobre o Design System (`Pagina`, `Secao`, `Linha`, `Botao`, `Chip`, `Dica`, `Confirmacao` e as outras). `Casca.tsx` é a casca das cinco abas, com o menu lateral e, no celular, a barra de baixo do Design System (`MenuDesktop` e `MenuMobile`): a troca de tema e o Sair ficam no rodapé do menu e na barra do topo do celular, e a versão à vista é a do front (`web/package.json`), com a do motor na dica e à vista quando difere. `Markdown.tsx` desenha o texto de um review |
 | `src/contratos/` | Os tipos do que o motor manda e os leitores que conferem a forma na borda. `radar.ts` tem as chaves do snapshot que o Radar usa, e `de-fora.ts`, as chaves `deFora` e `emRetentativa`; `historico.ts`, a página de `GET /api/decisions`, o detalhe por chave e a chave `pushbacks`; `time.ts`, a lista de `GET /api/team` e os perfis de `config.people`; `consumo.ts`, a chave `usage` e o relatório de `GET /api/usage`; `sistema.ts`, as chaves `doctor` (só o estado dos perfis do Claude), `accounts`, `modelos`, `claudePerfis`, `jiraSites` e o resto de `config`, mais as respostas das rotas de sessões, testes, login da assinatura e credencial do Jira; `segredos.ts`, a tabela dos nomes de segredo, os formatos de credencial e a máscara de texto |
 | `src/radar/` | A lógica do Radar, sem React: como fatiar o snapshot nas seções (`fatias.ts`), o recorte das postadas de hoje (`postadas.ts`), como escrever o que o motor manda (`formato.ts`), o que o cartão de um PR diz (`cartao.ts`), o painel De fora da fila em frases (`de-fora.ts`), a sessão que some sem resultado (`falhas.ts`) e as ações das telas, com rota, corpo e a mensagem de cada recusa (`acoes.ts`) |
 | `src/historico/` | A lógica do Histórico, sem React: a tabela de rótulos de `status` e `action`, com o tom e o chip de cada desfecho (`rotulos.ts`), os dias da lista (`dias.ts`) e a consulta que mora no endereço, com o pedido que ela vira e as frases do resultado (`consulta.ts`) |
@@ -99,8 +115,11 @@ build; exceção vencida e advisory nova reprovam. Hoje não há nenhuma. O `ove
 | `src/transporte/` | O cliente único do motor: `get`, `post`, o fluxo de eventos, o token e o endereço. Sem React |
 | `src/estado/` | O store e a sessão que liga o cliente ao store. A instância e o gancho `useApp` ficam em `instancia.ts` |
 | `src/navegacao/` | A lista das abas |
-| `src/tema/` | A troca de tema e o teste de contraste das cores |
-| `src/seguranca/` | A regra da Content-Security-Policy e os cabeçalhos fixos que o `next.config.ts` devolve |
+| `src/tema/` | A troca de tema e os testes de contraste das cores e da escala de espaçamento |
+| `src/movimento/` | O movimento das listas, sem mexer no DOM delas: `carga.ts` diz se o item nasceu depois da carga da tela (só esse entra com movimento; a casca marca a carga a cada troca de aba e a cada estado inteiro) e `saida.ts` segura por um instante o item que sai, para a animação de saída (instantânea em teste e com movimento reduzido) |
+| `src/teste/` | O apoio dos testes: `ambiente.ts`, que o Vitest carrega antes de todo teste (`setupFiles` do `vitest.config.mts`) e dá ao jsdom o `ResizeObserver` que a dica do Design System usa, e `dependencias-de-producao.test.ts`, que reprova pacote do registro privado entre as dependências de produção |
+| `src/seguranca/` | A regra da Content-Security-Policy e os cabeçalhos fixos que o `next.config.ts` devolve, e `nonce-dos-estilos.ts`, que repassa o nonce do pedido ao estilo que os diálogos do Design System criam no navegador para travar a rolagem |
+| `src/mock/` | O motor de mentira, só para o `npm run dev` com `NEXT_PUBLIC_FAROL_MOCK=1`: o `fetch` falso que a sessão recebe, as fixtures fictícias na forma crua do motor, a simulação pelo SSE, os cenários e o seletor deles, e o teste que passa cada fixture pelos leitores de `src/contratos/` ([`src/mock/README.md`](src/mock/README.md)) |
 | `src/proxy.ts` | Gera o nonce e o cabeçalho da CSP a cada pedido; o `matcher` dele diz o que fica de fora |
 
 ## Convenções
@@ -181,10 +200,13 @@ faixa: a tela é a de conexão.
 **Como testar.** O teste mora ao lado do arquivo, com nome `*.test.ts` ou `*.test.tsx`. Lógica
 (transporte, contrato, estado) testa sem React, com `fetch` e relógio de mentira; escreva o
 teste antes. Componente usa Testing Library e começa com `// @vitest-environment jsdom`. Cor
-nova que vira texto entra em `src/tema/contraste.test.ts`.
+nova que vira texto entra em `src/tema/contraste.test.ts`. O que o jsdom não tem e o Design
+System usa entra em `src/teste/ambiente.ts`.
 
-**Estilo.** CSS Modules e as variáveis de `globals.css`. Sem atributo `style` e sem biblioteca
-de componentes: a CSP de produção não aceita estilo em linha. Para texto sobre fundo de estado
+**Estilo.** CSS Modules e as variáveis de `globals.css`. Os componentes de base vêm do Design
+System (`@biudtech/ui`), e as peças do Farol sobre ele ficam em `src/componentes/ui`: a tela usa
+essas, e a explicação longa vai numa dica `(i)` (`Dica`, que com `aoToque` abre também no toque).
+Sem atributo `style`: a CSP de produção não aceita estilo em linha. Para texto sobre fundo de estado
 use as variáveis terminadas em `-texto`, `--foco` para o anel de foco, `--borda-campo` para o
 contorno de campo e `--borda-botao` para o de botão sem preenchimento. Espaçamento (margin,
 padding e gap) só pela escala de `globals.css`, base 4 px: `--esp-meio` (2 px) e `--esp-1` a
@@ -212,20 +234,23 @@ usarem:
 
 | Seção | Componente | De onde vem |
 |---|---|---|
-| Topo: "Radar", "N em análise · N na fila" e o botão "Revisar um PR" | `Radar.tsx`, `RevisarUmPr.tsx` | a contagem do que está na tela (depois de `fatiarFila`); o painel do botão tem o campo da URL, o Revisar e o Checar agora com o estado da checagem (`status`, `lastCheckAt`, `nextCheckAt` e, com o ciclo em curso, `checagem`) |
+| Topo: "Radar" e os botões "Checar agora" e "Revisar um PR" | `Radar.tsx`, `ChecarAgora.tsx`, `RevisarUmPr.tsx` | o Checar agora é um ícone, com o estado da checagem na dica (`status`, `lastCheckAt`, `nextCheckAt` e, com o ciclo em curso, `checagem`), e ganha o texto quando um aviso do motor pede a checagem; o painel do Revisar um PR tem o campo da URL e o Revisar. A contagem do que está na tela (depois de `fatiarFila`) fica ao lado do título de cada seção |
 | Checagem em curso | `Radar.tsx` | `checagem` com `status` `checking`: "Checando as N organizações · K de N · agora: dono", com o spinner pequeno, numa linha sem região viva (muda a cada segundo). O ciclo do motor busca por organização, e não por repositório: o desenho dizia "repositórios", e a tela diz a unidade que o motor conta |
-| Avisos do topo | `Radar.tsx` | `account`, `status`, `error` e `buscasPausadas`; a checagem que falhou leva o Checar agora junto |
-| Em análise | `EmAnalise.tsx` | `activeSessions` (com `progresso`, `pedido`, `estimativa`, `arquivosPr`, `pr.account`, `card` e `perfilId`, este com o rótulo de `config.claudeProfiles`) e o último evento de cada sessão em `activity`. A contagem ao lado do título; um cartão por sessão, com a porcentagem grande e a barra única; depois, as sessões que sumiram sem resultado e cujo PR não está mais na fila (`useFalhas.ts`) |
-| Fila | `Fila.tsx` | `queue` sem os PRs de `deFora`, com `parked`, `inicioAutomatico`, `esperaConflito` e `emRetentativa`; depois `headlessWaitingPrs` com `headlessWaitingDetails`. A contagem e a pílula de De fora ao lado do título. Um cartão por PR, com a borda neutra, sem pílulas: a posição no canto, as marcas (rascunho, parada, em conflito, esperando vaga) ao lado do autor, e o rodapé com o ponto e o que segura o PR (a vaga, o conflito com a base, o limite do plano, a retentativa automática), com Revisar agora, Ignorar e Abrir no GitHub |
-| De fora da fila | `DeFora.tsx` | `deFora`: o botão flutuante no canto ("De fora da fila", "Ver os PRs e o motivo de cada um" e o número), a pílula ao lado do título da Fila e o painel lateral que os dois abrem, descrito em "De fora da fila", abaixo. Com zero PRs de fora, o botão e a pílula não aparecem |
-| Postadas hoje | `PostadasHoje.tsx` | `decisions.resolved`, cortado por `postadasDeHoje` (`src/radar/postadas.ts`), e o detalhe de cada uma em `GET /api/decision?key=&id=` (checks, `criteriosDoCard`, achados, `rodadasDoPr`, `tamanhoDoPr` e `execucao`), buscado uma vez por revisão. A borda e o parecer pelo que saiu (aprovado verde, pediu mudanças vermelho, comentado âmbar), Revisar de novo, Abrir no GitHub e, na faixa, Ver resultado (o Histórico com a revisão aberta) |
+| Avisos do topo | `Radar.tsx` | `account`, `status`, `error` e `buscasPausadas`; o primeiro (os erros vêm antes) é o alerta de fundo cheio e os outros são nota; a checagem que falhou guarda o erro técnico atrás de "Ver o erro técnico" e põe o texto no Checar agora do topo |
+| Pendências | `Radar.tsx` | `decisions.pending`: uma linha com quantas revisões ficaram sem nada postado e o link "Ver no Histórico" |
+| Em análise | `EmAnalise.tsx` | `activeSessions` (com `progresso`, `pedido`, `estimativa`, `arquivosPr`, `pr.account`, `card` e `perfilId`, este com o rótulo de `config.claudeProfiles`) e o último evento de cada sessão em `activity`. A contagem ao lado do título; uma linha que abre por sessão: fechada, o ícone da etapa, o PR, quem pediu, a barra pequena com a porcentagem e quanto falta, e o "Revisando"; aberta, a barra única, as cinco etapas, o que a sessão faz agora, o card e os arquivos, Abrir no GitHub e Cancelar; depois, as sessões que sumiram sem resultado e cujo PR não está mais na fila (`useFalhas.ts`) |
+| Fila | `Fila.tsx` | `queue` sem os PRs de `deFora`, com `parked`, `inicioAutomatico`, `esperaConflito` e `emRetentativa`; depois `headlessWaitingPrs` com `headlessWaitingDetails`. A contagem e o link de De fora ao lado do título. Uma linha por PR, sem foto e sem pílulas: a posição na coluna da esquerda, a marca de rascunho, Abrir no GitHub (ícone), Ignorar e Revisar agora, e, só quando algo segura o PR, a frase com o ícone do tipo (o conflito com a base, o limite do plano, a retentativa automática, a regra do clique, a parada). O PR esperando vaga vem com a ampulheta, sem botão, e a frase diz o motivo (o agendador, as vagas da conta ou as do Farol), as vagas em uso ("N de M") e a posição na espera |
+| De fora da fila | `DeFora.tsx` | `deFora`: o link ao lado do título da Fila ("N de fora da fila") e o painel lateral que ele abre, descrito em "De fora da fila", abaixo. Com zero PRs de fora, o link não aparece |
+| Revisadas hoje | `PostadasHoje.tsx` | `decisions.resolved`, cortado por `postadasDeHoje` (`src/radar/postadas.ts`), e o detalhe de cada uma em `GET /api/decision?key=&id=` (checks, `criteriosDoCard`, achados, `rodadasDoPr`, `tamanhoDoPr` e `execucao`), buscado uma vez por revisão. Uma linha que abre por revisão: o ícone e o parecer pelo que saiu (aprovado verde, pediu mudanças vermelho, comentado âmbar) e o título como link do resultado (o Histórico com a revisão aberta); aberta, o que impede a aprovação (os bloqueios, com arquivo e linha), as pílulas de checks e card, Abrir no GitHub e Revisar de novo |
 | Ignorados | `Ignorados.tsx` | só o que foi ignorado nesta aba (o snapshot não traz a lista); some quando não há nada |
 
 Estados: antes do primeiro estado, o esqueleto com "Carregando o estado do motor."
 (`role="status"`); tudo em dia (primeira checagem terminada, estado inteiro, nada em análise
-nem na fila), o símbolo da BIUD, "Tudo revisado" e a próxima checagem quando o motor manda
+nem na fila, nenhuma pendência), o símbolo da BIUD, "Tudo revisado" (ou "Nenhum PR revisado
+ainda", sem nenhuma resolvida no retrato) e a próxima checagem quando o motor manda
 `nextCheckAt`; primeira checagem em curso, a Fila diz que ainda não terminou, com o spinner;
-primeira checagem que falhou, o erro com o Checar agora, e a Fila não diz que não há nada; chave
+primeira checagem que falhou, o erro, com o Checar agora do topo em texto, e a Fila não diz que
+não há nada; chave
 ausente, o erro diz qual, e a seção desenha vazia. Nenhuma notificação eterna (regra do dono de
 20/11/2026): o que o motor respondeu a uma ação aparece no lugar dela, embaixo dos botões
 (`ResultadoNoItem`), e some sozinho depois de `DURACAO_DO_RESULTADO_MS` (8 s, `useAcoes`). No
@@ -239,15 +264,16 @@ anúncio recebe o foco. Nada no app depende de clique para sumir.
 
 **Sem mesa e sem espera do CI.** O revisor é autônomo: o front não aprova, não pede mudanças,
 não comenta e não pula pendência (`POST /api/decide` saiu do front), e não há bloco "Precisa de
-você" nem "Esperando o CI". As pendências de `decisions.pending` não aparecem no Radar, não
-contam no topo e não seguram o "Tudo revisado": o Histórico as mostra como "nada postado". O
-leitor de `decisions.pending` continua em `src/contratos/radar.ts`, porque o Histórico o usa.
+você" nem "Esperando o CI". As pendências de `decisions.pending` não viram cartão no Radar:
+aparecem numa linha só ("N sem nada postado", `textoDasPendencias`), com o link para o
+Histórico, que mostra cada uma, e com pendência a tela não diz "Tudo revisado". O leitor de
+`decisions.pending` continua em `src/contratos/radar.ts`, porque o Histórico também o usa.
 
 Regras que valem para quem mexer nela:
 
 - **Um PR aparece uma vez.** `fatiarFila` tira da Fila o PR com sessão em curso, e da espera
   de execução o que ainda está na fila. É só exibição: a lista do motor não muda, e a contagem
-  do topo conta o que está na tela.
+  de cada seção conta o que está na tela.
 - **A Fila mostra só o que o motor vai revisar.** O PR de `deFora` (o motor não vai revisá-lo
   sozinho, `lib/engine/de-fora.js`) sai da Fila, da espera e das duas contagens (`fatiarFila`),
   e aparece só no painel De fora. Quem decide o que é de fora é o motor: a tela não olha label,
@@ -263,10 +289,12 @@ Regras que valem para quem mexer nela:
   aceitou o pedido": o que aconteceu de fato vem no estado e no aviso dele (`toast`), que a tela
   mostra como texto. Não escreva frase que afirme publicação a partir do `ok`.
 - **Confirmação.** `confirmacaoDa` diz quais ações perguntam antes e com que texto; no Radar,
-  só o Cancelar. A pergunta abre no próprio item, fecha com Escape, e fecha sozinha, dizendo por
-  quê, se o motor mudar o item e a ação deixar de ser oferecida. Ao confirmar, o foco vai ao
-  anúncio da tela. Sessão com o cancelamento aceito mostra "Cancelando…" ocupado.
-- **Postadas hoje é recorte, não regra.** Entra a resolvida com `action` publicado (`approve`,
+  só o Cancelar. A pergunta abre no popup comum (`Confirmacao`, em `src/componentes/ui`, sobre
+  o `AlertDialog` do Design System: centrado no computador, preso embaixo no celular, com o foco
+  no Voltar), fecha com Escape ou no Voltar, sem enviar, e fecha sozinha, dizendo por quê, se o
+  motor mudar o item e a ação deixar de ser oferecida. Ao confirmar, o foco vai ao anúncio da
+  tela. Sessão com o cancelamento aceito mostra "Cancelando…" ocupado.
+- **Revisadas hoje é recorte, não regra.** Entra a resolvida com `action` publicado (`approve`,
   `request_changes`, `comment`: a régua `foiPublicado` do Histórico e do motor) e `resolvedAt`
   no dia de hoje, no fuso do navegador. O desfecho em texto sai de `ROTULO_DA_ACAO` e
   `textoDoStatus` (`src/historico/rotulos.ts`), então um `already_reviewed` aparece dizendo que
@@ -277,8 +305,9 @@ Regras que valem para quem mexer nela:
   texto do React, nunca por `dangerouslySetInnerHTML`. O link do PR passa por `linkDoPr`: só
   `https://github.com/`, com `rel="noreferrer noopener"` e `target="_blank"`. A revisão sob
   demanda manda a URL canônica do PR (`prDaUrl`), não o que foi digitado.
-- **Cor não é o único sinal.** Erro e aviso começam dizendo o que são ("Erro:", "Aviso:"), e a
-  borda do cartão repete o que o nome do cartão, o rodapé e as pílulas já dizem em texto.
+- **Cor não é o único sinal.** Erro e aviso dizem o que são ("Erro:", "Aviso:"; nos avisos do
+  topo o ícone diz o tipo à vista e o texto fica para o leitor de tela), e a cor do cartão repete
+  o que o nome do cartão, o ícone, o rodapé e as pílulas já dizem.
 - **Hora.** As datas saem de `dataHora` e `horaCurta`, no fuso do navegador, sempre absolutas.
   O tempo decorrido da faixa é duração, não data, e é o único relógio da tela (um por cartão,
   de 1 s). Fora dele a tela não tem relógio: "hoje" é lido quando a lista das resolvidas (ou a próxima
@@ -295,40 +324,46 @@ Regras que valem para quem mexer nela:
 
 O cartão único (`src/componentes/cartao/Cartao.tsx`, com o CSS Module ao lado) serve a todas as
 telas: `Cartao` (a casca e o cabeçalho), `Pilulas`, `Faixa`, `Rodape`, `FaixaDaFila`, `Avatar`,
-`AbrirNoGitHub` e `BotaoOcupado`. Muda só a borda e o que o cartão mostra pelo estado.
+`AbrirNoGitHub` e `BotaoOcupado`. Muda só o tom e o que o cartão mostra pelo estado. Nas listas
+(Radar, Histórico e Consumo) ele vai no modo `linha`: sem caixa própria e sem foto (a superfície
+é da lista), com a coluna da esquerda (`inicio`: o ícone do estado ou a posição na fila) e, com
+`expansivel`, a gaveta que abre pela seta ou pelo clique no cabeçalho, com o `resumo` à direita
+enquanto fechada. O cartão solto, com caixa e foto, ficou para a sessão que falhou e para o
+clique que ainda não virou sessão.
 
-- **Borda pelo estado**: cartão na superfície, raio 16, borda de 1,5 px; rodando, 2 px da
-  primária e a sombra leve (o único com sombra); postada aprovada, ok; pediu mudanças ou falha,
-  perigo; sem sinal ou comentada, aviso; fila, neutra. As cores de estado na borda são misturadas
-  com a superfície (`color-mix`), para ficarem leves nos dois temas. O estado também vai em texto:
+- **Tom pelo estado**: rodando, a primária; postada aprovada, ok; pediu mudanças ou falha,
+  perigo; sem sinal ou comentada, aviso; fila, neutra. Na linha o tom pinta o ícone da coluna da
+  esquerda; o cartão solto fica na superfície, com o contorno fino. O estado também vai em texto:
   no nome do cartão (`article`), no rodapé e nas pílulas.
-- **Cabeçalho**: a foto do GitHub do autor (`https://avatars.githubusercontent.com/<login>?s=72`,
-  `alt` vazio, 44 px (40 no painel De fora), `loading="lazy"`, sem referer; a origem é a única
-  imagem de fora no `img-src` da CSP; login que não tem forma de login e foto que falha caem nas
-  iniciais), e numa linha a chave como link do PR, o login do autor, o ramo (quando a tela tem) e
-  o contexto, só com o que existe (arquivos, quem pediu e o perfil do Claude, na sessão; a
-  rodada, o card, o tamanho e a hora, na postada; a hora da última atualização, na fila); embaixo,
-  o título. No canto, os botões, ou a posição na fila.
+- **Cabeçalho**: no cartão solto, a foto do GitHub do autor
+  (`https://avatars.githubusercontent.com/<login>?s=72`, `alt` vazio, `loading="lazy"`, sem
+  referer; a origem é a única imagem de fora no `img-src` da CSP; login que não tem forma de
+  login e foto que falha caem nas iniciais); na linha, o ícone ou a posição na fila. Depois o
+  título e, embaixo, numa linha, a chave como link do PR, o login do autor, o ramo (quando a tela
+  tem) e o contexto, só com o que existe (quem pediu, na sessão; a hora, a rodada a partir da
+  segunda e o card, na revisada). No canto, os botões.
 - **Botões**: rodando, "Revisando" ocupado ("Postando" na postagem); parado, Revisar agora (fila),
   Revisar de novo (postada) ou Tentar de novo (falha); Abrir no GitHub e Ignorar onde a ação
   existe. O botão ocupado é focável (`aria-disabled`): quando o botão clicado vira "Revisando",
   o foco vai para ele, e depois para o "Revisando" do cartão da sessão que abriu, nunca para o
   body (`marcarFoco` e `BotaoOcupado`, em `Cartao.tsx`); quem estava em outro lugar não é puxado.
-- **Três pílulas** (sessão, falha e postada), chips na cor do estado: Checks obrigatórios (os
-  `checks` do detalhe; enquanto roda, "Lidos no fim da revisão", porque o motor só lê os checks no
-  fim), Card (os critérios de `criteriosDoCard`; enquanto roda, "Ainda não lido", "Lendo os
-  critérios", e depois da etapa o card lido pela chave `card` da sessão, "BT-1 lido", ou "Nenhum
-  card lido" quando ela não veio) e Parecer (o que foi publicado, com os bloqueios; "Em análise"
-  ou "Nada foi publicado"). Sem dado, o traço com texto neutro.
+- **Três pílulas** (`pilulasDaSessao` e as irmãs, em `src/radar/cartao.ts`), chips na cor do
+  estado, com texto curto: Checks obrigatórios (os `checks` do detalhe: "CI verde", "N checks
+  falharam", "CI a conferir", "Sem CI exigido"; enquanto roda, "CI no fim da revisão", porque o
+  motor só lê os checks no fim), Card (os critérios de `criteriosDoCard`: "Card atendido", "N de
+  M critérios", "Card sem critérios"; enquanto roda, "Card pendente", "Lendo o card", e depois
+  da etapa "Card lido", pela chave `card` da sessão, ou "Sem card" quando ela não veio) e Parecer
+  (o que foi publicado: "Aprovado", "Pediu mudanças", "Comentado"; "Em análise" ou "Não
+  publicado"). Sem dado, o texto neutro ("CI sem registro", "Sem card").
 - **Faixa** (`role="group"`): primeiro a barra única, a porcentagem da revisão inteira
-  (`progresso.percentual`, arredondada) grande ao lado e a barra de 10 px com `aria-valuenow`,
-  com a frase embaixo ("da revisão inteira · termina em cerca de N min", quando o motor estima
-  o restante); sem o progresso, a barra indefinida, sem número; terminada, nenhuma. Depois as
-  cinco etapas como detalhe, Fontes, Card, Código, Conferência e Postagem, cada uma com o traço
-  e o nome, a feita com ✓ e verde, a atual na primária com `aria-current="step"`, a da falha com
-  "!". Por último o rodapé: o que a sessão faz agora à esquerda (no código, "Lendo o código: K
-  de N arquivos · agora em" o arquivo da vez, em código) e à direita o tempo decorrido, o típico
-  ("típico N min", da `estimativa`) ou a conta que posta, e a ação (Cancelar ou Ver resultado).
+  (`progresso.percentual`, arredondada) ao lado e a barra com `aria-valuenow`, com a frase
+  embaixo ("termina em cerca de N min", quando o motor estima o restante); sem o progresso, a
+  barra indefinida, sem número; terminada, nenhuma. Depois as cinco etapas como detalhe, Fontes,
+  Card, Código, Conferência e Postagem, cada uma com o ícone e o nome, a feita com o check e
+  verde, a atual na primária com `aria-current="step"`, a da falha com "!"; a postada não repete
+  as etapas. Por último o rodapé: o que a sessão faz agora à esquerda (no código, "Lendo o código
+  · agora em" o arquivo da vez, em código) e à direita o tempo decorrido e, na postagem, a conta
+  que posta. Na linha da sessão, as ações (Abrir no GitHub e Cancelar) ficam no pé da gaveta.
   A falha (a sessão que sumiu sem resultado) não tem botão de dispensar: some sozinha quando chega
   sessão ou decisão nova do PR, quando o PR que estava na fila sai dela, ou no teto de
   `VALIDADE_DA_FALHA_MS` (30 min, `src/radar/falhas.ts`). Ela não deixa rastro no Histórico, que só
@@ -336,9 +371,10 @@ telas: `Cartao` (a casca e o cabeçalho), `Pilulas`, `Faixa`, `Rodape`, `FaixaDa
   cabeçalho, o avatar e as pílulas não redesenham a cada segundo, e a borda do "sem sinal" vira
   com um disparo só, na hora. Com movimento reduzido o pulso da etapa para e a barra
   indefinida vira uma faixa parada.
-- **Rodapé da fila** (`FaixaDaFila`): o ponto na cor do que segura o PR (segue sozinho, ok;
-  espera conflito, limite do plano, retentativa ou o clique, aviso; parada, perigo) e o texto,
-  com as ações à direita.
+- **O que segura o PR na fila** (`AvisoDaFila`, em `Fila.tsx`, com o texto de
+  `src/radar/cartao.ts`): a frase com o ícone do tipo (espera conflito, limite do plano,
+  retentativa ou o clique, aviso; parada, perigo), embaixo da linha. O PR que segue sozinho na
+  vez não diz nada. `FaixaDaFila`, o rodapé com o ponto, continua exportada e a Fila não a usa.
 - **A etapa nunca recua**: é a do `progresso`, e o cartão guarda o piso para um estado atrasado
   não fazer a faixa voltar.
 - **Estados**: ao clicar em Revisar, "Iniciando a revisão." na hora, antes do servidor
@@ -366,40 +402,37 @@ Os PRs pedidos à conta que o motor não vai revisar sozinho, cada um com o moti
 (`deFora`, montada por `lib/engine/de-fora.js` e lida em `src/contratos/de-fora.ts`). A tela não
 decide quem é de fora: tira esses PRs da Fila e da contagem e os mostra aqui.
 
-- **Botão e pílula.** O botão flutuante fica no canto de baixo da tela ("De fora da fila", "Ver
-  os PRs e o motivo de cada um" e o número; o nome acessível diz "De fora da fila: N PRs."), e a
-  pílula com o número fica ao lado do título da Fila. Os dois são botões de verdade, com
-  `aria-haspopup="dialog"` e `aria-expanded`, e abrem o mesmo painel. Com zero PRs de fora,
-  nenhum dos dois aparece. Embaixo da tela fica um respiro, para o botão não cobrir o último
-  cartão. Com a fila vazia e PR de fora, a Fila continua na tela, dizendo que está vazia, com a
-  pílula: o painel não depende só do botão flutuante.
+- **O link.** Ao lado do título da Fila fica o link "N de fora da fila", com a seta
+  (`PilulaDeFora`). É um botão de verdade, com `aria-haspopup="dialog"` e `aria-expanded`, e
+  abre o painel. Com zero PRs de fora, não aparece. Com a fila vazia e PR de fora, a Fila
+  continua na tela, dizendo que está vazia, com o link: é por ele que o painel abre.
 - **Painel.** Um diálogo modal (`role="dialog"`, `aria-modal`) que entra pela direita, até
-  560 px e a tela inteira no celular: o título "De fora com justificativa", quantos PRs ficaram
-  de fora e que o Revisar continua funcionando em todos; os filtros por motivo (botões com
-  `aria-pressed`: Todos e um por motivo com PR, na ordem de precedência do motor, cada um com a
-  contagem); e um cartão por PR. Fecha no X, no Esc e no fundo escurecido; ao abrir, o foco vai
-  ao X; Tab e Shift+Tab giram dentro dele; ao fechar, o foco volta a quem o abriu (o botão ou a
-  pílula), ou ao conteúdo principal se ele saiu da tela. Quando o cartão com o foco sai do
+  560 px e a tela inteira no celular: o título "De fora da fila", quantos PRs ficaram de fora e
+  que dá para revisar qualquer um mesmo assim; e a lista inteira, sem filtro, agrupada por motivo
+  na ordem de precedência do motor (`agruparPorMotivo`), uma linha por PR. Fecha no X, no Esc e
+  no fundo escurecido; ao abrir, o foco vai ao X; Tab e Shift+Tab giram dentro dele; ao fechar,
+  o foco volta ao link que o abriu, ou ao conteúdo principal se ele saiu da tela. Quando o cartão
+  com o foco sai do
   painel (o PR foi para a revisão), o foco vai ao cartão que ficou no lugar dele, ao último, ou
   ao X com a lista vazia, nunca à página. Enquanto o painel está aberto, o anúncio discreto
   das ações mora dentro dele, no pé, e sai do pé da página: o envio, o aceite e a recusa do
   "Revisar mesmo assim" são vistos e anunciados no modal.
-- **O cartão de fora.** O cartão único, compacto, abre com o motivo em destaque, na cor do
-  motivo e com um ícone: o título e o que aconteceu, e no rodapé quando o PR volta à fila, com
+- **O cartão de fora.** O cartão único, em linha que abre: fechada, o ícone do motivo, o motivo
+  em destaque acima do título e o título; aberta, o que aconteceu e quando o PR volta à fila, com
   Abrir no GitHub e "Revisar mesmo assim" (`POST /api/review` com a URL do PR, o mesmo pedido do
   Revisar de hoje; o motor aceita o clique em todos os motivos). O ignorado tem também o
   Restaurar, o mesmo da seção Ignorados do Radar. As frases moram em
   `src/radar/de-fora.ts` (`fraseDoMotivo`), uma por motivo:
 
-| Motivo do motor | Filtro | Destaque | Quando volta |
-|---|---|---|---|
-| `decisao_de_gente` | Revisado por gente | "bia aprovou este commit" ou "pediu mudanças neste commit", com o head e a hora do review | no próximo commit |
-| `outra_conta` | Outra conta revisando | "Outra conta está revisando", com quem e, pela label, desde quando | pela label, se ela sair sem review naquele commit ou quando ela caduca (`SINAL_REVISAO_TTL_MS`, 3 horas de label vista pelo Farol, sem contar o tempo com a máquina dormindo; `VALIDADE_DA_LABEL_HORAS` repete o número e o teste confere); pela saída de cena, no próximo commit |
-| `estacionado` | Parado por falha | "Parado por falha", com a frase da parada e o motivo do motor | com commit novo ou pedido novo de revisão (`lib/engine/destrava.js`); a sessão cancelada e a parada sem motivo gravado (`legado`) não voltam sozinhas |
-| `pedido_retirado` | Pedido retirado | "Pedido de revisão retirado", com a hora | quando a revisão for pedida de novo |
-| `regra_manual` | Regra: só no clique | "Regra: só no clique", com a organização ou o autor da regra (`source` `organizacao` ou `autor`); com `escopo_desconhecido` ou `autor_desconhecido`, que há regra mas a organização ou o autor do PR é desconhecido | não volta sozinho: a regra muda no Sistema |
-| `auto_desligado` | Revisar sozinho desligado | "Revisar sozinho está desligado" | quando o revisar sozinho for ligado no Sistema |
-| `ignorado` | Ignorado | "Ignorado" | não volta sozinho |
+| Motivo do motor | Destaque | Quando volta |
+|---|---|---|
+| `decisao_de_gente` | "bia aprovou este commit" ou "pediu mudanças neste commit", com o head e a hora do review | no próximo commit |
+| `outra_conta` | "Outra conta está revisando", com quem e, pela label, desde quando | pela label, se ela sair sem review naquele commit ou quando ela caduca (`SINAL_REVISAO_TTL_MS`, 3 horas de label vista pelo Farol, sem contar o tempo com a máquina dormindo; `VALIDADE_DA_LABEL_HORAS` repete o número e o teste confere); pela saída de cena, no próximo commit |
+| `estacionado` | "Parado por falha", com a frase da parada e o motivo do motor | com commit novo ou pedido novo de revisão (`lib/engine/destrava.js`); a sessão cancelada e a parada sem motivo gravado (`legado`) não voltam sozinhas |
+| `pedido_retirado` | "Pedido de revisão retirado", com a hora | quando a revisão for pedida de novo |
+| `regra_manual` | "Regra: só no clique", com a organização ou o autor da regra (`source` `organizacao` ou `autor`); com `escopo_desconhecido` ou `autor_desconhecido`, que há regra mas a organização ou o autor do PR é desconhecido | não volta sozinho: a regra muda no Sistema |
+| `auto_desligado` | "Revisar sozinho está desligado" | quando o revisar sozinho for ligado no Sistema |
+| `ignorado` | "Ignorado" | não volta sozinho |
 
 Rascunho não é motivo (o motor não segura a primeira revisão por isso), e o desenho aprovado o
 listava: a tela segue o motor. Quando volta é a regra que o motor já tem para cada motivo, dita em
@@ -428,8 +461,8 @@ do motor, não com regra na tela:
   na aba aberta.
 - **Item ilegível da fila.** `queue` e `activeSessions` descartam o item torto com registro no
   console, sem contagem no estado: a Fila não consegue avisar "1 item ficou de fora" como as
-  Postadas hoje avisam.
-- **Postadas de um dia cheio.** O snapshot leva só as 30 resolvidas mais recentes: num dia com
+  Revisadas hoje avisam.
+- **Revisadas de um dia cheio.** O snapshot leva só as 30 resolvidas mais recentes: num dia com
   mais que isso, as mais antigas do dia ficam só no Histórico (o link "Ver histórico" leva
   para lá).
 - **Quem vigia o dia.** Uma aba aberta da véspera troca de dia quando chega a próxima
@@ -457,15 +490,15 @@ A aba `/historico` é `src/componentes/historico/Historico.tsx`. Ela mostra as r
 motor já resolveu (até 3.000), uma página de 30 por vez, lidas de `GET /api/decisions`, e, antes
 delas, as pendências da mesa que o snapshot traz. Não lê a lista das resolvidas do snapshot, que
 só leva as 30 mais recentes. Desde o redesenho (lote 4, 19/11/2026) a lista usa o cartão único
-do Radar (`src/componentes/cartao/`): um cartão por revisão, agrupado por dia, com o detalhe
-aberto no próprio cartão.
+do Radar (`src/componentes/cartao/`, no modo `linha`): uma linha por revisão, agrupada por dia,
+com o detalhe aberto na própria linha.
 
 | Parte | Componente | De onde vem |
 |---|---|---|
-| Topo | `Historico.tsx` (`Pagina`), `ExportarCsv.tsx` | "Histórico", "N revisões nos últimos 7 dias" (`recentes7Dias` da resposta, sem os filtros) e a frase do resultado (`total`, `page` e `pages`); o botão "Exportar CSV" pede `GET /api/decisions?formato=csv` com a busca e os filtros do endereço, sem página, e entrega o texto como arquivo `farol-historico-AAAA-MM-DD.csv` |
+| Topo | `Historico.tsx` (`Pagina`) | "Histórico" e "N revisões nos últimos 7 dias" (`recentes7Dias` da resposta, sem os filtros); a frase do resultado (`total`, `page` e `pages`) fica numa região viva só para o leitor de tela |
 | Busca e filtros | `Filtros.tsx` | `q`, `veredito` (as pílulas do desfecho), `repo` e o período da rota; as opções de repositório são o `repos` da resposta |
 | Sem nada postado ainda | `Lista.tsx` (`Pendencias`) | `decisions.pending` e `decisions.ilegiveis` do snapshot |
-| Cartões por dia e paginação | `Lista.tsx` (`CartaoDaRevisao`), `Paginacao.tsx`, `src/historico/dias.ts`, `src/historico/cartao.ts` | `items`, `page`, `pages` e `total` da resposta |
+| Cartões por dia, paginação e CSV | `Lista.tsx` (`CartaoDaRevisao`), `Paginacao.tsx`, `ExportarCsv.tsx`, `src/historico/dias.ts`, `src/historico/cartao.ts` | `items`, `page`, `pages` e `total` da resposta; no pé da lista, a página e o total entre Anterior e Próxima e o botão "Exportar CSV", que pede `GET /api/decisions?formato=csv` com a busca e os filtros do endereço, sem página, e entrega o texto como arquivo `farol-historico-AAAA-MM-DD.csv` |
 | Detalhe no cartão | `Lista.tsx`, `Detalhe.tsx` (`Analise`) | o item da página, com `criteriosDoCard`, `checks`, `execucao` (com `perfis` e `sessoes`), `achados`, `rodadasDoPr` e `tamanhoDoPr` de `GET /api/decision?key=&id=` |
 | Detalhe de fora da página | `Detalhe.tsx` | só `GET /api/decision?key=` (endereço colado com revisão que a página não traz, e as pendências da mesa) |
 | Contestação do autor | `Contestacao.tsx` | a chave `pushbacks` do snapshot, pelo PR |
@@ -478,10 +511,11 @@ Regras que valem para quem mexer nela:
   publicados.
 - **Busca e desfecho à vista, o resto atrás de Filtrar.** O campo de busca fica sempre na tela,
   e o filtro pelo que foi publicado também, em pílulas (Todos, Aprovados, Mudanças pedidas,
-  Comentados, Não publicados): cada uma é um botão de 44 px com `aria-pressed`, e a apertada usa o
-  par da aba ativa. Valor de `veredito` do endereço que a tela não conhece vira uma pílula a mais,
+  Comentados, Não publicados): cada uma é o `Chip` do Design System, um botão com
+  `aria-pressed`. Valor de `veredito` do endereço que a tela não conhece vira uma pílula a mais,
   apertada, com "(valor do endereço)". Repositório e "Período" ficam no painel do botão Filtrar
-  (`ui.gaveta`), que diz quantos estão valendo. Os que valem aparecem embaixo como chips; o X de
+  (`ui.gaveta`), que diz quantos estão valendo; a explicação do período fica na dica `(i)` ao
+  lado do rótulo. Os que valem aparecem embaixo como chips; o X de
   cada um tira só aquele, e "Limpar filtros" tira os dois e mantém a busca e o desfecho. O período (últimos 7 ou
   30 dias, hoje incluído) mora no endereço como `periodo`, e vai ao motor como `desde`, o primeiro
   dia no fuso do motor (`desdeDoPeriodo`): a hora em que a revisão foi resolvida.
@@ -504,25 +538,26 @@ Regras que valem para quem mexer nela:
   volta para a última.
 - **Cartões por dia, no fuso de Brasília.** As revisões da página são agrupadas pelo dia de
   `resolvedAt` no fuso do motor (`FUSO_DO_HISTORICO`, `America/Sao_Paulo`, o mesmo do Período e
-  do nome do CSV; `src/historico/dias.ts`): "Hoje, 19 de novembro", "Ontem, 18 de novembro",
-  depois o dia da semana e a data por extenso (com o ano, se não é o de agora); sem hora, "Sem
-  data registrada". O título do dia (h3) diz quantas revisões a página traz dele ("· 9
-  revisões"); com mais de uma página, "nesta página", porque o dia pode continuar na outra. O
-  "hoje" é o da hora em que a página chegou. A ordem é a do motor: itens seguidos do mesmo dia
+  do nome do CSV; `src/historico/dias.ts`): "Hoje", "Ontem", depois o dia da semana curto e a data
+  por extenso
+  ("Sexta, 14 de novembro", com o ano, se não é o de agora); sem hora, "Sem data registrada". O
+  título do dia (h3) não leva contagem. O "hoje" é o da hora em que a página chegou. A ordem é a do
+  motor: itens seguidos do mesmo dia
   formam um grupo. As horas dos cartões também são de Brasília.
-- **Um cartão por revisão** (`CartaoDaRevisao`, em `Lista.tsx`, com o `Cartao` do lote 3). A
-  borda segue o que foi publicado (aprovado verde, comentado âmbar, pediu mudanças vermelho,
-  nada postado neutra; `tomDoCartao`, `src/historico/cartao.ts`), e o estado vai em texto no
-  nome do cartão. Fechado: a foto do autor, a chave (link para o PR), o autor, a hora, a rodada e
-  o card (`contextoDoCartao`), o título do PR (h4) e, à direita, o selo do desfecho e a seta
-  (botão de 44 px com `aria-expanded` e `aria-controls`, "Abrir o detalhe de PR #n de dono/repo").
+- **Um cartão por revisão** (`CartaoDaRevisao`, em `Lista.tsx`, com o `Cartao` do lote 3, em
+  linha). O tom segue o que foi publicado (aprovado verde, comentado âmbar, pediu mudanças
+  vermelho, nada postado neutro; `tomDoCartao`, `src/historico/cartao.ts`), no ícone do desfecho
+  à esquerda, e o estado vai em texto no nome do cartão. Fechado: o título do PR (h4), a chave
+  (link para o PR), o autor, a hora, a rodada e o card, cada um com o ícone (`pedacosDoCartao`),
+  e, à direita, o selo do desfecho e a seta (botão de 40 px com `aria-expanded` e
+  `aria-controls`, "Detalhe de PR #n de dono/repo"); o clique no cabeçalho da linha também abre.
   O motivo fixo do motor (`blockedReason`) fica embaixo, quando há. O motor não manda resumo
-  curto do parecer, e o cartão não inventa um. Revisão que não publicou nada oferece "Revisar de
-  novo" também fechada.
+  curto do parecer, e o cartão não inventa um. "Revisar de novo" fica só no cartão aberto.
 - **Pendências da mesa: "Sem nada postado ainda".** O front não tem mais mesa (aprovar, pedir
   mudanças, comentar, pular), e o motor não mudou: o que ele deixa em `decisions.pending`
   aparece no topo da aba, num grupo próprio antes da lista paginada, fora da busca, dos filtros
-  e das páginas (vem do estado ao vivo, não da rota), e o grupo diz isso. Cada pendência é uma
+  e das páginas (vem do estado ao vivo, não da rota), e o grupo diz isso na dica `(i)` ao lado
+  do título. Cada pendência é uma
   linha com a bolinha cinza ("Nada postado"), o título e a hora da análise; aberta, "O motor não
   postou nada ainda." seguido do motivo que ele manda (`blockedReason` e, se a publicação
   falhou, se ele ainda tenta sozinho, de `postRetry`), "repo#n · autor · nada postado", "Abrir a
@@ -546,24 +581,25 @@ Regras que valem para quem mexer nela:
   apagada (`ui.apagada`) e com `aria-busy`. O detalhe que espera o motor mostra esqueleto
   ("Carregando a revisão.").
 - **Estados.** Nada revisado ainda: "Nenhuma revisão ainda", com o link para o Radar. Filtro
-  sem resultado: a frase e "Limpar busca e filtros". Falha de rede tem Tentar de novo; com uma
+  sem resultado: "Nada encontrado", a frase e "Limpar busca e filtros". Falha de rede tem Tentar de
+  novo; com uma
   lista anterior, ela fica na tela e o erro diz que ela é da última carga que deu certo. Recusa
   de parâmetro tem "Limpar busca e filtros". Histórico indisponível (503,
   `historico_indisponivel`) diz isso e tem Tentar de novo. Item sem `id` ou sem `key` é
-  descartado, contado e avisado. O resultado ("61 revisões, página 2 de 3") é a frase do topo,
-  numa região viva educada.
+  descartado, contado e avisado. O resultado ("61 revisões, página 2 de 3") vai numa região
+  viva educada, só para o leitor de tela; à vista, a página e o total ficam no pé da lista.
 - **Detalhe no próprio cartão.** A seta abre o detalhe dentro do cartão (uma região "Revisão
   de PR #n de dono/repo"), e a lista continua na tela; um cartão aberto por vez, porque a revisão
   aberta mora no endereço (`id` e `pr`) e o voltar do navegador fecha e reabre. O foco fica na
   seta; Escape (fora de campo de texto e de seletor) ou a seta fecham, e o foco volta à seta.
   Aberto, o cartão ganha as pílulas do Radar (checks, card e parecer, `pilulasDaPostada`), que
-  dizem "Carregando" até o complemento de `GET /api/decision` chegar, a análise (`Analise`, a
-  mesma do detalhe de fora da página) e o rodapé: a hora, o tempo (o do diário quando ele sabe a
-  rodada, senão o das etapas), as sessões, o custo e os perfis do Claude (`rodapeDoCartao`), e as
-  ações "Ver o review postado" (ou "Ver o texto da revisão", quando nada saiu; só com texto
-  gravado), "Abrir no GitHub" e "Revisar de novo" (principal quando nada foi postado). Revisão que
+  dizem "Lendo o CI" e "Lendo o card" até o complemento de `GET /api/decision` chegar, a análise
+  (`Analise`, a mesma do detalhe de fora da página) e o rodapé, só com as ações: "Abrir no
+  GitHub" e "Revisar de novo" (o botão principal). A hora, o tempo, as sessões, o custo e os
+  perfis do Claude da rodada ficam na linha Execução da análise. Revisão que
   a página não traz (endereço colado, ou a pendência da mesa) abre no detalhe de fora da página,
-  no lugar da lista, como antes: foco no título, "← Histórico", e "repo#n · autor · Nª rodada ·
+  no lugar da lista, como antes: foco no título, o voltar "Histórico", com a seta, e "repo#n ·
+  autor · Nª rodada ·
   card", o título, o chip do que foi publicado, a hora e "Ver no GitHub" (só para
   `https://github.com/`). Nos dois, a análise mostra a frase da avaliação técnica (`technical.message`,
   o texto curto que o motor manda); e "Achados", uma linha por item: o bloqueio
@@ -586,12 +622,13 @@ Regras que valem para quem mexer nela:
   `rounds` quando há), Etapas da sessão (`stages`) e o review completo, desenhado de markdown (ou "Esta
   revisão ficou sem texto gravado."). Revisão que não postou nada diz isso logo abaixo do
   chip.
-- **Ações.** Passam por `executar` e `useAcoes`, como no Radar. "Ver o review postado" abre a
-  linha "Review completo" da análise e leva o foco ao resumo dela (não há cópia do texto em outro
-  lugar do cartão). "Revisar de novo", no rodapé do cartão aberto (e no pé do detalhe de fora da
+- **Ações.** Passam por `executar` e `useAcoes`, como no Radar. O texto do review fica na
+  linha "Review completo" da análise (não há cópia dele em outro lugar do cartão, nem botão que
+  leve a ela). "Revisar de novo", no rodapé do cartão aberto (e no pé do detalhe de fora da
   página), manda `POST /api/review` com a URL canônica do PR (`prDaUrl`) e não pergunta: o clique
   não publica, mas a análise que ele abre termina pela política da conta, que pode publicar
-  sozinha, e o detalhe de fora da página diz isso. A contestação só aparece quando há registro para o PR, e
+  sozinha, e o detalhe de fora da página diz isso, na dica `(i)` ao lado do botão. A contestação só
+  aparece quando há registro para o PR, e
   as duas ações dela (`POST /api/pushback`) perguntam antes. Nenhuma publica no GitHub, mas
   gravar um desfecho tem efeito além da tela (`lib/engine/pushback.js`): o registro fica
   confirmado e marcado como manual, entra no prompt das próximas revisões dos PRs do autor
@@ -647,17 +684,17 @@ Regras que valem para quem mexer nela:
   tela oferece "Revisar de novo" e mostra a resposta do motor.
 - **Do desenho do redesenho (lote 4), o que o motor não manda:**
   - "Ver o review postado" no GitHub: o motor não guarda o endereço do review publicado (nem o id
-    dele). O botão abre o texto que o motor gravou (`reportMarkdown`), e "Abrir no GitHub" leva ao
-    PR.
+    dele). O texto que o motor gravou (`reportMarkdown`) fica na linha "Review completo", e
+    "Abrir no GitHub" leva ao PR.
   - "Aprovado com ressalva" como selo: a projeção não separa a aprovação limpa da com ressalvas
     (`lib/engine/ressalvas.js` decide, mas o item não diz). O selo é o do que foi publicado.
   - "rodada 2 de 2" no cartão fechado: o "de N" vem de `rodadasDoPr`, que só chega com o detalhe;
     fechado, o cartão diz "2ª rodada" (`rounds.ordinal`), e aberto, "rodada 2 de 2".
-  - A contagem de revisões do dia: o motor não manda total por dia; a do título é a da página.
-  - Pílula "N bloqueios" à parte: os bloqueios entram na pílula do parecer ("Pediu mudanças · 2
-    bloqueios"), como no Radar, e só com os `achados` do detalhe.
-  - Os checks verdes por nome: o motor guarda só o que faltava, e a pílula diz "Verdes".
-  - A cor do avatar: o cartão usa a foto do GitHub, ou as iniciais em cinza.
+  - A contagem de revisões do dia: o motor não manda total por dia, e o título do dia não conta.
+  - Pílula "N bloqueios" à parte: a pílula do parecer diz só "Pediu mudanças", e os bloqueios
+    aparecem um a um nos achados do detalhe.
+  - Os checks verdes por nome: o motor guarda só o que faltava, e a pílula diz "CI verde".
+  - A foto do autor: a linha não leva foto, só o ícone do desfecho.
 
 ## A tela Time
 
@@ -668,44 +705,54 @@ o login de quem está com o dossiê aberto (`?autor=`), que é o identificador q
 
 | Parte | Componente | De onde vem |
 |---|---|---|
-| Grade de cartões e busca | `Time.tsx`, `ListaDoTime.tsx` (`CartaoDaPessoa`) | `GET /api/team` (a lista inteira, com `numeros`) e `config.people` do snapshot |
+| Grade de cartões e busca | `Time.tsx`, `ListaDoTime.tsx` (`LinhaDaPessoa`) | `GET /api/team` (a lista inteira, com `numeros`) e `config.people` do snapshot |
+| Pódio | `Podio.tsx` | os `numeros` de `GET /api/team`, por `podioDoTime` (`src/time/time.ts`) |
 | Dossiê | `Dossie.tsx` | o item da lista, `config.people` e `pushbacks` do snapshot, pelo autor |
 | Papel e competência | `EditorDoPerfil.tsx` | `config.people`; grava com `POST /api/settings` |
 | Remover do Time | `RemoverDoTime.tsx` | grava com `POST /api/team/remove` |
+| Explicações do dossiê | `ComoFunciona.tsx` | texto fixo: o rótulo curto com a dica `(i)`, que abre também no toque |
 | Adicionar pessoa | `AdicionarPessoa.tsx` | grava com `people` em `POST /api/settings` |
 
 O desenho é o enxuto (17/11/2026), com as peças de `src/componentes/ui`:
 
-- **Grade de cartões** (redesenho, lote 4). "Time" e "N pessoas" no alto, com "Adicionar
-  pessoa" como botão principal, a busca e uma grade (`auto-fill`, mínimo de 340 px; uma coluna no
-  celular) com um cartão por pessoa, na casca do cartão único: a foto do GitHub (as iniciais
-  quando o login não tem a forma do GitHub ou a foto falha; enfeite, `alt` vazio), o nome (h2; o
-  do dossiê, ou o login), o @login, o papel numa pílula ("Sem papel" em âmbar); os números de
-  30 dias que o motor manda (`numerosDoCartao`: PRs revisados, aprovados de primeira e, quando o
-  motor conta, pedidos de mudança), ou a frase de que o motor não os mandou (nunca zero
-  inventado); "O que o Farol já aprendeu", os dois pontos mais recentes que o motor anotou nas
-  entradas do dossiê, sem repetir, de markdown (`aprendizados`); os domínios do perfil com o
-  nível ("Frontend: Autoridade", `dominiosDoCartao`); e as ações "Ver dossiê" e "Editar papel",
-  botões de verdade com o nome da pessoa para o leitor de tela. "Editar papel" abre o dossiê com
+- **Grade de cartões** (redesenho, lote 4). "Time" no alto, com "Adicionar
+  pessoa" como botão principal, a busca e uma grade (`auto-fill`, mínimo de 320 px; uma coluna no
+  celular) com um cartão de perfil por pessoa: a foto do GitHub (o `Avatar` do Design System,
+  com as iniciais quando o login não tem a forma do GitHub ou a foto falha; enfeite, `alt`
+  vazio), o nome (h2; o do dossiê, ou o login), o @login, o papel em texto ("Sem papel" numa
+  pílula âmbar); os números de 30 dias que o motor manda, em destaque (PRs, a taxa de aprovação
+  de primeira, as rodadas por PR e, quando o motor conta, os bloqueios; "parcial" com o
+  histórico no teto), ou a frase de que não há ("sem dossiê ainda", "sem PR nos últimos 30
+  dias"; nunca zero inventado); e as ações "Editar papel" (o lápis, com a dica) e "Ver dossiê"
+  (a seta), botões de verdade com o nome da pessoa para o leitor de tela; o clique no cartão
+  também abre o dossiê. "Editar papel" abre o dossiê com
   "Como revisar os PRs desta pessoa" aberta e o foco no seletor do papel; o salvar é o mesmo do
   dossiê. Estados: esqueleto na
   primeira carga, barra no topo com a lista anterior apagada na recarga, "Ninguém do Time passa
-  pela busca." com o Limpar, o cartão "Ninguém no Time ainda" e o erro com o Tentar de novo
-  (com a lista anterior, quando há).
-- **Dossiê.** "← Time" (nome acessível "Voltar à lista do Time"), o avatar, o nome e, sob ele,
-  o login, o papel e o que o motor sustenta: quantas entradas guarda e o dia da mais recente.
-  O desenho pedia "PRs em 30 dias" e "aprovados de primeira", que o motor não manda. Embaixo,
-  uma `Linha` por assunto: "O que o Farol observa" aberta (os pontos das entradas, de
-  markdown, agrupados pelo dia e PR da entrada); fechadas, com o resumo na linha, "Como
+  pela busca." com o "Limpar a busca", o vazio "Ninguém no Time ainda" e o erro com o Tentar de
+  novo (com a lista anterior, quando há).
+- **Pódio** (`Podio.tsx`). Acima da grade e só sem busca, "Pódio dos últimos N dias": os três
+  com mais PRs aprovados de primeira na janela dos números do motor (`podioDoTime`,
+  `src/time/time.ts`). Só entra quem tem números e ao menos um aprovado de primeira; o empate se
+  decide por mais PRs, menos bloqueios e a ordem do login (`empatesDoPodio`, `textoDoEmpate`), com
+  o critério na dica `(i)` e o desempate à vista. Clicar numa pessoa abre o dossiê.
+- **Dossiê.** O voltar "Time", com a seta (nome acessível "Voltar à lista do Time"), o avatar,
+  o nome e, sob ele, o login e o papel. Embaixo,
+  uma `Linha` por assunto, com ícone e o resumo à direita: "O que o Farol observa" aberta (os
+  pontos das entradas, de markdown, com o dia, o PR e o desfecho de cada entrada); fechadas, "Como
   revisar os PRs desta pessoa" (o editor; resumo com o papel e as competências), "Números"
   (os desfechos somados das entradas listadas, mais as contestações), "Últimas revisões" (uma
   entrada por linha, com a bolinha do desfecho, o PR e o dia) e "Contestações" (só leitura,
-  quando há). Remover fica no fim, discreto. Estados: esqueleto ao abrir pelo endereço antes
+  quando há). As explicações longas ficam em dica `(i)` (`ComoFunciona`: "Como o Farol usa
+  isto", "Como se conta", "Como isto entra na revisão", "O que o salvar envia"). Remover fica no
+  fim, em texto vermelho. Estados: esqueleto ao abrir pelo endereço antes
   da lista chegar, sem dossiê, dossiê sem entradas (sem "Números" nem "Últimas revisões"),
   sem a lista do Time e sem dossiê nem perfil.
 - **Botões ocupados.** Salvar diz "Salvando…" e Remover diz "Removendo…" (`Botao` com
   `ocupado`), com o spinner e desabilitados. O resultado aparece no lugar da ação e no anúncio da tela, e some sozinho.
-- **Adicionar pessoa.** O botão do topo abre o formulário (`AdicionarPessoa.tsx`): login do
+- **Adicionar pessoa.** O botão do topo abre o formulário (`AdicionarPessoa.tsx`) num diálogo
+  do Design System (centrado no computador, a página inteira no celular; Esc, o X e Cancelar
+  fecham): login do
   GitHub obrigatório, conferido na forma do GitHub, e papel opcional. Vai por `people` em
   `POST /api/settings`, o mapa inteiro relido no motor logo antes (`GET /api/state`, `config.people`)
   com a pessoa nova a mais (`comPessoaNova`), e o motor
@@ -790,7 +837,8 @@ Regras que valem para quem mexer nela:
 - **Salvar e remover da mesma pessoa se excluem.** As duas ações têm o mesmo alvo
   (`alvoDaPessoa`): com uma no ar, o botão da outra fica desabilitado.
 - **Remover pergunta antes, e não promete mais do que o motor faz.** A pergunta
-  (`confirmacaoDa`, `src/radar/acoes.ts`) diz as três coisas apagadas, com o que a tela vê
+  (`confirmacaoDa`, `src/radar/acoes.ts`), no popup comum (`Confirmacao`), diz as três coisas
+  apagadas, com o que a tela vê
   (quantas entradas, se há perfil, quantas contestações), que não se desfaz, que as revisões
   dos PRs da pessoa continuam no Histórico e no log, e o efeito: a sessão não encontra o
   dossiê, o prompt sai sem perfil e sem contestações, e as contestações apagadas deixam de
@@ -847,13 +895,13 @@ Regras que valem para quem mexer nela:
 - **A recusa de `POST /api/settings` tem outra forma.** Vem em `code` e `erro`, e a das
   outras ações em `blocked` e `error`; `lerRespostaDeAcao` lê as duas.
 - **Do desenho do redesenho (lote 4), o que o motor não manda:**
-  - "O que o Farol já aprendeu" como síntese: o motor não resume o dossiê. O cartão mostra os
-    pontos mais recentes que a sessão anotou, como vieram; o resto fica em "Ver dossiê".
+  - "O que o Farol já aprendeu" como síntese: o motor não resume o dossiê. Os pontos que a
+    sessão anotou ficam no dossiê, como vieram, e não no cartão.
   - O nome da pessoa: só vem quando o título do dossiê traz um; senão o cartão mostra o login.
   - "pedidos de mudança" são revisões, não PRs: `bloqueios` conta as revisões publicadas dos PRs
-    da janela que pediram mudanças, e motor antigo não manda (a caixa some).
+    da janela que pediram mudanças, e motor antigo não manda (o número some).
   - Os domínios do desenho eram repositórios e produtos ("MIA", "engine-ai"); o motor só conhece
-    os quatro domínios da taxonomia (`lib/taxonomy.js`) com o nível, e é isso que o cartão mostra.
+    os quatro domínios da taxonomia (`lib/taxonomy.js`) com o nível, e é isso que o dossiê mostra.
   - O papel do desenho ("Dev pleno", "Infra") é texto livre; o motor aceita só os papéis da
     taxonomia.
   - A cor do avatar: o cartão usa a foto do GitHub, ou as iniciais em cinza.
@@ -869,18 +917,21 @@ No redesenho (lote 5, 19/11/2026, referência visual aprovada no canvas do Consu
 de cima para baixo:
 
 1. o título, a frase com o período (em dia de Brasília) e, à direita, os períodos prontos
-   (Hoje, 7, 30 e 90 dias), botões com `aria-pressed`;
-2. a barra de filtros: Buscar sessão, Repositório, Autor do PR, Modelo e Perfil do Claude, e
-   "Outro período" (De e Até) que abre;
-3. as pílulas do que está escolhido ("Filtrando:"), cada uma o botão que a tira, e Limpar filtros;
-4. os números do período: custo estimado, revisões concluídas, execuções de IA (as tentativas,
+   (Hoje, 7, 30 e 90 dias), o `Chip` do Design System, com `aria-pressed`;
+2. a barra de filtros: a busca à vista ("Buscar sessão") e o botão Filtrar (`ui.gaveta`), que
+   abre Repositório, Autor do PR, Modelo, Perfil do Claude e "Outro período" (De e Até);
+3. as pílulas do que está escolhido (o grupo "Filtros ativos"), cada uma o botão que a tira, e
+   Limpar filtros;
+4. os números do período, numa faixa só (o `KpiStrip` do Design System, com a nota de cada um na
+   dica): custo estimado, revisões concluídas, execuções de IA (as tentativas,
    `attempts`) e tokens de saída. As quebras por repositório, modelo e gatilho também contam
    execuções; "Cada sessão" conta operações;
 5. o plano de cada perfil do Claude, um cartão por perfil com o selo e as janelas do plano;
 6. lado a lado, o custo por dia (uma barra por dia, cada uma um botão que vira o filtro do dia) e
    o custo por repositório (o nome é um botão que vira o filtro de repositório);
 7. lado a lado, o custo por modelo e "Para que foi o gasto" (por gatilho);
-8. "Cada sessão": a tabela paginada, uma linha por operação, que abre com os tokens por tipo, o
+8. "Cada sessão": a lista paginada, uma linha por operação (o cartão único, em linha), que abre
+   com os tokens por tipo, o
    tempo por etapa, as tentativas, os arquivos lidos, o card, Ver no Histórico e Abrir o PR, e
    o botão Baixar CSV;
 9. "Revisões que não publicaram" (24/11/2026): as revisões do período e do repositório que
@@ -889,6 +940,10 @@ de cima para baixo:
    sem publicar no período.";
 10. fechadas numa linha cada (`Linha`): Detalhes do período, Sessões recentes e Auditoria do
    registro.
+
+O título de cada bloco é `Titulo.tsx`: o ícone, o texto, a explicação na dica `(i)` e o que
+fica à direita (o Baixar CSV). Sem execução no período, um vazio só fica no lugar dos números,
+dos gráficos, de "Cada sessão" e dos Detalhes do período.
 
 | Parte | Componente | De onde vem |
 |---|---|---|
@@ -899,7 +954,7 @@ de cima para baixo:
 | Cada sessão, Baixar CSV | `Sessoes.tsx` (`src/consumo/sessao.ts`) | `history`; `formato=csv` |
 | Revisões que não publicaram | `Ocorrencias.tsx` | `ocorrencias` (ausente ou torto vira lista vazia; o item torto fica de fora) |
 | Detalhes do período e as notas | `ResumoDoPeriodo.tsx` | `totals`, `completed`, `retries`, `unidentified`, `incomplete`, `sinceDay` |
-| Sessões recentes | `SessoesRecentes.tsx`, `TabelaDeExecucoes.tsx` | `usage.recentSessions` do snapshot |
+| Sessões recentes | `SessoesRecentes.tsx` | `usage.recentSessions` do snapshot |
 | Auditoria do registro | `AuditoriaDoRegistro.tsx` | `usage.auditoria` do snapshot |
 
 O contrato, lido do motor:
@@ -940,7 +995,8 @@ Regras que valem para quem mexer nela:
   para o registro inteiro. A tela não soma linhas de uma página nem tentativas de uma operação.
   As contas daqui são de exibição e ficam dentro de uma mesma linha: a largura de cada barra (a
   parte sobre a maior da lista, `fracao`), e os cinco tipos de token da mesma tentativa, somados
-  para a coluna Tokens e para a largura das faixas da linha aberta (`somaDosTokens`). Custo médio
+  para o total de tokens da linha e para a largura das faixas da linha aberta (`somaDosTokens`).
+  Custo médio
   por revisão seria conta da tela, e não entra.
 - **O custo é sempre "estimado".** `costUsd` é o `total_cost_usd` que a sessão do Claude Code
   informa ao terminar; o motor não tem tabela de preço, e por isso não há custo por tipo de
@@ -964,12 +1020,15 @@ Regras que valem para quem mexer nela:
   dos prontos, dia, tipo (de endereço antigo), repositório, autor, modelo, perfil (com o nome
   que a configuração dá) e busca. Tirar uma pílula empilha o endereço, e o foco vai ao título da
   página.
-- **A linha que abre.** O botão da coluna Quando tem `aria-expanded` e `aria-controls`; a linha
-  aberta mostra os tokens da tentativa mais recente por tipo (com a faixa e a lista em texto), o
+- **A linha que abre.** A seta da linha tem `aria-expanded` e `aria-controls`, e o clique no
+  cabeçalho também abre; fechada, a linha traz o ícone do desfecho, o tipo (pelo gatilho), o PR,
+  a hora, o modelo, a duração, o custo e os tokens, e a pílula do desfecho só quando não foi
+  "Concluída". A linha aberta mostra os tokens da tentativa mais recente por tipo (com a faixa e a
+  lista em texto), o
   tempo de cada etapa (relativo à mais longa), as tentativas com o desfecho de cada uma e, com
   mais de uma, o custo e os tokens de cada tentativa, sem somar; os arquivos lidos, o card e o
   autor quando o motor os manda, e "o motor não informou", "nenhum card lido" ou "Sem etapas"
-  quando não. A linha de uma operação com retomada diz "última de N tentativas".
+  quando não. A linha de uma operação com retomada diz "N tentativas".
 - **A consulta mora no endereço.** `inicio`, `fim`, `dia`, `tipo`, `modelo`, `repo`, `autor`,
   `perfil`, `q` e `pagina` (`src/consumo/consulta.ts`): filtro, período pronto, clique e página
   empilham; busca, datas e página corrigida trocam a entrada. A busca espera 300 ms (Enter manda
@@ -978,8 +1037,9 @@ Regras que valem para quem mexer nela:
 - **O hoje é o do motor.** Os períodos prontos terminam no `range.end` do relatório do período e
   gravam as duas datas no endereço; antes da primeira resposta ficam desabilitados. A tela não
   lê o relógio, a não ser para o nome de reserva do arquivo do CSV (o mesmo dia de Brasília que
-  o motor usa). Fora dos prontos, nenhum botão fica marcado, o período vira pílula e "Outro período"
-  nasce aberto, com a dica do que o motor faz com uma data só.
+  o motor usa). Fora dos prontos, nenhum botão fica marcado e o período vira pílula; "Outro
+  período" fica
+  no painel do Filtrar, com a dica do que o motor faz com uma data só.
 - **Data digitada só vira pedido quando serve.** O campo guarda o que se digita e só manda ao
   endereço um dia que existe, de 1970 em diante (`dataAceita`).
 - **Baixar CSV** pede `GET /api/usage?formato=csv` com o mesmo recorte da tela (filtros, dia e
@@ -1008,8 +1068,10 @@ Regras que valem para quem mexer nela:
   snapshot e andam sozinhos.
 - **Estados.** Na primeira carga, o esqueleto; o plano, as sessões recentes e a auditoria não
   esperam. Ao trocar período, filtro ou página, a barra de carga aparece e o relatório anterior
-  fica apagado (`ui.apagada`) e com `aria-busy`. Sem execução no período, a frase (com filtro ela
-  muda) e os números zerados do motor. Falha de rede tem Tentar de novo; recusa que nomeia um
+  fica apagado (`ui.apagada`) e com `aria-busy`. Sem execução no período (só o zero que o motor
+  mandou em `totals.attempts`), o vazio com a frase (com filtro ela muda, e vem o Limpar
+  filtros), no lugar dos números, dos gráficos, de "Cada sessão" e dos Detalhes do período.
+  Falha de rede tem Tentar de novo; recusa que nomeia um
   campo oferece limpar; `{ ok: false, motivo }` mostra a frase do motor e oferece voltar ao
   período padrão (sem datas e sem dia). Item sem o que o identifica é descartado, contado e
   avisado; número que não veio aparece como "sem dado", não como zero. A região viva
@@ -1037,7 +1099,7 @@ Regras que valem para quem mexer nela:
   contam como `primeira` (`gatilho-da-sessao.js`). Registro antigo sem marca também.
 - **Sem total por operação na página.** A linha mostra a tentativa mais recente; aberta, cada
   tentativa com o custo e os tokens dela. O CSV soma as tentativas do recorte (o motor faz).
-- **Desfecho é o da sessão, não o do review.** A pílula da tabela é o `status` da sessão
+- **Desfecho é o da sessão, não o do review.** O ícone e a pílula da linha são o `status` da sessão
   (Concluída, Erro, Parcial); o veredito publicado (aprovado, pediu mudanças) está no Histórico,
   e o diário não o traz.
 - **Um perfil só por linha.** `profile` é o perfil da tentativa mais recente da operação.
@@ -1073,6 +1135,10 @@ aprovado (decisão do dono): a Saúde do motor e o bloco Rede e acesso saíram d
 que só eles usavam. O diagnóstico continua no motor, pela API (`GET /api/doctor` e
 `GET /api/diagnostics`), que a tela não chama. O estado e o resumo de cada assunto saem do que
 ele já calcula (`src/sistema/linhas.ts`). Sem o estado do motor a página mostra o esqueleto.
+Dentro de cada assunto, as peças são as de `Ajustes.tsx`: o grupo (`Grupo`, o título curto e uma
+superfície só) e a linha de ajuste (`LinhaDeAjuste`, o rótulo à esquerda e o valor ou o controle
+à direita), com a explicação longa na dica `(i)` (`Explicacao`) e, para o leitor de tela, num
+texto escondido que o controle aponta.
 
 **A rota guarda o assunto** (`src/sistema/assuntos.ts`): `/sistema/<assunto>`, com `conta`,
 `regras`, `padroes`, `claude`, `jira`, `ritmo` e `acesso`, nessa ordem no menu (`/sistema/saude`
@@ -1089,12 +1155,12 @@ do `@media` do CSS), e `/sistema/<assunto>` mostra só o assunto, com o link Vol
 | Assunto | Componente | De onde vem | O que edita |
 |---|---|---|---|
 | Conta revisora | `ContaEPolitica.tsx` | `accounts` do snapshot; a política explicada em frase (`fraseDaPolitica`, `src/sistema/politica.ts`); as duas regras fixas do motor, como texto | organizações e os quatro campos da política, por `POST /api/accounts/edit` |
-| Regras por organização e autor | `Regras.tsx` | `accounts[].reviewRules` (lido em `regras`, `src/contratos/sistema.ts`) | cria, troca o modo e remove uma regra por vez, por `POST /api/accounts/edit` com `tipo: "regra-review"` |
+| Regras | `Regras.tsx` | `accounts[].reviewRules` (lido em `regras`, `src/contratos/sistema.ts`) | cria, troca o modo e remove uma regra por vez, por `POST /api/accounts/edit` com `tipo: "regra-review"` |
 | Padrões do time | `Padroes.tsx` | `accounts[].padroesRevisao` (lido em `padroes`, com o trecho em formato de credencial trocado) | o texto inteiro, por `POST /api/accounts/edit` com `campos.padroesRevisao` |
 | Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
 | Jira | `Jira.tsx`, `CredencialDoJira.tsx` | `jiraSites` e, dos últimos cards lidos, `decisions.resolved` do snapshot | Testar (`POST /api/jira/test`) e Trocar credencial (`POST /api/jira/credential`) |
-| Ritmo da revisão | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume` e `autoPushback`, por `POST /api/settings` |
-| Quem está conectado | `Sessoes.tsx` | `POST /api/auth/sessions` | Sair (a sessão deste navegador) e Revogar (as outras), por `POST /api/auth/revoke` |
+| Ritmo | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume` e `autoPushback`, por `POST /api/settings` |
+| Sessões | `Sessoes.tsx` | `POST /api/auth/sessions` | Sair (a sessão deste navegador) e Revogar (as outras), por `POST /api/auth/revoke` |
 
 **A tela não tem teto de gasto** (decisão de 16/11/2026): o revisor é autônomo e não trava por
 gasto. O motor não tem mais o gate, e a tela não mostra, não edita nem avisa teto. Nenhum fonte
@@ -1258,8 +1324,9 @@ Regras que valem para quem mexer nela:
   o que é publicado. Duas perguntas não são de publicação: salvar os padrões com o campo vazio,
   que apaga todos, e Subir na ordem quando o perfil que vai para o topo é de chave de API, porque
   as revisões passam a gastar na API paga. Sair e Revogar perguntam sempre, e Cancelar o login
-  aberto (o de outro login que o motor tem aberto) diz de qual perfil é e pergunta. A pergunta abre no lugar do
-  botão (`AcaoComPergunta.tsx`), com o foco no "Voltar sem enviar".
+  aberto (o de outro login que o motor tem aberto) diz de qual perfil é e pergunta. A pergunta de
+  `AcaoComPergunta.tsx` abre no popup comum (`Confirmacao`, em `src/componentes/ui`), com o foco
+  no "Voltar"; ao cancelar, o foco volta ao botão da ação, e ao enviar vai ao anúncio da tela.
 - **O que foi digitado não se perde na falha.** Os formulários com rascunho mantêm a edição e
   dizem "Erro ao salvar" no pé; a regra nova só sai do formulário quando o motor aceita; os
   segredos são a exceção, pelo motivo acima.
@@ -1280,8 +1347,9 @@ Regras que valem para quem mexer nela:
   código…"; Trocar credencial, "Enviando…"; testar perfil e site, "Testando…".
 - **Acessibilidade.** Menu em `nav` com `aria-current="page"` no assunto aberto; cada assunto é
   uma região com o título `h2`, e os blocos de dentro, `h3`. O perfil do Claude abre num botão
-  real com `aria-expanded`. O efeito de cada seletor e de cada checkbox está ligado ao campo por
-  `aria-describedby`. Toda resposta de teste, login e credencial sai numa região viva.
+  real com `aria-expanded`. O efeito de cada seletor e de cada chave de ligar (o `Switch` do
+  Design System) está ligado ao campo por `aria-describedby`. Toda resposta de teste, login e
+  credencial sai numa região viva.
 - **Sair.** Revogar a sessão `atual` avisa que este navegador volta ao pareamento. Depois do
   aceite vale a resposta do motor, não a lista: com `eraAtual: true` (ou o Sair) a tela chama
   `app.esquecerSessao('revogada')`, mesmo que a lista dissesse que a sessão era outra; sem ela,
@@ -1386,7 +1454,11 @@ raiz, que não tem corpo. `src/proxy.test.ts` prova o que casa e o que não casa
 
 - `script-src 'self' 'nonce-...' 'strict-dynamic'` e `style-src 'self' 'nonce-...'`: sem
   `unsafe-inline` e sem `unsafe-eval`. O nonce muda a cada pedido, e por isso toda página é
-  desenhada no servidor a cada pedido (nenhuma é estática);
+  desenhada no servidor a cada pedido (nenhuma é estática). Os diálogos do Design System criam
+  um `<style>` no navegador para travar a rolagem da página: `src/seguranca/nonce-dos-estilos.ts`
+  (carregado por `Aplicacao.tsx`) repassa a ele o nonce do pedido, e o `optimizePackageImports`
+  do `next.config.ts` deixa de fora os componentes do pacote que o Farol não usa e que
+  escreveriam estilo sem nonce;
 - `connect-src 'self'` mais a origem de `NEXT_PUBLIC_FAROL_API`. Endereço recusado (veja
   "Variáveis") não entra: o `connect-src` fica só `'self'`;
 - `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
@@ -1415,7 +1487,7 @@ O token da sessão fica no `localStorage` da origem do front, que é um só para
   até expirar (não deu para pedir a lista, a rota recusou, ou a sessão não estava na lista);
   ou não deu para confirmar, quando o pedido de revogação saiu e a resposta não chegou (rede,
   ou o prazo venceu na segunda chamada). Nesse último a tela não afirma nem uma coisa nem
-  outra. Para derrubar a sessão: Sistema, Quem está conectado, a partir de um navegador pareado,
+  outra. Para derrubar a sessão: Sistema, Sessões, a partir de um navegador pareado,
   ou todas de uma vez com `node tools/farol-parear.js --revogar-todas`;
 - se o motor já recusava o token (401) quando o Sair o consultou, a tela vai ao pareamento
   pelo 401, com o aviso dele, e não diz que revogou;
@@ -1447,7 +1519,7 @@ pedido que o portão repassa. O navegador não vê esse token, e o front não gu
   mostra uma tela com a mensagem e o botão Entrar de novo, em vez do laço de recargas.
 - **Sair.** `POST /auth/logout` (rota do portão, mesma origem, com `x-farol: 1`, sem o motor no
   caminho), que revoga a sessão do motor e apaga o cookie, e depois a raiz. Revogar a sessão
-  `atual` em Sistema, Quem está conectado (o Sair), faz o mesmo; a lista continua listando.
+  `atual` em Sistema, Sessões (o Sair), faz o mesmo; a lista continua listando.
 - **Outra aba** que pareia passa esta aba para o token guardado; outra aba que apaga o token não
   muda nada aqui.
 

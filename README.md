@@ -57,10 +57,13 @@ chegar depois.
 
    ```sh
    cd web
-   npm ci
+   NODE_AUTH_TOKEN=$(gh auth token) npm ci
    cp .env.example .env.local
    npm run dev
    ```
+
+   O `npm ci` baixa o Design System da BIUD do GitHub Packages e por isso pede um token com
+   leitura de pacotes da organização (o login do `gh` precisa do escopo `read:packages`) ([`web/README.md`](web/README.md#o-design-system-e-o-registro-privado)).
 
 3. **Parear.** Abra `http://localhost:3100`. A tela pede um código: gere-o no servidor do
    motor, com o mesmo `FAROL_HOME` dele, e digite. O código vale dez minutos e uma vez só.
@@ -79,7 +82,7 @@ está em [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
 
 ```sh
 npm run check && npm run lint && npm test     # o motor, em Linux
-cd web && npm ci && npm run audit && npm run typecheck && npm run lint && npm test && npm run build
+cd web && NODE_AUTH_TOKEN=$(gh auth token) npm ci && npm run audit && npm run typecheck && npm run lint && npm test && npm run build
 ```
 
 O CI roda os dois. O motor recusa plataforma que não é Linux: em outra máquina, rode o gate

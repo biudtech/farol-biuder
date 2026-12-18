@@ -33,7 +33,9 @@ export function linhaDaConta(conta: ContaRevisora | undefined): EstadoDaLinha {
   // Desfecho em espera não posta nada sozinho: o PR fica sem nada postado, e o revisor da
   // tela nunca espera. Pede atenção, e o resumo diz que veio do motor.
   if (conta.autoReview !== false && desfechosEmEspera(conta)) return { tom: 'aviso', resumo: `${quem}, ${resumoDaPolitica(conta)}` };
-  return { tom: 'ok', resumo: `${quem}, ${resumoDaPolitica(conta)}` };
+  // em dia, o resumo do menu é só a conta: a política inteira cortava no meio (correção de
+  // 16/12/2026). O automático desligado continua dito, porque muda o que o motor faz.
+  return { tom: 'ok', resumo: conta.autoReview === false ? `${quem}, ${resumoDaPolitica(conta)}` : quem };
 }
 
 export function linhaDasRegras(conta: ContaRevisora | undefined): EstadoDaLinha {

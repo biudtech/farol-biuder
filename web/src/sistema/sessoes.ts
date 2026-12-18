@@ -36,14 +36,14 @@ export function perguntaDeRevogar(sessao: Pick<SessaoPareada, 'rotulo' | 'atual'
   };
 }
 
-const SO_DAQUI = `O token foi apagado deste navegador, mas a sessão continua valendo no motor até expirar. Para derrubá-la, revogue-a em Sistema, Quem está conectado, a partir de um navegador pareado, ou rode ${COMANDO_DE_PAREAR} --revogar-todas no terminal do motor.`;
+const SO_DAQUI = `O token foi apagado deste navegador, mas a sessão continua valendo no motor até expirar. Para derrubá-la, revogue-a em Sistema, Sessões, a partir de um navegador pareado, ou rode ${COMANDO_DE_PAREAR} --revogar-todas no terminal do motor.`;
 
 // O que a tela de pareamento diz depois do Sair: se a sessão foi revogada no motor ou só
 // esquecida neste navegador, e por quê.
 export function textoDaSaida(saida: Saida): string {
   switch (saida) {
     case 'revogada': return 'Você saiu, e o motor revogou a sessão deste navegador: o token que estava aqui não vale mais.';
-    case 'nao-confirmada': return `Você saiu deste navegador, e o token foi apagado daqui, mas não deu para confirmar se o motor revogou a sessão: o pedido de revogação saiu e a resposta não chegou (falha de rede, ou o prazo venceu). Para ter certeza, confira em Sistema, Quem está conectado, a partir de um navegador pareado, ou rode ${COMANDO_DE_PAREAR} --revogar-todas no terminal do motor.`;
+    case 'nao-confirmada': return `Você saiu deste navegador, e o token foi apagado daqui, mas não deu para confirmar se o motor revogou a sessão: o pedido de revogação saiu e a resposta não chegou (falha de rede, ou o prazo venceu). Para ter certeza, confira em Sistema, Sessões, a partir de um navegador pareado, ou rode ${COMANDO_DE_PAREAR} --revogar-todas no terminal do motor.`;
     case 'sem-resposta': return `Você saiu deste navegador, mas não deu para falar com o motor para revogar a sessão (falha de rede, ou ele não respondeu a tempo). ${SO_DAQUI}`;
     case 'recusada': return `Você saiu deste navegador, mas o motor não revogou a sessão (a rota recusou o pedido ou respondeu fora do formato). ${SO_DAQUI}`;
     case 'nao-encontrada': return `Você saiu deste navegador, mas o motor não listou a sessão dele entre as pareadas, então nada foi revogado. ${SO_DAQUI}`;

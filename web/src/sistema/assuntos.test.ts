@@ -4,7 +4,7 @@ import { ASSUNTOS, assuntoDoCaminho, assuntoDosSegmentos, nomeDoAssunto, rotaDoA
 describe('os assuntos do Sistema', () => {
   it('a ordem do menu: os sete assuntos do desenho, com a conta primeiro', () => {
     expect(ASSUNTOS.map((a) => a.id)).toEqual(['conta', 'regras', 'padroes', 'claude', 'jira', 'ritmo', 'acesso']);
-    expect(nomeDoAssunto('acesso')).toBe('Quem está conectado');
+    expect(nomeDoAssunto('acesso')).toBe('Sessões');
     expect(rotaDoAssunto('claude')).toBe('/sistema/claude');
   });
 

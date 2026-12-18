@@ -1,6 +1,6 @@
-/* A tela Time no desenho enxuto. Página, linha, botão, nota, erro e carregamento vêm de
-   ui.module.css (src/componentes/ui); aqui fica só o que é desta tela. Só as variáveis de
-   globals.css. */
+/* A tela Time no padrão do Radar (16/12/2026). Página, linha que abre, botão, alerta e
+   carregamento vêm de ui.module.css (src/componentes/ui) e do DS; aqui fica só o que é desta
+   tela. Só as variáveis de globals.css; espaço só por --esp-*. */
 .time {
   display: flex;
   flex-direction: column;
@@ -10,125 +10,223 @@
 .listagem { min-width: 0; }
 .listagem[hidden] { display: none; }
 
-.busca { display: flex; flex-direction: column; min-width: 0; }
+.busca { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 400px; min-width: 0; }
+/* a lupa na frente do campo, como na busca do Consumo */
+.lupa { position: absolute; left: var(--esp-4); top: var(--esp-3); width: 20px; height: 20px; color: var(--muted); pointer-events: none; z-index: 1; }
+.campoDaBusca { padding-left: calc(var(--esp-4) + var(--esp-5) + var(--esp-2)); }
 
+/* os avisos do topo: o erro da carga (ui.alerta) e a revisão nova desde a última carga */
+.aviso { align-items: center; }
+.textoDoAviso { flex: 1; min-width: 0; }
 .novas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radius-linha);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+  color: var(--text);
 }
+.iconeDasNovas { flex: none; width: 20px; height: 20px; color: var(--muted); }
 
 .carga { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
 
-/* ---------- a grade de cartões (redesenho, lote 4) ----------
-   A casca é a do cartão único (componentes/cartao); aqui fica o miolo do cartão da pessoa. */
-.grade {
+/* ---------- o Time em cartões de perfil ----------
+   Uma grade de cartões: no topo a foto, o nome, o login e o papel; embaixo, separados por um traço
+   fino, os números de 30 dias em destaque. O cartão sobe 2 px no hover (como o ExpandableCard do
+   DS) e os cartões entram em cascata. */
+.linhas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: var(--esp-cartoes);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--esp-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.itemDaGrade { display: flex; min-width: 0; }
-.cartaoDaPessoa { flex: 1; gap: var(--esp-4); padding: var(--esp-cartao); }
-.cabecaDaPessoa { display: flex; align-items: center; gap: var(--esp-4); min-width: 0; }
-.nomeDaPessoa { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
-.nome { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
-.login { font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-.papel {
-  flex: none;
-  padding: var(--esp-1) var(--esp-3);
-  border-radius: 999px;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.papel[data-sem-papel="sim"] { background: var(--aviso-soft); color: var(--aviso-texto); }
+.linhas > li { display: flex; min-width: 0; animation: entra var(--dur-cascata) var(--curva-entrada) both; animation-delay: calc(var(--passo-cascata) * (var(--ordem, 0) + 3)); }
+.linhas > li:nth-child(2) { --ordem: 1; }
+.linhas > li:nth-child(3) { --ordem: 2; }
+.linhas > li:nth-child(4) { --ordem: 3; }
+.linhas > li:nth-child(5) { --ordem: 4; }
+.linhas > li:nth-child(6) { --ordem: 5; }
+.linhas > li:nth-child(7) { --ordem: 6; }
+.linhas > li:nth-child(8) { --ordem: 7; }
+.linhas > li:nth-child(n+9) { --ordem: 8; }
 
-.numerosDoCartao { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; }
-.caixa { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--esp-meio); padding: var(--esp-3) var(--esp-3); border-radius: 12px; background: var(--surface-2); min-width: 0; }
-.caixa dt { font-size: 12px; font-weight: 600; color: var(--muted); }
-.caixa dd { margin: 0; font-size: 20px; font-weight: 800; color: var(--text); }
-.caixa dd[data-tom="ok"] { color: var(--ok-texto); }
-.caixa dd[data-tom="falha"] { color: var(--danger-texto); }
-
-.aprendeu { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-.tituloDoAprendeu { font-size: 13px; font-weight: 800; }
-
-.dominios { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
-.dominio {
-  padding: var(--esp-1) var(--esp-3);
-  border-radius: 999px;
-  border: 1px solid var(--borda-botao);
-  color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.peDaPessoa {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--esp-2);
-  margin-top: auto;
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
-}
-
-/* o avatar das iniciais (o "av" do desenho) */
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-texto);
-  font-size: 14px;
-  font-weight: 800;
-}
-.avatarGrande { width: 56px; height: 56px; font-size: 18px; }
-
-/* "Sem papel", em âmbar (a classe dobrada vence o .r da linha, de outro módulo) */
-.semPapel.semPapel { color: var(--aviso-texto); }
-
-.vazioDoTime {
+.pessoa {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--esp-3);
-  padding: var(--esp-8) var(--esp-5);
-  text-align: center;
+  gap: var(--esp-4);
+  min-width: 0;
+  padding: var(--esp-5);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+  transition: transform var(--dur-entrada) var(--curva-entrada), box-shadow var(--dur-entrada) var(--curva-entrada);
 }
-.tituloDoVazio { font-size: 18px; font-weight: 800; }
-.semResultado { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-3); }
+.pessoa:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada); }
+.pessoa:active { transform: scale(.99); }
+
+.topoDaPessoa { display: flex; align-items: flex-start; gap: var(--esp-3); min-width: 0; }
+.avatar { flex: none; }
+.corpoDaPessoa { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-1); min-width: 0; }
+.nome {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.login { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); overflow-wrap: anywhere; }
+.papel { display: inline-flex; margin-top: var(--esp-1); }
+.papelTexto { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
+.acoesDaPessoa { flex: none; display: flex; align-items: center; gap: var(--esp-1); margin: calc(var(--esp-2) * -1) calc(var(--esp-2) * -1) 0 0; }
+.iconeDaAcao { flex: none; width: 18px; height: 18px; }
+
+/* os números: quatro colunas iguais, o número grande e o rótulo pequeno embaixo */
+.meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--borda-suave);
+  min-width: 0;
+}
+.numeroDaPessoa { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
+.valorDoNumero { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.rotuloDoNumero { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: balance; }
+.semNumeros { grid-column: 1 / -1; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.parcial { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--esp-1); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
+.parcial > svg { flex: none; width: 14px; height: 14px; }
+
+.vazioDoTime {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.tituloDoVazio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
+.semResultado { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
+
+/* ---------- o formulário de pessoa nova, no Dialog do DS ----------
+   No computador, o popup centrado do DS (tamanho sm). No celular, uma página inteira: o popup
+   ocupa a tela toda, sem borda nem canto, e as ações descem para o fim. */
+.novaPessoa { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
+.tituloDoFormulario { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; color: var(--text); text-wrap: balance; }
+.camposDaPessoa { display: flex; flex-direction: column; gap: var(--esp-4); }
+.acoesDaPessoaNova { margin-top: var(--esp-2); }
+@media (max-width: 560px) {
+  .popupDaPessoa.popupDaPessoa {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding: var(--esp-6) var(--esp-4) calc(var(--esp-4) + env(safe-area-inset-bottom));
+  }
+  .popupDaPessoa .novaPessoa { min-height: 100%; }
+  .popupDaPessoa .acoesDaPessoaNova { margin-top: auto; }
+}
 
 /* ---------- o dossiê ---------- */
-.dossie { gap: var(--esp-5); }
-.voltar { align-self: flex-start; }
+.dossie { gap: var(--esp-6); }
+.voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--esp-1); }
+.iconeDoVoltar { flex: none; width: 16px; height: 16px; }
 .cabecalho { display: flex; align-items: center; gap: var(--esp-4); min-width: 0; }
+.cabecalhoTexto > h1:focus { outline: none; }
 .cabecalhoTexto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; }
 
-.observacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+/* as seções do dossiê numa superfície só, como a lista: o traço fino entre elas */
+.secoes {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.secoes > .secao { border-radius: 0; box-shadow: none; background: transparent; }
+.secoes > .secao > summary { border-radius: 0; }
+.secoes > .secao + .secao { border-top: 1px solid var(--borda-suave); }
+.iconeDaSecao { flex: none; width: 20px; height: 20px; color: var(--muted); }
+/* a linha de cada seção: o título tem prioridade sobre o resumo, e a seta de abrir nunca some.
+   No celular o resumo sai e o título pode quebrar em duas linhas (antes o resumo comia o título). */
+.secao > summary > svg { flex: none; }
+.tituloDaSecao { flex: 0 1 auto; }
+.valorDaSecao { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .tituloDaSecao { flex: 1 1 auto; white-space: normal; text-wrap: balance; }
+  .valorDaSecao { display: none; }
+}
 
-.numeros { margin: 0; }
+/* a explicação longa no (i): rótulo curto com o ícone Info, a frase na Dica */
+.comoFunciona { margin: 0; }
+.botaoComoFunciona {
+  display: inline-flex; align-items: center; gap: var(--esp-1);
+  padding: var(--esp-1) var(--esp-2); margin-left: calc(var(--esp-2) * -1);
+  border: 0; border-radius: 999px; background: transparent; cursor: help;
+  font: inherit; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted);
+  transition: color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+.botaoComoFunciona:hover { color: var(--text); background: var(--hover); }
+.botaoComoFunciona:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.botaoComoFunciona > svg { flex: none; width: 16px; height: 16px; }
+
+/* O que o Farol observa: uma lista, como as do Radar. Cada entrada traz o ícone do desfecho na cor
+   dele, o que o motor anotou em destaque e o dia e o PR embaixo, pequenos; traço recuado entre elas. */
+.observacoes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.observacao { display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-4) 0; min-width: 0; overflow-wrap: anywhere; animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.observacao + .observacao { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-5) - var(--esp-3)) 1px; background-position: right top; }
+.observacao:nth-child(2) { animation-delay: var(--passo-cascata); }
+.observacao:nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.observacao:nth-child(n+4) { animation-delay: calc(var(--passo-cascata) * 3); }
+.iconeDaObservacao { flex: none; display: inline-flex; margin-top: var(--esp-meio); color: var(--muted); }
+.iconeDaObservacao > svg { width: 20px; height: 20px; }
+.iconeDaObservacao[data-tom="ok"] { color: var(--ok-texto); }
+.iconeDaObservacao[data-tom="falha"], .iconeDaObservacao[data-tom="ruim"] { color: var(--danger-texto); }
+.iconeDaObservacao[data-tom="aviso"] { color: var(--aviso-texto); }
+.corpoDaObservacao { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); }
+.observacao .corpoDaObservacao ul { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.observacao .corpoDaObservacao li { margin: 0; padding: 0; }
+.metaDaObservacao { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); }
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+}
 .numero {
   display: flex;
   flex-direction: column;
   gap: var(--esp-1);
   padding: var(--esp-3) var(--esp-4);
-  border-radius: 12px;
+  border-radius: var(--radius-linha);
   background: var(--surface-2);
+  min-width: 0;
 }
-.numero dt { font-size: 12px; font-weight: 700; color: var(--muted); }
-.numero dd { margin: 0; font-size: 22px; font-weight: 800; }
+.numero dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-size: var(--text-footnote);
+  line-height: var(--text-footnote--line-height);
+  font-weight: 600;
+  color: var(--muted);
+}
+.numero dt > svg { flex: none; width: 16px; height: 16px; }
+.numero dd { margin: 0; font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.numerosMenores .numero dd { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); }
 
 .ultimas {
   display: flex;
@@ -137,15 +235,15 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
 }
 .ultima { display: flex; align-items: center; gap: var(--esp-3); }
 
 .pergunta { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDaPergunta { font-weight: 800; }
+.tituloDaPergunta { font-weight: 600; }
 
-.remover { display: flex; justify-content: flex-end; }
+.remover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 /* o perfil (papel e competência) */
 .perfil {
@@ -159,19 +257,78 @@
 }
 .seletores {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--esp-3) var(--esp-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--esp-4);
 }
-.seletor { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; }
-
-/* o formulário de pessoa nova, no alto da lista */
-.novaPessoa { display: flex; flex-direction: column; gap: var(--esp-3); margin-bottom: var(--esp-4); }
+/* os cinco seletores do perfil: grade de 3 (3 + 2, sem órfão sozinho); estreito, uma coluna */
+.seletoresDoPerfil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .seletoresDoPerfil { grid-template-columns: minmax(0, 1fr); } }
 
 /* carregando o dossiê: o avatar e os blocos dos números */
 .avatarEsqueleto { width: 56px; height: 56px; flex: none; border-radius: 50%; }
 .esqueletoDoDossie { display: flex; flex-direction: column; gap: var(--esp-3); }
-.blocoEsqueleto { height: 64px; border-radius: 12px; }
+.blocoEsqueleto { height: 64px; border-radius: var(--radius-linha); }
 
-@media (max-width: 760px) {
-  .seletores { grid-template-columns: 1fr; }
+/* ---------- o pódio ----------
+   Compacto (16/12/2026): uma faixa baixa. No computador, o título e o desempate à esquerda e os
+   degraus à direita; no celular, um embaixo do outro. O segundo à esquerda, o primeiro no meio e
+   mais alto (com a coroa), o terceiro à direita. A base de cada degrau é um bloco inteiro dentro do
+   cartão (nada cortado pela borda), com a posição; a altura diz a posição. Coroa em --ouro. */
+.podio {
+  container-type: inline-size;
+  margin-bottom: var(--esp-2);
+  padding: var(--esp-5) var(--esp-5) 0;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.corpoDoPodio > .degraus, .corpoDoPodio > .ladoDoPodio { min-width: 0; }
+.ladoDoPodio { display: flex; flex-direction: column; gap: var(--esp-2); margin-bottom: var(--esp-4); }
+.cabecaDoPodio { display: flex; align-items: center; gap: var(--esp-2); }
+.iconeDoPodio { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.tituloDoPodio { margin: 0; font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; color: var(--text); }
+/* o (i) igual ao do Consumo e do Sistema: o ícone Info de contorno, 16 px, sem círculo */
+.botaoDaDica {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: help;
+  transition: color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+.botaoDaDica:hover { color: var(--text); background: var(--hover); }
+.botaoDaDica:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.botaoDaDica > svg { width: 16px; height: 16px; }
+.empate { margin: 0; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
+
+.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--esp-3); margin: 0 auto; padding: 0; list-style: none; width: 100%; max-width: 640px; }
+.degrau { display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); min-width: 0; }
+.degrauVazio { min-height: 1px; }
+.pessoaDoPodio {
+  display: flex; flex-direction: column; align-items: center; gap: var(--esp-1);
+  max-width: 100%; padding: var(--esp-1) var(--esp-2); border: 0; border-radius: var(--radius-linha); background: transparent;
+  color: var(--text); font: inherit; cursor: pointer;
+  transition: transform var(--dur-entrada) var(--curva-mola), background-color var(--dur-rapida) var(--curva-entrada);
+}
+.pessoaDoPodio:hover { transform: translateY(-2px); background: var(--hover); }
+.pessoaDoPodio:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.fotoDoPodio { position: relative; display: inline-flex; padding-top: var(--esp-3); }
+.coroa { position: absolute; top: calc(var(--esp-2) * -1); left: 50%; width: 26px; height: 26px; transform: translateX(-50%) rotate(-8deg); color: var(--ouro); fill: var(--ouro); }
+.nomeDoPodio { max-width: 100%; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nomeCurto { display: none; }
+.valorDoPodio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.valorDoPodio > span { font-size: var(--text-footnote); font-weight: 500; color: var(--muted); }
+.base {
+  display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: var(--esp-2);
+  border-radius: 16px 16px 0 0; background: var(--surface-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.degrau[data-posicao="1"] .base { height: 80px; background: var(--accent-soft); color: var(--accent-texto); font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); }
+.degrau[data-posicao="2"] .base { height: 56px; }
+.degrau[data-posicao="3"] .base { height: 40px; }
+/* o pódio centralizado: o título em cima, à esquerda, e os degraus no meio, encostados na base do
+   cartão (como um pódio de verdade) */
+/* estreito (celular): o primeiro nome, para os três caberem numa linha só, iguais */
+@container (max-width: 520px) {
+  .nomeInteiro { display: none; }
+  .nomeCurto { display: inline; }
 }

@@ -1,0 +1,53 @@
+.seletor {
+  position: fixed;
+  right: var(--esp-4);
+  top: var(--esp-4);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-1) var(--esp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-botao);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  opacity: 0.85;
+}
+
+.seletor:hover,
+.seletor:focus-within {
+  opacity: 1;
+}
+
+.selo {
+  padding: var(--esp-meio) var(--esp-2);
+  border-radius: 999px;
+  background: var(--aviso-soft);
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.rotulo {
+  color: var(--muted);
+}
+
+.campo {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--radius-linha);
+  padding: var(--esp-meio) var(--esp-1);
+}
+
+.campo:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+}
+
+/* no celular, logo acima da barra de baixo, longe da marca */
+@media (max-width: 767px) {
+  .seletor { top: auto; bottom: calc(var(--esp-9) + var(--esp-7)); }
+}

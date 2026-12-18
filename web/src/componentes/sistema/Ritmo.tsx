@@ -1,9 +1,10 @@
 'use client';
 
-// O assunto Ritmo da revisão: de quanto em quanto tempo o motor olha o GitHub, se a rodada nova
+// O assunto Ritmo: de quanto em quanto tempo o motor olha o GitHub, se a rodada nova
 // continua a conversa da anterior, e se a contestação do autor é analisada sozinha
 // (src/sistema/ritmo.ts). O salvar manda a POST /api/settings só as chaves que a pessoa alterou
 // nesta edição, e a resposta é conferida. Nenhuma das três muda o que o motor publica.
+import { NativeSelect, Switch } from '@biudtech/ui';
 import { useEffect, useId } from 'react';
 import { ui } from '@/componentes/ui';
 import type { ConfigDoSistema } from '@/contratos/sistema';
@@ -14,9 +15,9 @@ import {
   type Ritmo as Chaves,
 } from '@/sistema/ritmo';
 import type { ControleDeAcoes } from '../radar/useAcoes';
+import { Grupo, LinhaDeAjuste } from './Ajustes';
 import { PeDoFormulario, type UltimoSalvar } from './Formulario';
 import { useRascunho } from './useRascunho';
-import estilos from './Sistema.module.css';
 
 export const ALVO_DO_RITMO = 'sistema:ritmo';
 const igual = (chaves: Chaves): Chaves => chaves;
@@ -32,15 +33,9 @@ interface PropsDoEditor {
 
 function Opcao({ id, rotulo, efeito, marcado, aoMudar }: { id: string; rotulo: string; efeito: string; marcado: boolean; aoMudar(valor: boolean): void }) {
   return (
-    <div className={estilos.ajuste}>
-      <div className={estilos.opcao}>
-        <input id={id} type="checkbox" checked={marcado} aria-describedby={`${id}-efeito`} onChange={(evento) => aoMudar(evento.target.checked)} />
-        <div>
-          <label htmlFor={id}>{rotulo}</label>
-          <p id={`${id}-efeito`} className={ui.mini}>{efeito}</p>
-        </div>
-      </div>
-    </div>
+    <LinhaDeAjuste rotulo={rotulo} htmlFor={id} explicacao={efeito} idDaDescricao={`${id}-efeito`}>
+      <Switch id={id} checked={marcado} aria-describedby={`${id}-efeito`} onCheckedChange={aoMudar} />
+    </LinhaDeAjuste>
   );
 }
 
@@ -59,21 +54,18 @@ function EditorDoRitmo({ chaves, controle, impedimento, aoMudar, ultimo }: Props
 
   return (
     <>
-      <div className={estilos.ajuste}>
-        <div className={estilos.campo}>
-          <label className={ui.rotulo} htmlFor={idDoIntervalo}>Checar o GitHub a cada</label>
-          <select id={idDoIntervalo} className={ui.campo} value={String(rascunho.intervalSeconds)} aria-describedby={`${idDoIntervalo}-efeito`} onChange={(evento) => editar({ ...rascunho, intervalSeconds: Number(evento.target.value) })}>
+      <Grupo>
+        <LinhaDeAjuste rotulo="Checar o GitHub a cada" htmlFor={idDoIntervalo} explicacao={`${EFEITO_DO_INTERVALO} Commit novo no meio de uma revisão: o review do commit antigo nunca é publicado, e o PR volta à fila para o head novo.`} idDaDescricao={`${idDoIntervalo}-efeito`} largo>
+          <NativeSelect id={idDoIntervalo} size="sm" value={String(rascunho.intervalSeconds)} aria-describedby={`${idDoIntervalo}-efeito`} onChange={(evento) => editar({ ...rascunho, intervalSeconds: Number(evento.target.value) })}>
             {INTERVALOS.map((s) => <option key={s} value={s}>{textoDoIntervalo(s)}</option>)}
             {!(INTERVALOS as readonly number[]).includes(rascunho.intervalSeconds) ? (
               <option value={rascunho.intervalSeconds}>{textoDoIntervalo(rascunho.intervalSeconds)}{intervaloValido(rascunho.intervalSeconds) ? ' (definido no motor)' : ' (fora da faixa que esta tela conhece)'}</option>
             ) : null}
-          </select>
-          <p id={`${idDoIntervalo}-efeito`} className={ui.mini}>{EFEITO_DO_INTERVALO}</p>
-        </div>
-      </div>
-      <Opcao id={idDaRetomada} rotulo="Retomar a sessão na rodada nova" efeito={EFEITO_DA_RETOMADA} marcado={rascunho.reReviewResume} aoMudar={(valor) => editar({ ...rascunho, reReviewResume: valor })} />
-      <Opcao id={idDaContestacao} rotulo="Analisar sozinho a contestação do autor" efeito={EFEITO_DA_CONTESTACAO} marcado={rascunho.autoPushback} aoMudar={(valor) => editar({ ...rascunho, autoPushback: valor })} />
-      <p className={ui.mini}>Commit novo no meio de uma revisão não tem ajuste: o review do commit antigo nunca é publicado, e o PR volta à fila para o head novo.</p>
+          </NativeSelect>
+        </LinhaDeAjuste>
+        <Opcao id={idDaRetomada} rotulo="Retomar a sessão anterior" efeito={EFEITO_DA_RETOMADA} marcado={rascunho.reReviewResume} aoMudar={(valor) => editar({ ...rascunho, reReviewResume: valor })} />
+        <Opcao id={idDaContestacao} rotulo="Analisar contestações" efeito={EFEITO_DA_CONTESTACAO} marcado={rascunho.autoPushback} aoMudar={(valor) => editar({ ...rascunho, autoPushback: valor })} />
+      </Grupo>
 
       <PeDoFormulario
         oQue="o ritmo da revisão"
@@ -87,7 +79,6 @@ function EditorDoRitmo({ chaves, controle, impedimento, aoMudar, ultimo }: Props
         acao={acao}
         controle={controle}
         ultimo={ultimo}
-        nota="O salvar manda só as chaves que você alterou aqui: o que outra pessoa mudou nas outras não é desfeito."
       />
     </>
   );
@@ -103,6 +94,6 @@ interface Props {
 
 export function Ritmo({ config, controle, impedimento, aoMudar, ultimo }: Props) {
   const chaves = ritmoDe(config);
-  if (!chaves) return <p className={ui.nota}>Atenção: o motor não mandou as chaves do ritmo a esta tela (intervalo da checagem, retomada e contestação). Sem o valor de agora não há de onde editar.</p>;
+  if (!chaves) return <p className={ui.nota}>Atenção: o motor não mandou as chaves do ritmo a esta tela.</p>;
   return <EditorDoRitmo chaves={chaves} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />;
 }

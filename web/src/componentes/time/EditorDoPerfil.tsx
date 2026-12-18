@@ -6,7 +6,8 @@
 // alterada (comPerfil). Por isso a tela só oferece o salvar com a lista presente e com o
 // estado desta conexão já chegado (motivoQueImpedeSalvar), e avisa quando o perfil mudou no
 // motor com a edição aberta.
-import { useEffect, useId, useRef, useState } from 'react';
+import { Field, FieldLabel, NativeSelect, NativeSelectOption } from '@biudtech/ui';
+import { useEffect, useRef, useState } from 'react';
 import type { Pessoa, PessoasCruas } from '@/contratos/time';
 import { idDa, type Acao } from '@/radar/acoes';
 import { DOMINIOS, NIVEIS, PAPEIS, ehConhecido, type Opcao } from '@/time/taxonomia';
@@ -16,6 +17,7 @@ import type { ControleDeAcoes, ResultadoDaAcao } from '../radar/useAcoes';
 import { Botao, ui } from '../ui';
 import estilos from './Time.module.css';
 import { ResultadoNoItem } from '../radar/ResultadoNoItem';
+import { ComoFunciona } from './ComoFunciona';
 
 interface Rascunho {
   // a marca do perfil do motor de onde este rascunho partiu
@@ -66,8 +68,6 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
   const [rascunho, setRascunho] = useState(() => rascunhoDo(perfil));
   const [relendo, setRelendo] = useState(false);
   const [falhaDaReleitura, setFalhaDaReleitura] = useState('');
-  const idDoPapel = useId();
-  const idDosDominios = useId();
 
   const noMotor = marcaDoPerfil(perfil);
   const editado = marcaDoPerfil({ papel: rascunho.papel, dominios: rascunho.dominios });
@@ -102,34 +102,33 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
 
   return (
     <>
-      <p className={ui.mini}>
+      <ComoFunciona rotulo="Como isto entra na revisão">
         O papel e a competência entram no prompt das revisões dos PRs desta pessoa, no bloco &quot;Perfil do autor&quot;: o papel dá o tom do texto, e a competência por domínio calibra a postura na área em que o PR mexe. Não mudam a decisão: os gates e a política da conta não leem esses campos.
-      </p>
+      </ComoFunciona>
       <fieldset className={estilos.perfil}>
         <legend className={ui.soLeitor}>Papel e competência de @{login}</legend>
-        <div className={estilos.seletores}>
-          <div className={estilos.seletor}>
-            <label className={ui.rotulo} htmlFor={idDoPapel}>Papel</label>
-            <select ref={papel} id={idDoPapel} className={ui.campo} value={rascunho.papel} onChange={(evento) => { setRascunho({ ...rascunho, papel: evento.target.value }); setErroEditado(resultado); }}>
-              <option value="">Sem papel</option>
-              {opcoesCom(PAPEIS, rascunho.papel).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-            </select>
-          </div>
-          {dominios.map(([dominio, rotulo], i) => {
+        <div className={`${estilos.seletores} ${estilos.seletoresDoPerfil}`}>
+          <Field>
+            <FieldLabel>Papel</FieldLabel>
+            <NativeSelect ref={papel} size="sm" value={rascunho.papel} onChange={(evento) => { setRascunho({ ...rascunho, papel: evento.target.value }); setErroEditado(resultado); }}>
+              <NativeSelectOption value="">Sem papel</NativeSelectOption>
+              {opcoesCom(PAPEIS, rascunho.papel).map(([valor, rotulo]) => <NativeSelectOption key={valor} value={valor}>{rotulo}</NativeSelectOption>)}
+            </NativeSelect>
+          </Field>
+          {dominios.map(([dominio, rotulo]) => {
             const nivel = rascunho.dominios[dominio] ?? '';
             return (
-              <div key={dominio} className={estilos.seletor}>
-                <label className={ui.rotulo} htmlFor={`${idDosDominios}-${i}`}>Competência em {rotulo}</label>
-                <select
-                  id={`${idDosDominios}-${i}`}
-                  className={ui.campo}
+              <Field key={dominio}>
+                <FieldLabel>Competência em {rotulo}</FieldLabel>
+                <NativeSelect
+                  size="sm"
                   value={nivel}
                   onChange={(evento) => { setRascunho({ ...rascunho, dominios: { ...rascunho.dominios, [dominio]: evento.target.value } }); setErroEditado(resultado); }}
                 >
-                  <option value="">Sem informação</option>
-                  {opcoesCom(NIVEIS, nivel).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
-                </select>
-              </div>
+                  <NativeSelectOption value="">Sem informação</NativeSelectOption>
+                  {opcoesCom(NIVEIS, nivel).map(([valor, nome]) => <NativeSelectOption key={valor} value={valor}>{nome}</NativeSelectOption>)}
+                </NativeSelect>
+              </Field>
             );
           })}
         </div>
@@ -150,9 +149,9 @@ export function EditorDoPerfil({ login, perfil, cru, ilegiveis, conexao, emDia, 
       {impedimento ? <p className={ui.erro}>Bloqueado: {impedimento}</p> : null}
       {!impedimento && acao ? (
         <>
-          <p className={ui.mini}>
-            O motor guarda os perfis numa lista só, e o salvar a substitui inteira: antes de enviar, a tela relê a lista no motor e manda ela como está lá, com só @{login} alterada. O perfil gravado por outra aba fica; o de @{login} vale o que está neste formulário.
-          </p>
+          <ComoFunciona rotulo="O que o salvar envia">
+            {`O motor guarda os perfis numa lista só, e o salvar a substitui inteira: antes de enviar, a tela relê a lista no motor e manda ela como está lá, com só @${login} alterada. O perfil gravado por outra aba fica; o de @${login} vale o que está neste formulário.`}
+          </ComoFunciona>
           <div className={ui.fila}>
             <Botao
               primario

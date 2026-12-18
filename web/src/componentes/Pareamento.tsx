@@ -144,11 +144,12 @@ export function Pareamento({ app = appDoNavegador, base = BASE_DO_MOTOR }: Props
           </div>
         ) : null}
 
+        {/* o botão principal à direita; a nota do token, discreta, à esquerda */}
         <div className={estilos.acoes}>
+          <span className={estilos.dica}>O token fica só neste navegador.</span>
           <button type="submit" className={`${estilos.botao} ${estilos.primario}`} disabled={enviando}>
             {enviando ? <><Spinner tamanho="p" />Pareando…</> : 'Parear'}
           </button>
-          <span className={estilos.dica}>Nenhum cookie é criado: o token fica guardado só neste navegador.</span>
         </div>
       </form>
     </main>

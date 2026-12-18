@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Postadas hoje no molde do cartão da autoanálise (18/11/2026): a borda pelo que saiu, as pílulas
+// Revisadas hoje no molde do cartão da autoanálise (18/11/2026): a borda pelo que saiu, as pílulas
 // com o detalhe de GET /api/decision e a faixa com todas as etapas feitas.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -49,18 +49,17 @@ function clienteCom(respostas: Record<string, unknown>) {
   return { get } as unknown as Pick<Cliente, 'get'> & { get: typeof get };
 }
 
-const pilulas = (cartao: HTMLElement) => within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem');
-const textos = (cartao: HTMLElement) => pilulas(cartao).map((li) => li.textContent);
+const parecer = (cartao: HTMLElement, texto: string | RegExp) => within(cartao).getByText(texto);
 
-describe('seção Postadas hoje', () => {
+describe('seção Revisadas hoje', () => {
   it('sem nada hoje, diz numa frase curta, e o cabeçalho leva ao Histórico', () => {
     render(<PostadasHoje resolvidas={[resolvida({ resolvedAt: AGORA - 2 * DIA }), resolvida({ id: 'd2', action: 'skip' })]} agora={AGORA} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Postadas hoje' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Revisadas hoje' })).toBeTruthy();
     expect(screen.getByText('Nenhuma revisão postada hoje.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
   });
 
-  it('só as de hoje e publicadas, cada uma com a borda e o parecer do que saiu, dito em texto', () => {
+  it('só as de hoje e publicadas, uma linha que abre por revisão, com o desfecho em ícone e chip na cor do que saiu', () => {
     render(
       <PostadasHoje
         agora={AGORA}
@@ -74,64 +73,62 @@ describe('seção Postadas hoje', () => {
       />,
     );
     const cartoes = screen.getAllByRole('article');
-    expect(cartoes.map((c) => c.getAttribute('data-tom'))).toEqual(['ok', 'falha', 'aviso']);
+    expect(cartoes).toHaveLength(3);
+    expect(cartoes.every((c) => c.getAttribute('data-linha') === 'sim')).toBe(true);
     expect(cartoes[0]?.getAttribute('aria-label')).toBe('dono/repo#12: Aprovação. Publicado automaticamente.');
-    expect(textos(cartoes[0] as HTMLElement)[2]).toBe('✓ParecerAprovado');
-    expect(textos(cartoes[1] as HTMLElement)[2]).toBe('✕ParecerPediu mudanças');
-    expect(textos(cartoes[2] as HTMLElement)[2]).toBe('!ParecerComentado');
-    expect(within(cartoes[0] as HTMLElement).getByText('Revisão postada: aprovada.')).toBeTruthy();
-    expect(within(cartoes[1] as HTMLElement).getByText('Revisão postada: pediu mudanças.')).toBeTruthy();
+    expect(parecer(cartoes[0] as HTMLElement, 'Aprovado').getAttribute('data-tom')).toBe('ok');
+    expect(parecer(cartoes[1] as HTMLElement, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
+    expect(parecer(cartoes[2] as HTMLElement, 'Comentado').getAttribute('data-tom')).toBe('aviso');
   });
 
-  it('a faixa da postada: todas as etapas feitas, sem trilho, a duração das etapas e Ver resultado', () => {
+  it('o título leva ao resultado, o ícone ao GitHub, sem faixa de etapas nem barra', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
-    const faixa = screen.getByRole('group', { name: 'Andamento da revisão de PR #12 de dono/repo' });
-    expect(within(faixa).getAllByRole('listitem').map((li) => li.getAttribute('data-estado'))).toEqual(['feita', 'feita', 'feita', 'feita', 'feita']);
-    expect(within(faixa).queryByRole('progressbar')).toBeNull();
-    expect(within(faixa).getByText('7 min 18 s')).toBeTruthy();
-    expect(within(faixa).getByRole('link', { name: 'Ver resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=d1&pr=dono%2Frepo%2312');
+    expect(screen.queryByRole('group', { name: /^Andamento da revisão/ })).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('link', { name: /, ver o resultado de dono\/repo#12$/ }).getAttribute('href')).toBe('/historico?id=d1&pr=dono%2Frepo%2312');
     expect(screen.getByRole('link', { name: /Abrir no GitHub/ }).getAttribute('href')).toBe(URL);
   });
 
-  it('sem o detalhe, as pílulas dos checks e do card dizem o traço com texto neutro, nunca inventado', () => {
-    render(<PostadasHoje resolvidas={[resolvida({ card: undefined })]} agora={AGORA} />);
-    const cartao = screen.getByRole('article');
-    expect(textos(cartao)).toEqual(['\u2013Checks obrigatóriosSem leitura gravada', '\u2013CardSem card', '✓ParecerAprovado']);
-    expect(pilulas(cartao).slice(0, 2).every((li) => li.getAttribute('data-tom') === 'neutro')).toBe(true);
-  });
-
-  it('com o card e sem os critérios declarados, a pílula diz qual card e que não houve critério', () => {
+  it('sem o detalhe, a linha diz o que o snapshot sabe: o parecer, a hora e o card, sem inventar', () => {
     render(<PostadasHoje resolvidas={[resolvida()]} agora={AGORA} />);
-    expect(textos(screen.getByRole('article'))[1]).toBe('\u2013CardBT-7: critérios não declarados');
+    const cartao = screen.getByRole('article');
+    expect(parecer(cartao, 'Aprovado')).toBeTruthy();
+    expect(within(cartao).getByText(/^revisado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText('card BT-7')).toBeTruthy();
+    // na gaveta, os chips dizem o traço com texto neutro, nunca inventado
+    expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Checks obrigatóriosCI sem registro',
+      'CardCard sem critérios',
+    ]);
   });
 
-  it('com o detalhe de GET /api/decision: checks, critérios, bloqueios, a rodada, o tamanho, o commit e o custo', async () => {
+  it('com o detalhe de GET /api/decision: a rodada, o parecer no chip e o bloqueio embaixo', async () => {
     const cliente = clienteCom({ d1: DETALHE });
     render(<PostadasHoje resolvidas={[resolvida({ action: 'request_changes' })]} cliente={cliente} agora={AGORA} />);
     const cartao = screen.getByRole('article');
-    expect(textos(cartao)[0]).toBe('\u2013Checks obrigatóriosCarregando');
     await act(async () => {});
     expect(cliente.get).toHaveBeenCalledTimes(1);
     expect(cliente.get.mock.calls[0]?.[0]).toBe('/api/decision?key=dono%2Frepo%2312&id=d1');
-    expect(textos(cartao)).toEqual([
-      '✓Checks obrigatóriosVerdes · osv herdado da base',
-      '!Card2 de 3 critérios atendidos',
-      '✕ParecerPediu mudanças · 1 bloqueio',
+    expect(parecer(cartao, 'Pediu mudanças').getAttribute('data-tom')).toBe('ruim');
+    // a gaveta traz os chips dos checks e do card
+    expect(within(within(cartao).getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Checks obrigatóriosCI verde · 1 herdado',
+      'Card2 de 3 critérios',
     ]);
-    expect(within(cartao).getByText(/^3ª rodada · card BT-7 · 14 arquivos, \+612 −148 · postado às \d\d:\d\d$/)).toBeTruthy();
-    expect(within(cartao).getByText('Revisão postada: pediu mudanças, Editar falha sempre com o histórico vazio.')).toBeTruthy();
-    expect(within(cartao).getByText('commit abc1234 · 7 min · US$ 2,84')).toBeTruthy();
-    expect(within(cartao).getByText('7 min 00 s')).toBeTruthy();
+    expect(within(cartao).getByText(/^revisado às \d\d:\d\d$/)).toBeTruthy();
+    expect(within(cartao).getByText('3ª rodada')).toBeTruthy();
+    expect(within(cartao).getByText('card BT-7')).toBeTruthy();
+    expect(within(cartao).getByText(/^Editar falha sempre com o histórico vazio/)).toBeTruthy();
   });
 
-  it('a busca do detalhe que falha não se repete e deixa as pílulas sem dado', async () => {
+  it('a busca do detalhe que falha não se repete e a linha fica com o que o snapshot sabe', async () => {
     const cliente = clienteCom({});
     const { rerender } = render(<PostadasHoje resolvidas={[resolvida()]} cliente={cliente} agora={AGORA} />);
     await act(async () => {});
     rerender(<PostadasHoje resolvidas={[resolvida(), resolvida({ id: 'd2', key: 'dono/repo#13' })]} cliente={cliente} agora={AGORA} />);
     await act(async () => {});
     expect(cliente.get.mock.calls.map(([c]) => new URLSearchParams(String(c).split('?')[1]).get('id'))).toEqual(['d1', 'd2']);
-    expect(textos(screen.getAllByRole('article')[0] as HTMLElement)[0]).toBe('\u2013Checks obrigatóriosSem leitura gravada');
+    expect(parecer(screen.getAllByRole('article')[0] as HTMLElement, 'Aprovado')).toBeTruthy();
   });
 
   it('Revisar de novo manda a URL do PR', () => {

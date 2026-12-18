@@ -22,7 +22,7 @@ describe('escala de espaçamento', () => {
     for (const [nome, valor] of [['meio', '2px'], ['1', '4px'], ['2', '8px'], ['3', '12px'], ['4', '16px'], ['5', '20px'], ['6', '24px'], ['7', '32px'], ['8', '48px'], ['9', '64px']]) {
       expect(GLOBAIS).toContain(`--esp-${nome}: ${valor};`);
     }
-    for (const [nome, passo] of [['secoes', '6'], ['cartoes', '3'], ['cartao', '5'], ['cabecalho', '6']]) expect(GLOBAIS).toContain(`--esp-${nome}: var(--esp-${passo});`);
+    for (const [nome, passo] of [['secoes', '7'], ['cartoes', '3'], ['cartao', '6'], ['cabecalho', '6']]) expect(GLOBAIS).toContain(`--esp-${nome}: var(--esp-${passo});`);
   });
 
   it('nenhum CSS module usa valor solto em px para margin, padding ou gap', () => {

@@ -9,9 +9,11 @@
 // rascunho e o valor que ela viu ao começar), e toda mudança que amplia a publicação
 // automática pergunta antes, dizendo o efeito exato contra o valor atual do motor
 // (confirmacaoDoSistema).
+import { Input, NativeSelect, Switch } from '@biudtech/ui';
+import { Building2, SlidersHorizontal, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ui } from '@/componentes/ui';
+import { Botao, Linha, ui } from '@/componentes/ui';
 import type { ContaRevisora } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import { dataHora } from '@/radar/formato';
@@ -22,6 +24,7 @@ import {
   type Desfecho, type RascunhoDaConta,
 } from '@/sistema/politica';
 import type { ControleDeAcoes } from '../radar/useAcoes';
+import { Grupo, LinhaDeAjuste } from './Ajustes';
 import { Par, PeDoFormulario, type UltimoSalvar } from './Formulario';
 import { useRascunho } from './useRascunho';
 import estilos from './Sistema.module.css';
@@ -47,7 +50,6 @@ function EditorDaConta({ conta, controle, impedimento, aoMudar, ultimo }: PropsD
   const idDoErroDaNova = useId();
   const idDaRevisao = useId();
   const idDosDesfechos = useId();
-  const idDasRegras = useId();
   useEffect(() => {
     aoMudar(alterado);
     return () => aoMudar(false);
@@ -83,67 +85,56 @@ function EditorDaConta({ conta, controle, impedimento, aoMudar, ultimo }: PropsD
 
   return (
     <>
-      <h3 className={estilos.subtitulo}>Organizações monitoradas</h3>
-      <p className={ui.mini}>
-        O motor busca os PRs pedidos à conta só nestas organizações do GitHub. O motor guarda a lista inteira: o salvar manda a lista que ele tem agora, com o que você acrescentou e sem o que você tirou, e ele confere a fila na hora.
-      </p>
-      {rascunho.owners.length ? (
-        <ul className={estilos.orgs} aria-label="Organizações monitoradas">
-          {rascunho.owners.map((org) => (
-            <li key={org} className={estilos.org}>
-              <span>{org}</span>
-              <button type="button" className={`${ui.botao} ${ui.pequeno} ${ui.fantasma}`} aria-label={`Tirar ${org} das organizações monitoradas`} onClick={() => tirar(org)}>
-                Tirar
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={ui.nota}>Atenção: sem organização monitorada o motor não faz busca nenhuma, e a fila fica vazia sem erro.</p>
-      )}
-      <div className={estilos.novaOrg}>
-        <div className={estilos.campo}>
-          <label className={ui.rotulo} htmlFor={idDaNova}>Organização a adicionar</label>
-          <input
-            id={idDaNova}
-            ref={campoDaNova}
-            className={ui.campo}
-            value={nova}
-            maxLength={TETO_DA_ORGANIZACAO}
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={erroDaNova ? true : undefined}
-            aria-describedby={erroDaNova ? idDoErroDaNova : undefined}
-            onChange={(evento) => { setNova(evento.target.value); setErroDaNova(''); }}
-            onKeyDown={(evento) => {
-              if (evento.key !== 'Enter') return;
-              evento.preventDefault();
-              adicionar();
-            }}
-          />
-        </div>
-        <button type="button" className={ui.botao} onClick={adicionar}>Adicionar à lista</button>
-      </div>
+      <Grupo titulo="Organizações monitoradas" icone={<Building2 aria-hidden="true" focusable="false" />} explicacao="O motor só busca os PRs pedidos à conta nestas organizações.">
+        {rascunho.owners.length ? (
+          <ul className={estilos.listaDoGrupo} aria-label="Organizações monitoradas">
+            {rascunho.owners.map((org) => (
+              <li key={org} className={estilos.ajusteLinha}>
+                <span className={estilos.rotuloDaLinha}>{org}</span>
+                <button type="button" className={`${ui.botao} ${ui.pequeno} ${ui.fantasma} ${ui.textoDePerigo}`} aria-label={`Tirar ${org} das organizações monitoradas`} onClick={() => tirar(org)}>
+                  Tirar
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={estilos.linhaDeAviso}>Atenção: sem organização monitorada o motor não faz busca nenhuma.</p>
+        )}
+        <LinhaDeAjuste rotulo="Nova organização" htmlFor={idDaNova} largo>
+          <div className={estilos.campoComBotao}>
+            <Input
+              id={idDaNova}
+              ref={campoDaNova}
+              size="sm"
+              value={nova}
+              maxLength={TETO_DA_ORGANIZACAO}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="nome-da-organizacao"
+              aria-invalid={erroDaNova ? true : undefined}
+              aria-describedby={erroDaNova ? idDoErroDaNova : undefined}
+              onChange={(evento) => { setNova(evento.target.value); setErroDaNova(''); }}
+              onKeyDown={(evento) => {
+                if (evento.key !== 'Enter') return;
+                evento.preventDefault();
+                adicionar();
+              }}
+            />
+            <Botao pequeno fantasma onClick={adicionar}>Adicionar</Botao>
+          </div>
+        </LinhaDeAjuste>
+      </Grupo>
       {erroDaNova ? <p id={idDoErroDaNova} className={ui.erro} role="alert">Erro: {erroDaNova}</p> : null}
 
-      <h3 className={estilos.subtitulo}>Política de aprovação</h3>
-      <p className={ui.mini}>
-        O que o motor faz sozinho com cada PR pedido à conta. O revisor é autônomo: toda publicação passa antes pelos gates do motor, e aqui se escolhe o que acontece com o que passou. Quem diz se a revisão saiu limpa, com ressalvas ou reprovada é o motor.
-      </p>
-      <div className={estilos.opcao}>
-        <input
-          id={idDaRevisao}
-          type="checkbox"
-          checked={rascunho.autoReview === true}
-          aria-describedby={`${idDaRevisao}-efeito`}
-          onChange={(evento) => editar({ ...rascunho, autoReview: evento.target.checked })}
-        />
-        <div>
-          <label htmlFor={idDaRevisao}>Revisão automática</label>
-          <p id={`${idDaRevisao}-efeito`} className={ui.mini}>{efeitoDaRevisaoAutomatica(rascunho.autoReview)}</p>
-        </div>
-      </div>
-      <div className={estilos.desfechos}>
+      <Grupo titulo="Política de aprovação" icone={<SlidersHorizontal aria-hidden="true" focusable="false" />} explicacao={fraseDaPolitica(conta)}>
+        <LinhaDeAjuste rotulo="Revisão automática" htmlFor={idDaRevisao} explicacao={efeitoDaRevisaoAutomatica(rascunho.autoReview)} idDaDescricao={`${idDaRevisao}-efeito`}>
+          <Switch
+            id={idDaRevisao}
+            checked={rascunho.autoReview === true}
+            aria-describedby={`${idDaRevisao}-efeito`}
+            onCheckedChange={(ligado) => editar({ ...rascunho, autoReview: ligado })}
+          />
+        </LinhaDeAjuste>
         {DESFECHOS.map((campo, i) => {
           const opcoes = OPCOES_DA_TELA[campo];
           // Com o limpo em espera (só pode vir do motor) o com ressalvas é MOSTRADO em espera,
@@ -153,12 +144,13 @@ function EditorDaConta({ conta, controle, impedimento, aoMudar, ultimo }: PropsD
           const idDoCampo = `${idDosDesfechos}-${i}`;
           let efeito = mostrado === '' ? 'O motor não mandou este campo.' : efeitoDoDesfecho(campo, mostrado);
           if (travado) efeito = notaDasRessalvasTravadas(rascunho);
+          // a linha curta só aparece quando o valor não é o de sempre (publicar sozinho)
+          const curta = travado ? 'Em espera enquanto a revisão limpa esperar.' : mostrado === 'wait' ? 'Esperar só volta pelo arquivo ou pela API.' : mostrado === '' ? 'O motor não mandou este campo.' : undefined;
           return (
-            <div key={campo} className={estilos.campo}>
-              <label className={ui.rotulo} htmlFor={idDoCampo}>{ROTULO_DO_DESFECHO[campo]}</label>
-              <select
+            <LinhaDeAjuste key={campo} rotulo={ROTULO_DO_DESFECHO[campo]} htmlFor={idDoCampo} descricao={curta} explicacao={efeito} idDaDescricao={`${idDoCampo}-efeito`} largo>
+              <NativeSelect
                 id={idDoCampo}
-                className={ui.campo}
+                size="sm"
                 value={mostrado}
                 disabled={travado}
                 aria-describedby={`${idDoCampo}-efeito`}
@@ -169,22 +161,26 @@ function EditorDaConta({ conta, controle, impedimento, aoMudar, ultimo }: PropsD
                 {mostrado === 'wait' ? <option value="wait" disabled>{rotuloDoValor(campo, 'wait')}</option> : null}
                 {opcoes.map((opcao) => <option key={opcao} value={opcao}>{rotuloDoValor(campo, opcao)}</option>)}
                 {mostrado !== '' && mostrado !== 'wait' && !opcoes.includes(mostrado) ? <option value={mostrado}>{rotuloDoValor(campo, mostrado)}</option> : null}
-              </select>
-              <p id={`${idDoCampo}-efeito`} className={ui.mini}>{efeito}</p>
-            </div>
+              </NativeSelect>
+            </LinhaDeAjuste>
           );
         })}
-      </div>
+      </Grupo>
 
-      <h3 className={estilos.subtitulo} id={idDasRegras}>Regras fixas do motor</h3>
-      <ul className={estilos.regrasFixas} aria-labelledby={idDasRegras}>
-        {REGRAS_FIXAS.map((regra) => (
-          <li key={regra.titulo}>
-            <strong>{regra.titulo}.</strong> {regra.efeito}
-          </li>
-        ))}
-      </ul>
-      <p className={ui.mini}>Não são configuração: valem sempre, e não mudam por aqui nem pelo arquivo do motor.</p>
+      <Linha className={estilos.recolhido} resumo="Regras fixas do motor">
+        <p className={estilos.descricaoDaLinha}>Valem sempre: não são configuração.</p>
+        <ul className={estilos.listaDoGrupo} aria-label="Regras fixas do motor">
+          {REGRAS_FIXAS.map((regra) => (
+            <li key={regra.titulo} className={estilos.ajusteLinha}>
+              <div className={estilos.textoDaLinha}>
+                <span className={estilos.rotuloDaLinha}>{regra.titulo}.</span>
+                {' '}
+                <p className={estilos.descricaoDaLinha}>{regra.efeito}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Linha>
 
       <PeDoFormulario
         oQue="a conta e a política"
@@ -198,7 +194,6 @@ function EditorDaConta({ conta, controle, impedimento, aoMudar, ultimo }: PropsD
         acao={acao}
         controle={controle}
         ultimo={ultimo}
-        nota="O salvar manda só os campos que você alterou nesta edição, e o motor aplica sobre a conta que ele tem agora: o que outra pessoa mudou nos outros campos não é desfeito. Das organizações vai a lista que o motor tem agora, com o que você acrescentou e sem o que você tirou."
       />
     </>
   );
@@ -217,26 +212,26 @@ export function ContaEPolitica({ conta, controle, impedimento, aoMudar, ultimo }
   if (!conta) return <p className={ui.nota}>Atenção: o motor não mandou a conta revisora a esta tela.</p>;
   return (
     <>
-      <p className={estilos.frase}>{fraseDaPolitica(conta)}</p>
-      <dl className={estilos.pares}>
-        <Par nome="Conta revisora">{conta.user ? `@${conta.user}` : 'O motor ainda não tem conta revisora.'}</Par>
-        <Par nome="Token do GitHub">{textoDoToken(conta.tokenOk)}</Par>
-        {conta.limiteGhAte ? <Par nome="Limite do GitHub">As buscas estão paradas até {dataHora(conta.limiteGhAte) || 'hora não informada'}.</Par> : null}
-        {conta.limitePlanoAte ? <Par nome="Limite do plano do Claude">A assinatura está no limite até {dataHora(conta.limitePlanoAte) || 'hora não informada'}.</Par> : null}
-      </dl>
-      <p className={ui.mini}>
-        O login da conta e o token do GitHub não mudam por esta tela: o login vem do arquivo de configuração ou do gh, e o token fica só no motor. Do token o motor informa a presença, não a validade: se ele vale, quem diz é o GitHub na próxima busca.
-      </p>
+      <Grupo titulo="Conta" icone={<UserCheck aria-hidden="true" focusable="false" />}>
+        <dl className={estilos.pares}>
+          <Par nome="Conta revisora">{conta.user ? `@${conta.user}` : 'O motor ainda não tem conta revisora.'}</Par>
+          <Par nome="Token do GitHub" explicacao="O login e o token vêm do motor e não mudam por aqui. Do token o motor informa a presença, não a validade.">{textoDoToken(conta.tokenOk)}</Par>
+          {conta.limiteGhAte ? <Par nome="Limite do GitHub">Buscas paradas até {dataHora(conta.limiteGhAte) || 'hora não informada'}.</Par> : null}
+          {conta.limitePlanoAte ? <Par nome="Limite do plano do Claude">No limite até {dataHora(conta.limitePlanoAte) || 'hora não informada'}.</Par> : null}
+        </dl>
+      </Grupo>
       {conta.regrasDeReview > 0 ? (
         <p className={ui.nota}>
-          Aviso: a conta tem regra de review própria para {conta.regrasDeReview} {conta.regrasDeReview === 1 ? 'organização' : 'organizações'} (automático ou manual, por organização ou autor). Essas regras decidem quem é revisado sozinho antes da revisão automática abaixo: veja e mude em <Link href={rotaDoAssunto('regras')}>Regras por organização e autor</Link>.
+          <span>
+            {conta.regrasDeReview === 1 ? '1 organização tem regra própria' : `${conta.regrasDeReview} organizações têm regra própria`}, que vem antes desta política. <Link href={rotaDoAssunto('regras')}>Ver regras</Link>
+          </span>
         </p>
       ) : null}
       {conta.user ? (
         <EditorDaConta conta={conta} controle={controle} impedimento={impedimento} aoMudar={aoMudar} ultimo={ultimo} />
       ) : (
         <p className={ui.vazio}>
-          Sem conta revisora não há política a editar: o motor recusa a edição. A conta nasce quando o motor detecta o login do gh, ou do arquivo de configuração.
+          Sem conta revisora não há política a editar. Ela nasce quando o motor detecta o login do gh.
         </p>
       )}
     </>

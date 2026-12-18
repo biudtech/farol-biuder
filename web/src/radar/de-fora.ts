@@ -3,7 +3,7 @@
 // quando o PR volta à fila. Quando volta é a regra que o motor já tem para cada motivo (o
 // destrave por commit ou pedido novo, a caducidade da label, a regra e o liga e desliga do
 // Sistema), dita em texto, sem relógio e sem decidir nada.
-import { MOTIVOS_DE_FORA, type Decisivo, type MotivoDeFora, type PrDeFora } from '@/contratos/de-fora';
+import { MOTIVOS_DE_FORA, type Decisivo, type PrDeFora } from '@/contratos/de-fora';
 import { dataHora, fraseDaParada } from './formato';
 
 // A cor do destaque, que repete o título em texto: decisão de gente é o time trabalhando (ok),
@@ -16,17 +16,6 @@ export interface FraseDoMotivo {
   detalhe: string;
   volta: string;
 }
-
-// O nome de cada filtro do painel.
-export const ROTULO_DO_FILTRO: Readonly<Record<MotivoDeFora, string>> = {
-  estacionado: 'Parado por falha',
-  outra_conta: 'Outra conta revisando',
-  decisao_de_gente: 'Revisado por gente',
-  pedido_retirado: 'Pedido retirado',
-  regra_manual: 'Regra: só no clique',
-  auto_desligado: 'Revisar sozinho desligado',
-  ignorado: 'Ignorado',
-};
 
 const NO_PROXIMO_COMMIT = 'Volta à fila no próximo commit.';
 
@@ -139,19 +128,8 @@ export function fraseDoMotivo(item: PrDeFora, fuso?: string): FraseDoMotivo {
   }
 }
 
-export interface ContagemDoMotivo {
-  motivo: MotivoDeFora;
-  rotulo: string;
-  n: number;
-}
-
-// Os filtros do painel: um por motivo com PR, na ordem de precedência do motor.
-export function contarPorMotivo(itens: readonly PrDeFora[]): ContagemDoMotivo[] {
-  return MOTIVOS_DE_FORA
-    .map((motivo) => ({ motivo, rotulo: ROTULO_DO_FILTRO[motivo], n: itens.filter((i) => i.motivo === motivo).length }))
-    .filter((c) => c.n > 0);
-}
-
-export function filtrarDeFora(itens: readonly PrDeFora[], motivo: MotivoDeFora | null): readonly PrDeFora[] {
-  return motivo === null ? itens : itens.filter((i) => i.motivo === motivo);
+// A lista do painel, sempre inteira: os PRs do mesmo motivo juntos, na ordem de precedência do
+// motor (MOTIVOS_DE_FORA); dentro do mesmo motivo, a ordem em que chegaram.
+export function agruparPorMotivo(itens: readonly PrDeFora[]): readonly PrDeFora[] {
+  return MOTIVOS_DE_FORA.flatMap((motivo) => itens.filter((i) => i.motivo === motivo));
 }

@@ -61,7 +61,13 @@ test('o job da imagem constrói e prova, e nada no workflow publica', () => {
   assert.match(workflow, /bash tools\/provar-imagem\.sh farol-biuder-motor:ci/);
   // sem push, sem login em registro e sem permissão de escrita em lugar nenhum
   assert.doesNotMatch(workflow, /docker (push|login)|--push|packages: write|id-token: write|contents: write|secrets\./);
-  assert.equal((workflow.match(/^\s+permissions:$/gm) || []).length + (workflow.match(/^permissions:$/gm) || []).length, 2, 'só o do topo e o do job da imagem');
+  // quatro blocos: o do topo, o do job da imagem e os dos dois jobs que instalam o front, que
+  // ganham só a leitura de pacotes (o Design System @biudtech/ui vem do GitHub Packages), com o
+  // token do próprio run e nunca um segredo cadastrado
+  assert.equal((workflow.match(/^\s+permissions:$/gm) || []).length + (workflow.match(/^permissions:$/gm) || []).length, 4, 'o do topo, o da imagem e os dos dois jobs que instalam o front');
+  assert.equal((workflow.match(/^      packages: read$/gm) || []).length, 2, 'leitura de pacotes só nos jobs web e pacote-do-front');
+  assert.equal((workflow.match(/NODE_AUTH_TOKEN: \$\{\{ github\.token \}\}/g) || []).length, 2);
+  assert.doesNotMatch(workflow, /^\s+[\w-]+: write\s*$|write-all/m, 'nenhuma permissão de escrita');
   // as ações são as que o arquivo já usava, na mesma versão, mais o upload do pacote do front,
   // que fica como artefato do próprio run e não vai para registro nenhum
   const acoes = [...new Set([...workflow.matchAll(/uses: (\S+)/g)].map((m) => m[1]))].sort();

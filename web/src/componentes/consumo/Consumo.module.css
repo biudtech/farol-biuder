@@ -1,122 +1,95 @@
-/* A tela Consumo, no redesenho (lote 5). Página, linha que abre, botão, cartão, nota, erro e
+/* A tela Consumo, no redesenho (lote 5; no padrão do Radar desde 16/12/2026). Página, linha que abre, botão, cartão, nota, erro e
    esqueleto vêm de src/componentes/ui; aqui fica só o que é desta tela. Só as variáveis de
    globals.css, nos pares que src/tema/contraste.test.ts confere: as barras são --accent sobre o
    trilho --surface-2, o contorno do que está escolhido é --foco, os rótulos são --muted e o texto
    é --text, sobre --surface. Largura e altura de barra são atributos do SVG: a CSP recusa o
    atributo style. */
 
-/* ---------- topo: os períodos prontos ---------- */
-.periodos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-1);
-  padding: var(--esp-1);
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.periodo {
-  min-height: 40px;
-  padding: var(--esp-2) var(--esp-4);
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.periodo:hover:not(:disabled) { background: var(--hover); }
-.periodo[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 800; }
-.periodo:disabled { cursor: default; opacity: .6; }
-.periodo:focus-visible, .botaoDeBarra:focus-visible, .nomeClicavel:focus-visible, .abrir:focus-visible, .tirar:focus-visible {
+/* ---------- topo: os períodos prontos (Chip do DS) ---------- */
+.periodos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-2); }
+.botaoDeBarra:focus-visible, .nomeClicavel:focus-visible, .tirar:focus-visible, .botaoDaDica:focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
-/* ---------- a barra de filtros ---------- */
+/* ---------- a busca e o Filtrar (os filtros secundários ficam recolhidos no painel) ---------- */
 .filtros {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-3) var(--esp-3);
-  padding: var(--esp-4) var(--esp-4);
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  align-items: flex-start;
+  gap: var(--esp-2);
 }
-.campoDaBusca { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
-.campoDoFiltro { flex: 0 1 180px; min-width: 140px; display: flex; flex-direction: column; gap: var(--esp-2); }
-.outroPeriodo { flex: 1 1 100%; }
-.outroPeriodo > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 700; padding: var(--esp-1) 0; }
-.datas {
+.campoDaBusca { position: relative; flex: 1 1 auto; max-width: 480px; min-width: 0; display: flex; flex-direction: column; }
+.lupa { position: absolute; left: var(--esp-4); top: var(--esp-3); width: 20px; height: 20px; color: var(--muted); pointer-events: none; z-index: 1; }
+.campoComLupa { padding-left: calc(var(--esp-4) + var(--esp-5) + var(--esp-2)); }
+.painelDeFiltros { gap: var(--esp-4); }
+.campoDoFiltro { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.rotuloDoFiltro { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--text); }
+.periodoDoFiltro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--esp-3);
-  padding-top: var(--esp-2);
+  margin: 0;
+  padding: var(--esp-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--borda-suave);
+  min-width: 0;
 }
-.erroDoCampo { color: var(--danger-texto); font-size: 13px; font-weight: 600; }
+.legendaDoPeriodo {
+  float: left;
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: 0;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
+  color: var(--text);
+}
+.erroDoCampo { color: var(--danger-texto); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 
 /* as pílulas dos filtros ativos, cada uma com o botão que a tira */
-.ativos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: 13px; }
-.filtrando { font-weight: 700; color: var(--muted); }
+.ativos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .tirar {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
-  min-height: 36px;
-  padding: var(--esp-2) var(--esp-3);
+  gap: var(--esp-1);
+  min-height: 32px;
+  padding: var(--esp-1) var(--esp-2) var(--esp-1) var(--esp-3);
   border: 0;
   border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
+  background: var(--accent-soft);
+  color: var(--accent-texto);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   cursor: pointer;
 }
+.tirar:hover { background: var(--hover); }
+.xDaPilula { width: 16px; height: 16px; flex: none; }
 
 /* ---------- avisos ---------- */
-.novas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); }
-
-/* ---------- os números ---------- */
-.numeros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--esp-cartoes);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.numeroCartao {
+.novas {
   display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  padding: var(--esp-cartao);
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius);
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  color: var(--muted);
 }
-.rotuloDoNumero { font-size: 13px; font-weight: 700; color: var(--muted); }
-.numero {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.notaDoNumero { font-size: 12px; font-weight: 600; color: var(--apagado); }
+.textoDoAlerta { flex: 1 1 auto; min-width: 0; }
+
+/* ---------- os números (KpiStrip do DS) ---------- */
+.numeros { min-width: 0; }
+.iconeDoNumero { display: inline-flex; color: var(--muted); }
+.iconeDoNumero svg { width: 16px; height: 16px; }
 
 /* ---------- blocos lado a lado ---------- */
-.bloco { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDoBloco { margin: 0; font-size: 18px; font-weight: 800; }
+.bloco { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
 .grade2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: var(--esp-4);
+  align-items: stretch;
+  gap: var(--esp-cartoes);
 }
 .painel {
   display: flex;
@@ -125,10 +98,34 @@
   min-width: 0;
   padding: var(--esp-cartao);
   background: var(--surface);
-  border: 1.5px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }
-.tituloDoPainel { margin: 0; font-size: 16px; font-weight: 800; }
+
+/* o título de cada bloco: ícone, texto, o (i) da dica e o extra à direita */
+.cabecaDoPainel { display: flex; align-items: center; gap: var(--esp-2); min-height: 32px; }
+.iconeDoTitulo { display: inline-flex; flex: none; color: var(--muted); }
+.iconeDoTitulo svg { width: 20px; height: 20px; }
+.tituloDoPainel { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; text-wrap: balance; }
+.tituloDoPainel:focus { outline: none; }
+.tituloDoPainel:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
+.botaoDaDica {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.botaoDaDica:hover { background: var(--hover); color: var(--text); }
+.botaoDaDica svg { width: 16px; height: 16px; }
+.extraDoTitulo { margin-left: auto; display: inline-flex; align-items: center; gap: var(--esp-2); }
+.iconeDoBotao { width: 16px; height: 16px; }
 
 /* ---------- o plano de cada perfil ---------- */
 .perfis {
@@ -141,39 +138,50 @@
 }
 .perfil[data-tom="marca"] { border-color: var(--accent); }
 .topoDoPerfil { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
-.nomeDoPerfil { margin: 0; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.nomeDoPerfil { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; overflow-wrap: anywhere; }
 .janela { display: flex; flex-direction: column; gap: var(--esp-2); }
-.textoDaJanela { display: flex; justify-content: space-between; gap: var(--esp-3); font-size: 13px; }
-.textoDaJanela span:last-child { color: var(--muted); text-align: right; }
+.textoDaJanela { display: flex; justify-content: space-between; gap: var(--esp-3); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.textoDaJanela > span:first-child { font-weight: 600; }
+.textoDaJanela > span:last-child { color: var(--muted); text-align: right; }
+.nomeDaJanela { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 /* ---------- a barra horizontal (SVG) ---------- */
-.trilho { display: block; width: 100%; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.trilho { display: block; width: 100%; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .trilho svg { display: block; width: 100%; height: 100%; }
 .cheio { fill: var(--accent); }
+/* neutra por padrão nas quebras; o azul fica só na maior; aviso e perigo só no uso do plano */
+.cheio[data-tom="neutro"] { fill: var(--neutro); }
+.cheio[data-tom="aviso"] { fill: var(--aviso); }
+.cheio[data-tom="perigo"] { fill: var(--danger); }
+.trilho[data-fina] { height: 4px; }
 
-/* uma linha de quebra: nome, barra e valor */
-.quebras { display: flex; flex-direction: column; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
+/* uma linha de quebra: o nome e o valor em cima, a barra fina embaixo (no molde do BarList do DS) */
+.quebras { display: flex; flex-direction: column; gap: var(--esp-4); margin: 0; padding: 0; list-style: none; }
 .quebra {
   display: grid;
-  grid-template-columns: minmax(0, 150px) minmax(60px, 1fr) auto;
-  gap: var(--esp-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nome valor" "barra barra" "nota nota";
+  gap: var(--esp-1) var(--esp-3);
   align-items: center;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
-.nomeDaQuebra { font-weight: 700; overflow-wrap: anywhere; }
-.valorDaQuebra { color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.valorDaQuebra b { color: var(--text); }
-.notaDaQuebra { grid-column: 1 / -1; margin-top: calc(-1 * var(--esp-2)); }
+.quebra > :first-child { grid-area: nome; justify-self: start; }
+.quebra > .trilho { grid-area: barra; }
+.nomeDaQuebra { font-weight: 600; overflow-wrap: anywhere; }
+.valorDaQuebra { grid-area: valor; color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.valorDaQuebra b { color: var(--text); font-weight: 600; }
+.notaDaQuebra { grid-area: nota; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
 .nomeClicavel {
-  min-height: 40px;
-  padding: var(--esp-2) var(--esp-2);
+  min-height: 32px;
+  margin: calc(-1 * var(--esp-1)) calc(-1 * var(--esp-2));
+  padding: var(--esp-1) var(--esp-2);
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--link);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 600;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -183,10 +191,12 @@
 
 /* ---------- custo por dia ---------- */
 .dias {
+  flex: 1 1 auto;
   display: flex;
   align-items: stretch;
-  gap: var(--esp-1);
-  height: 200px;
+  gap: var(--esp-meio);
+  min-height: 200px;
+  border-bottom: 1px solid var(--borda-suave);
 }
 .botaoDeBarra {
   flex: 1 1 0;
@@ -205,49 +215,77 @@
   cursor: pointer;
 }
 .botaoDeBarra:hover { background: var(--hover); }
-.colunaDaBarra { flex: 1 1 auto; width: 100%; max-width: 40px; display: flex; align-items: flex-end; min-height: 0; }
+.colunaDaBarra { flex: 1 1 auto; width: 100%; max-width: 8px; display: flex; align-items: flex-end; min-height: 0; }
 .colunaDaBarra svg { display: block; width: 100%; height: 100%; }
 .barraDoDia { fill: var(--accent); }
+/* só o dia mais caro fica em azul; os outros, neutros */
+.barraDoDia[data-neutra] { fill: var(--neutro); }
 .botaoDeBarra[aria-pressed="true"] .barraDoDia { fill: var(--text); }
 .botaoDeBarra[aria-pressed="true"] { outline: 2px solid var(--foco); outline-offset: 1px; }
-.valorDoDia { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.rotuloDoDia { font-size: 12px; font-weight: 700; white-space: nowrap; min-height: 16px; }
+.valorDoDia { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.rotuloDoDia { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; white-space: nowrap; min-height: 16px; }
 
-/* ---------- cada sessão ---------- */
-.topoDasSessoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
-.abrir {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-  min-height: 40px;
-  padding: var(--esp-2) var(--esp-2);
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
+/* ---------- cada sessão e as revisões que não publicaram: a lista agrupada do Radar ---------- */
+.grupo {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
 }
-.seta { transition: transform .15s; flex: none; }
-.abrir[aria-expanded="true"] .seta { transform: rotate(90deg); }
-.linhaAberta > td, .linhaAberta > th { background: var(--accent-soft); }
-.detalheDaSessao > td { background: var(--hover); white-space: normal; text-align: left; }
+/* o traço entre as linhas começa no texto, não na borda (listas do iOS): separa sem cortar a
+   coluna da esquerda */
+.grupo > :not(:first-child) { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-6) - var(--esp-7) - var(--esp-3)) 1px; background-position: right top; }
+.custoDaLinha { display: flex; flex-direction: column; align-items: flex-end; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.custoDaLinha b { font-weight: 600; }
+.custoDaLinha span { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+/* lista estreita: só o custo ao lado do desfecho; os tokens e o "calculado" ficam na gaveta */
+@container (max-width: 560px) {
+  .custoDaLinha span { display: none; }
+}
+.gavetaDaSessao { display: flex; flex-direction: column; gap: var(--esp-6); padding-top: var(--esp-2); }
 .blocosDaSessao {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: var(--esp-5);
-  padding: var(--esp-3) var(--esp-1) var(--esp-1);
+  gap: var(--esp-6);
 }
-.blocoDaSessao { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; font-size: 13px; }
-.tituloDoBlocoDaSessao { margin: 0; font-size: 13px; font-weight: 800; }
+.blocoDaSessao { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.cabecaDoBloco { display: flex; align-items: center; gap: var(--esp-1); }
+.tituloDoBlocoDaSessao { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
+/* os dados da sessão em pares, duas colunas no largo e uma no estreito */
+.paresDaSessao {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--esp-3) var(--esp-6);
+  margin: 0;
+}
+.parDaSessao { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.parDaSessao dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); }
+.parDaSessao dd { margin: 0; color: var(--text); }
+/* as tentativas, uma por linha: o número, quando e como terminou, e o custo à direita */
+.tentativas { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tentativa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--esp-1) var(--esp-4);
+  align-items: baseline;
+  padding: var(--esp-2) 0;
+}
+.tentativa + .tentativa { border-top: 1px solid var(--borda-suave); }
+.numeroDaTentativa { font-weight: 600; white-space: nowrap; }
+.custoDaTentativa { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) {
+  .tentativa { grid-template-columns: minmax(0, 1fr); }
+  .custoDaTentativa { text-align: left; }
+}
 .faixas { display: block; width: 100%; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
 .faixas svg { display: block; width: 100%; height: 100%; }
-.faixa[data-tipo="cacheRead"], .marca[data-tipo="cacheRead"] { fill: var(--neutro); background: var(--neutro); }
-.faixa[data-tipo="input"], .marca[data-tipo="input"] { fill: var(--accent); background: var(--accent); }
-.faixa[data-tipo="cacheCreation"], .marca[data-tipo="cacheCreation"] { fill: var(--aviso); background: var(--aviso); }
-.faixa[data-tipo="output"], .marca[data-tipo="output"] { fill: var(--info); background: var(--info); }
-.faixa[data-tipo="thinking"], .marca[data-tipo="thinking"] { fill: var(--ok); background: var(--ok); }
+/* só as duas maiores fatias levam cor (azul e cinza escuro, distintas nos dois temas); as outras
+   ficam no trilho e na lista sem marca */
+.faixa[data-ordem="0"], .marca[data-ordem="0"] { fill: var(--accent); background: var(--accent); }
+.faixa[data-ordem="1"], .marca[data-ordem="1"] { fill: var(--info); background: var(--info); }
 .partes { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
 .parte { display: flex; align-items: center; gap: var(--esp-2); }
 .marca { width: 10px; height: 10px; border-radius: 3px; flex: none; }
@@ -260,7 +298,10 @@
   align-items: center;
 }
 .etapa span:last-child { color: var(--muted); text-align: right; white-space: nowrap; }
-.links { display: flex; flex-wrap: wrap; gap: var(--esp-2); padding-top: var(--esp-1); }
+.links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-2); }
+
+/* ---------- o resto, recolhido em linhas que abrem ---------- */
+.maisDetalhes { display: flex; flex-direction: column; gap: var(--esp-2); }
 
 /* ---------- detalhe dentro das linhas ---------- */
 .pares {
@@ -270,19 +311,8 @@
   margin: 0;
 }
 .par { min-width: 0; overflow-wrap: anywhere; }
-.par dt { color: var(--muted); font-size: 12px; font-weight: 600; }
-.par dd { margin: 0; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
-
-.linhas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-1);
-  margin: 0;
-  padding-left: var(--esp-5);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
+.par dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
+.par dd { margin: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Tabela larga rola aqui dentro, nunca a página. O contêiner recebe foco, para rolar pelo
    teclado, e tem nome. */
@@ -290,14 +320,12 @@
   max-width: 100%;
   overflow-x: auto;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -305,7 +333,7 @@
   caption-side: top;
   padding: var(--esp-3) var(--esp-3);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   text-align: left;
   text-wrap: pretty;
 }
@@ -316,15 +344,10 @@
   vertical-align: middle;
   white-space: nowrap;
 }
-.tabela thead th { color: var(--muted); font-size: 12px; font-weight: 700; }
+.tabela thead th { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
 /* as colunas de texto ficam à esquerda */
-.tabela th:first-child, .tabela td:first-child, .tabela .esquerda { text-align: left; }
-/* as colunas de texto quebram linha, para a tabela de sessões caber no cartão sem rolar */
-.tabela td.esquerda { white-space: normal; min-width: 96px; }
-/* a chave do PR não parte no meio */
-.tabela td.esquerda:nth-child(2) { white-space: nowrap; }
+.tabela th:first-child, .tabela td:first-child { text-align: left; }
 .tabela tbody th { font-weight: 600; }
-.observacao { color: var(--muted); font-weight: 500; }
 
 .paginacao {
   display: flex;
@@ -332,17 +355,55 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-3);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   color: var(--muted);
 }
 .botoesDaPagina { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 
 @media (max-width: 760px) {
-  .numero { font-size: 26px; }
-  .datas { grid-template-columns: 1fr; }
-  .campoDoFiltro { flex: 1 1 140px; }
   .paginacao { justify-content: center; }
-  .quebra { grid-template-columns: minmax(0, 1fr) auto; }
-  .quebra .trilho { grid-column: 1 / -1; grid-row: 2; }
-  .dias { height: 160px; }
+  .dias { min-height: 160px; }
+  .periodos { justify-content: flex-start; }
+}
+
+/* O detalhe do período, como os Ajustes do iOS: dois grupos lado a lado (empilham no estreito),
+   cada um uma lista com o rótulo à esquerda e o valor à direita, separados por um traço fino. */
+.gruposDoPeriodo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--esp-5); }
+.grupoDoPeriodo { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; }
+.listaDoGrupo { display: flex; flex-direction: column; margin: 0; }
+.parDoGrupo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-2) 0; min-width: 0; }
+.parDoGrupo + .parDoGrupo { border-top: 1px solid var(--borda-suave); }
+.parDoGrupo dt { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); color: var(--muted); }
+.parDoGrupo dd { margin: 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notaDoPeriodo { align-items: flex-start; flex-wrap: nowrap; }
+.notaDoPeriodo > svg { margin-top: var(--esp-meio); }
+.avisosDoPeriodo { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+
+/* A auditoria do registro: o mesmo grupo do detalhe do período, com o (i) de cada termo ao lado do
+   rótulo. */
+.listaDaAuditoria { max-width: 560px; }
+.termoComDica { display: inline-flex; flex: none; align-items: center; gap: var(--esp-1); white-space: nowrap; }
+/* no estreito o valor quebra, não o rótulo */
+.listaDaAuditoria .parDoGrupo { align-items: center; }
+.listaDaAuditoria dd { white-space: normal; text-align: right; text-wrap: balance; }
+
+/* As sessões recentes: a gaveta de cada linha é um grupo curto (rótulo e valor), e o pé da lista
+   tem a frase curta com o (i) à esquerda e o "mostrar as N" em texto à direita. */
+.gavetaDaRecente { max-width: 480px; }
+.peDaLista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+}
+.textoDoPe { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.peDaLista > button { margin-left: auto; }
+
+/* O vazio do período (Empty do DS): um só, no lugar dos números e dos gráficos zerados, sobre a
+   superfície do cartão. */
+.vazio {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
 }

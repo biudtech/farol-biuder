@@ -4,28 +4,32 @@
    são os pares que src/tema/contraste.test.ts confere nos dois temas. As peças do desenho
    enxuto vêm de src/componentes/ui; aqui fica só o que é do Radar. */
 
-.titulo { font-size: 20px; font-weight: 700; }
+.titulo { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 
-.rotulo { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.rotulo { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; color: var(--muted); }
 .entrada {
   flex: 1 1 220px;
   min-width: 0;
-  min-height: 36px;
-  padding: var(--esp-2) var(--esp-3);
-  background: var(--surface-2);
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--surface);
   color: var(--text);
   border: 1px solid var(--borda-campo);
-  border-radius: 8px;
-  font-size: 13.5px;
+  border-radius: 16px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  transition: border-color var(--dur-rapida) var(--curva-entrada), box-shadow var(--dur-rapida) var(--curva-entrada);
 }
+/* o campo do DS 1.0, igual em todo o app: canto de 16 e, no foco, a borda azul com o anel suave */
+.entrada:hover { border-color: var(--muted); }
+.entrada:focus-visible { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px var(--accent-soft); }
 .entrada::placeholder { color: var(--muted); opacity: 1; }
 .entrada[aria-invalid="true"] { border-color: var(--danger-texto); }
 .erroDoCampo {
   padding: var(--esp-2) var(--esp-3);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--danger-soft);
   color: var(--danger-texto);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
 }
 
@@ -35,8 +39,8 @@
   gap: var(--esp-3);
   min-width: 0;
 }
-.contagem { color: var(--muted); font-weight: 550; }
-.vazio { color: var(--muted); font-size: 13.5px; text-wrap: pretty; }
+.contagem { color: var(--muted); font-weight: 500; }
+.vazio { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); text-wrap: pretty; }
 
 .lista {
   display: flex;
@@ -59,18 +63,22 @@
 }
 
 .referencia { overflow-wrap: anywhere; }
-.meta { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; text-wrap: pretty; }
+.meta { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); overflow-wrap: anywhere; text-wrap: pretty; }
 
 
 .nota {
-  padding: var(--esp-2) var(--esp-3);
-  border-radius: 8px;
-  background: var(--info-soft);
-  color: var(--info-texto);
-  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+.nota > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); color: var(--muted); }
 
 
 .botoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
@@ -84,46 +92,47 @@
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  font-weight: 500;
   cursor: pointer;
 }
 .botao:hover { background: var(--surface-2); }
 .botao:disabled { opacity: .6; cursor: default; }
 .primario {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 650;
+  background: var(--botao-principal);
+  border-color: var(--botao-principal);
+  color: var(--botao-principal-texto);
+  font-weight: 600;
 }
-.primario:hover { background: var(--accent); filter: brightness(1.08); }
+.primario:hover { background: var(--botao-principal); filter: brightness(1.08); }
 .primario:disabled:hover { filter: none; }
 
 .confirmacao {
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-  padding: var(--esp-3) var(--esp-4);
-  border: 1px solid var(--borda-campo);
-  border-radius: 10px;
+  max-width: 560px;
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: 16px;
   background: var(--surface-2);
-  font-size: 13.5px;
+  color: var(--muted);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  animation: entra var(--dur-entrada) var(--curva-entrada) both;
 }
-.confirmacaoTitulo { font-weight: 650; }
+.confirmacaoTitulo { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--text); }
+.confirmacao .botoes { margin-top: var(--esp-2); justify-content: flex-end; }
 
-/* o painel do Revisar um PR: o campo e o Revisar, e embaixo o Checar agora */
+/* o painel do Revisar um PR: o campo e o Revisar, que é o principal e fica à direita */
 .formDoPainel { display: flex; flex-direction: column; gap: var(--esp-3); }
-.formDoPainel > button { align-self: flex-start; }
-.checagemDoPainel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-2) var(--esp-3);
-  padding-top: var(--esp-3);
-  border-top: 1px solid var(--borda-suave);
-}
+.formDoPainel > button { align-self: flex-end; }
+@media (max-width: 640px) { .formDoPainel > button { align-self: stretch; } }
+
+/* o Checar agora do cabeçalho: só o ícone, redondo, na cor de apoio (a Dica diz a checagem) */
+.botaoDeIcone { width: 40px; padding: 0; border-radius: 999px; color: var(--muted); }
+.botaoDeIcone:hover { color: var(--text); }
+.botaoDeIcone svg { width: 20px; height: 20px; }
 
 /* lista sem marcador: os avisos do topo e os ignorados */
 .semMarcador { margin: 0; padding: 0; list-style: none; }
@@ -148,41 +157,50 @@
   padding: var(--esp-8) var(--esp-5);
   text-align: center;
 }
-.tituloDoTudoEmDia { font-size: 20px; font-weight: 800; }
+.tituloDoTudoEmDia { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 
 /* O anúncio da tela (AnuncioDaTela), preso ao pé da janela: os recados do motor aparecem aqui,
    discretos, e saem sozinhos (nenhuma notificação eterna). Vazio, não ocupa espaço. O fundo é
    opaco (a cor suave pintada sobre a superfície). */
 .anuncio {
-  position: sticky;
-  bottom: var(--esp-3);
-  z-index: 10;
+  position: fixed;
+  right: var(--esp-6);
+  bottom: var(--esp-6);
+  z-index: 45;
+  width: min(400px, calc(100vw - var(--esp-8)));
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--esp-2);
+}
+@media (max-width: 767px) {
+  /* no celular, logo acima da barra de baixo */
+  .anuncio { right: var(--esp-4); bottom: calc(var(--esp-9) + var(--esp-7) + var(--esp-2)); width: calc(100vw - var(--esp-7)); }
 }
 .anuncio:empty { display: none; }
 .anuncio:focus { outline: none; }
+/* o recado: o toast do DS, um cartão na superfície com sombra, o ícone do tipo na cor dele e o texto
+   na cor do texto (a cor nunca vai sozinha: o ícone e o rótulo para o leitor de tela dizem o tipo) */
 .recado {
-  max-width: 100%;
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borda-campo);
-  border-radius: 10px;
-  background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--surface);
-  color: var(--ok-texto);
-  box-shadow: var(--shadow);
-  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
+  animation: entraDeBaixo var(--dur-entrada) var(--curva-entrada) both;
 }
-.recado[data-tom="info"] {
-  background: linear-gradient(var(--info-soft), var(--info-soft)), var(--surface);
-  color: var(--info-texto);
-}
-.recado[data-tom="erro"] {
-  background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
-  color: var(--danger-texto);
+.recado > svg { flex: none; width: 20px; height: 20px; color: var(--ok-texto); }
+.recado[data-tom="info"] > svg { color: var(--info-texto); }
+.recado[data-tom="erro"] > svg { color: var(--danger-texto); }
+@keyframes entraDeBaixo {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
 }
 /* o resultado da ação já está à vista no lugar dela: aqui só para o leitor de tela, e à vista
    quando o anúncio recebe o foco */
@@ -206,7 +224,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 
 /* O aceite do "Revisar um PR": "Na fila" ao lado do botão, por alguns segundos. */
@@ -216,8 +234,8 @@
   border-radius: 999px;
   background: var(--ok-soft);
   color: var(--ok-texto);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  font-weight: 600;
 }
 
 /* O resultado de uma ação no lugar dela (ResultadoNoItem): some sozinho. */
@@ -225,7 +243,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--ok-texto);
-  font-size: 12.5px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -256,4 +274,111 @@
 .cartoes { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
 
 /* a posição do PR na fila, no canto do cartão */
-.posicao { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.posicao { font-size: var(--text-subhead); font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A lista de linhas (Fila, Revisadas hoje): uma superfície só, com o traço fino entre as linhas,
+   no lugar de um cartão por PR. */
+.linhas {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  /* clip, e não hidden: o hidden deixa o navegador rolar a lista por dentro ao focar a seta de
+     uma linha (o foco que entra na vista), e a primeira linha sumia, sobrando um vão embaixo */
+  overflow: clip;
+}
+/* o traço entre as linhas começa no texto, não na borda (listas do iOS): separa sem cortar a
+   coluna da esquerda */
+.linhas > :not(:first-child) { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-6) - var(--esp-7) - var(--esp-3)) 1px; background-position: right top; }
+
+/* o aviso do motor: a frase em português e, recolhido, o erro técnico como veio */
+.textoDoAviso { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.detalheDoAviso { font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: inherit; }
+/* o "Ver o erro técnico" com a mesma seta de abrir do resto do app, no lugar do triângulo nativo */
+.detalheDoAviso > summary { display: inline-flex; align-items: center; gap: var(--esp-1); cursor: pointer; width: fit-content; list-style: none; font-weight: 600; }
+.detalheDoAviso > summary::-webkit-details-marker { display: none; }
+.detalheDoAviso > summary svg { width: 16px; height: 16px; color: currentColor; }
+.detalheDoAviso[open] > summary svg { transform: rotate(180deg); }
+.detalheDoAviso > code { display: block; margin-top: var(--esp-1); overflow-wrap: anywhere; }
+
+/* a seção com a lista de linhas e, embaixo, os cartões das sessões que falharam */
+.listaDaSecao { display: flex; flex-direction: column; gap: var(--esp-cartoes); }
+/* o começo do rodapé da gaveta: o chip do estado e a meta com ícone (a chave do card, o tamanho) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); }
+.metaDaGaveta { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); white-space: nowrap; }
+.metaDaGaveta > svg { flex: none; width: 14px; height: 14px; }
+/* as ações dentro da gaveta da linha que abre */
+.acoesDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }
+.soLeitorDoRecado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* o aviso dentro da gaveta: discreto, logo abaixo das ações, sem caixa */
+.notaDaGaveta { display: flex; align-items: center; gap: var(--esp-2); margin-top: calc(var(--esp-2) * -1); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.notaDaGaveta > svg { flex: none; width: 16px; height: 16px; }
+/* o rodapé da gaveta: os chips à esquerda e as ações à direita, numa linha só */
+.rodapeDaGaveta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+/* o bloqueio que pediu mudanças, com o ícone e o rótulo */
+/* O que impede a aprovação: um bloco inteiro, com o fundo vermelho suave e o canto de 16, o título
+   curto com o ícone e, embaixo, cada bloqueio no texto do tema com o arquivo em código. */
+.bloqueios {
+  display: flex; flex-direction: column; gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: 16px;
+  background: var(--danger-soft);
+}
+.tituloDosBloqueios {
+  display: flex; align-items: center; gap: var(--esp-2);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600;
+  color: var(--danger-texto);
+}
+.tituloDosBloqueios > svg { flex: none; width: 20px; height: 20px; }
+.listaDeBloqueios { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.listaDeBloqueios > li { display: flex; flex-direction: column; gap: var(--esp-1); }
+.textoDoBloqueio { font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--text); text-wrap: pretty; }
+.arquivoDoBloqueio { width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); background: transparent; padding: 0; }
+/* o segundo aviso do motor em diante: nota discreta, com o ícone na cor do tipo */
+.notaDoMotor[data-tom="erro"] > svg { color: var(--danger-texto); }
+.notaDoMotor[data-tom="info"] > svg { color: var(--aviso-texto); }
+.semMarcador:has(> .notaDoMotor) { gap: var(--esp-2); }
+/* o alerta do motor: o texto ocupa o espaço */
+.alertaDoMotor { align-items: center; }
+.alertaDoMotor .textoDoAviso { flex: 1 1 auto; }
+
+/* O popup de confirmação (AlertDialog do DS): centrado no computador; no celular, uma folha de
+   largura inteira presa embaixo, só com os cantos de cima arredondados. */
+@media (max-width: 640px) {
+  .popupDeConfirmacao {
+    align-self: end;
+    width: calc(100% + var(--esp-3) * 2);
+    max-width: none;
+    margin: 0 calc(var(--esp-3) * -1) calc(var(--esp-3) * -1);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
+  }
+}
+.recado[data-saindo="sim"] { animation: sai var(--dur-saida) var(--curva-saida) both; }
+
+/* o que segura um PR da Fila: o ícone do tipo e uma frase, alinhados com o título da linha */
+.avisoDaFila {
+  display: flex; align-items: flex-start; gap: var(--esp-2);
+  margin: 0; padding-left: calc(var(--esp-7) + var(--esp-3));
+  color: var(--muted);
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
+  text-wrap: pretty;
+}
+.avisoDaFila > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); }
+.avisoDaFila[data-tom="aviso"] > svg { color: var(--aviso-texto); }
+.avisoDaFila[data-tom="falha"] > svg { color: var(--danger-texto); }
+.avisoDaFila[data-tom="falha"] { color: var(--danger-texto); }
+
+/* O Checar agora e o que o motor respondeu: a resposta flutua logo abaixo do ícone, alinhada à
+   direita, num balão (fora do fluxo, então o cabeçalho não pula) */
+.checarAgora { position: relative; display: inline-flex; }
+.resultadoDoChecar { position: absolute; top: calc(100% + var(--esp-2)); right: 0; z-index: 20; width: max-content; max-width: 280px; }
+.resultadoDoChecar:empty { display: none; }
+.resultadoDoChecar > * {
+  margin: 0; padding: var(--esp-2) var(--esp-3);
+  border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--border), var(--sombra-elevada);
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
+  animation: entra var(--dur-entrada) var(--curva-entrada) both;
+}

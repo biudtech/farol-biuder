@@ -4,11 +4,13 @@
 // sem página) como o motor o exporta (GET /api/decisions?formato=csv). O pedido vai pelo cliente,
 // que manda o Bearer: um link direto para a rota não levaria a credencial. O escape do CSV e a
 // proteção contra fórmula são do motor (lib/engine/historico-csv.js); aqui o texto só vira arquivo.
+import { Download, OctagonAlert } from 'lucide-react';
 import { useState } from 'react';
 import { lerCsv } from '@/contratos/historico';
 import { caminhoDoCsv, mensagemDaFalha, nomeDoCsv, type Consulta } from '@/historico/consulta';
 import type { Cliente } from '@/transporte/cliente';
 import { Botao, ui } from '../ui';
+import estilos from './Historico.module.css';
 
 // Entrega o texto ao navegador como arquivo. A leitura do texto tira a marca de ordem de bytes que
 // o motor põe no começo (para a planilha não trocar os acentos), e ela volta aqui. O endereço
@@ -48,8 +50,11 @@ export function ExportarCsv({ cliente, consulta }: { cliente: Pick<Cliente, 'get
 
   return (
     <>
-      <Botao ocupado={exportando ? 'Exportando…' : false} onClick={() => { void exportar(); }}>Exportar CSV</Botao>
-      {erro ? <p className={ui.erro} role="alert"><span><strong>Erro:</strong> {erro}</span></p> : null}
+      {/* secundária: o topo da tela não tem ação principal, e exportar é de vez em quando */}
+      <Botao fantasma ocupado={exportando ? 'Exportando…' : false} onClick={() => { void exportar(); }}>
+        <Download aria-hidden="true" className={estilos.iconeDoBotao} />Exportar CSV
+      </Botao>
+      {erro ? <p className={`${ui.alerta} ${estilos.alertaDaLista}`} data-tom="erro" role="alert"><OctagonAlert aria-hidden="true" /><span><strong>Erro:</strong> {erro}</span></p> : null}
     </>
   );
 }

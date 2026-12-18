@@ -19,7 +19,32 @@
   align-items: flex-start;
   gap: var(--esp-2);
 }
-.campoDeBusca { flex: 1 1 320px; width: auto; }
+/* a busca do DS com a lupa na frente, como no Time e no Consumo */
+.campoDeBusca { position: relative; display: flex; flex-direction: column; flex: 1 1 200px; max-width: 400px; min-width: 0; }
+.lupa { position: absolute; left: var(--esp-4); top: var(--esp-3); width: 20px; height: 20px; color: var(--muted); pointer-events: none; z-index: 1; }
+.entradaDaBusca { padding-left: calc(var(--esp-4) + var(--esp-5) + var(--esp-2)); }
+/* o Filtrar fica na ponta direita, alinhado com a lista */
+.busca > details { margin-left: auto; }
+
+/* o rótulo com o (i) da explicação ao lado */
+.rotuloComDica { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.explicacao {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.explicacao:hover { color: var(--text); background: var(--hover); }
+.explicacao:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.explicacao > svg { width: 16px; height: 16px; }
 
 /* o chip de filtro valendo é um botão que tira o filtro */
 .chipQueSai {
@@ -56,48 +81,113 @@
 
 /* o título da linha ocupa o meio, e a hora e a seta ficam na ponta */
 .tituloDaLinha { flex: 1 1 auto; }
+/* nas linhas do detalhe: o nome e o resumo curto à direita; o nome tem a prioridade, e no celular o
+   resumo desce para baixo dele em vez de cortá-lo */
+.textoDaLinha { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.resumoDaLinha { flex: none; }
+.resumoDaLinha[data-tom="ruim"] { color: var(--danger-texto); }
 
-.tituloDoVazio { font-size: 16px; font-weight: 800; margin-bottom: var(--esp-1); }
+.tituloDoVazio { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; margin-bottom: var(--esp-1); }
 
 .paginacao {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: var(--esp-2) var(--esp-4);
 }
+/* o pé da lista: as páginas à esquerda e o Exportar CSV na ponta */
+.semQuebra { white-space: nowrap; }
+.peDaLista > :last-child { margin-left: auto; }
+.peDaLista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); padding-top: var(--esp-2); }
+.ondeEsta { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-variant-numeric: tabular-nums; }
 
 /* as pílulas do filtro pelo que foi publicado: botões de 44 px, a escolhida no par da aba ativa */
-.pilulasDeFiltro { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
-.pilulaDeFiltro {
-  min-height: 44px;
-  padding: 0 var(--esp-4);
-  border-radius: 999px;
-  border: 1px solid var(--borda-botao);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pilulaDeFiltro:hover { background: var(--hover); }
-.pilulaDeFiltro[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-texto); }
+.pilulasDeFiltro { display: flex; gap: var(--esp-2); overflow-x: auto; scrollbar-width: none; padding: var(--esp-1); margin: calc(var(--esp-1) * -1); }
 
-/* os grupos por dia e os cartões (o cartão em si é de componentes/cartao) */
+/* os grupos por dia: o título do dia e, embaixo, as revisões numa superfície só, com o traço fino
+   entre as linhas (a mesma lista do Radar; o cartão em si é de componentes/cartao) */
 .grupos { display: flex; flex-direction: column; gap: var(--esp-secoes); min-width: 0; }
-.grupoDoDia { display: flex; flex-direction: column; gap: var(--esp-cartoes); min-width: 0; }
-.tituloDoDia { font-size: 15px; font-weight: 800; color: var(--muted); }
-.seta { width: 44px; min-height: 44px; padding: 0; }
-.seta svg { transition: transform .15s ease; }
-.seta[data-aberto="sim"] svg { transform: rotate(180deg); }
-.motivoFechado { overflow-wrap: anywhere; }
-.corpoDoCartao { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
-.acoesDoCartao { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-
-@media (prefers-reduced-motion: reduce) {
-  .seta svg { transition: none; }
+.grupoDoDia { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
+.tituloDoDia { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
+.linhas {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
 }
+/* o traço entre as linhas começa no texto, não na borda (listas do iOS): separa sem cortar a
+   coluna da esquerda */
+.linhas > :not(:first-child) { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-6) - var(--esp-7) - var(--esp-3)) 1px; background-position: right top; }
+/* a linha inteira é alvo do clique que abre; a aberta fica no fundo do ponteiro */
+.linhas > article { cursor: pointer; }
+.linhas > article:has(> [role="region"]) { cursor: auto; background: var(--hover); }
+/* o que abre na linha alinha com o título, depois da coluna do ícone */
+.linhas > article > ul,
+.linhas > article > .motivoFechado,
+.linhas > article > .corpoDoCartao { margin-left: calc(var(--esp-7) + var(--esp-3)); }
+.motivoFechado { overflow-wrap: anywhere; }
+.corpoDoCartao { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; padding-top: var(--esp-2); }
+.acoesDoCartao { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); }
+/* dentro da linha aberta, o título de cada bloco (Achados, Mais detalhes) é rótulo, não manchete:
+   o título da revisão continua sendo o mais forte */
+.corpoDoCartao > section > div:first-child h5 {
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+  font-weight: 600;
+  color: var(--muted);
+}
+@container (max-width: 560px) {
+  .linhas > article > ul,
+  .linhas > article > .motivoFechado,
+  .linhas > article > .corpoDoCartao { margin-left: 0; }
+}
+
+/* as linhas do detalhe (achados, critérios, checks, execução...) como lista simples: sem caixa
+   própria, só o traço fino entre elas, começando no texto (a gaveta já é a superfície) */
+.grupoDeLinhas {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grupoDeLinhas > details { border-radius: 0; box-shadow: none; background: transparent; }
+.grupoDeLinhas > details > summary { border-radius: 0; padding-left: 0; padding-right: 0; }
+.grupoDeLinhas > details > summary:hover { background: transparent; }
+.grupoDeLinhas > details > summary:hover .tituloDaLinha { text-decoration: underline; text-underline-offset: 4px; }
+.grupoDeLinhas > details > div { padding-left: 0; padding-right: 0; padding-top: 0; border-top: 0; }
+.grupoDeLinhas > * + * { border-top: 1px solid var(--borda-suave); }
+@container (max-width: 480px) {
+  .textoDaLinha { flex-direction: column; align-items: flex-start; gap: 0; }
+  .textoDaLinha > .tituloDaLinha { white-space: normal; overflow-wrap: anywhere; }
+  .resumoDaLinha { white-space: normal; }
+}
+
+/* o estado vazio: o ícone, o título, a frase e a ação, centrados e com respiro */
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-5);
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.vazio > svg { width: 32px; height: 32px; color: var(--muted); margin-bottom: var(--esp-2); }
+.vazio > p { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); text-wrap: pretty; max-width: 48ch; }
+.vazio > :last-child { margin-top: var(--esp-2); }
+
+/* o alerta de erro da lista: o texto ocupa o meio e a ação fica na ponta */
+.alertaDaLista { align-items: center; flex-wrap: wrap; }
+.alertaDaLista > span { flex: 1 1 240px; min-width: 0; }
+
+/* os botões com ícone (Exportar, Filtrar, a paginação) */
+.iconeDoBotao { width: 16px; height: 16px; flex: none; }
+
 
 /* ---------- o detalhe ---------- */
 .detalhe {
@@ -109,18 +199,18 @@
   gap: var(--esp-5);
   min-width: 0;
 }
-.voltar { align-self: flex-start; }
+.voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--esp-1); }
 .topoDoDetalhe { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
 .topoDoDetalhe > p { overflow-wrap: anywhere; white-space: normal; }
-.tituloDoDetalhe { font-size: 26px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-.frase { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.tituloDoDetalhe { font-size: var(--text-title-1); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.frase { font-size: var(--text-body); line-height: 1.6; overflow-wrap: anywhere; }
 
 .campos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--esp-2) var(--esp-5);
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 .par { min-width: 0; overflow-wrap: anywhere; }
 .criterios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
@@ -133,7 +223,7 @@
   padding: var(--esp-3) var(--esp-3);
   background: var(--surface-2);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-footnote);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -145,7 +235,7 @@
 
 /* as rodadas do PR, uma por linha */
 .rodadas { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: var(--esp-1); overflow-wrap: anywhere; }
-.par dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+.par dt { color: var(--muted); font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 600; }
 .par dd { margin: 0; }
 
 .parecer {
@@ -156,7 +246,7 @@
 }
 
 .contestacao { display: flex; flex-direction: column; gap: var(--esp-3); }
-.tituloDaContestacao { font-size: 16px; font-weight: 800; color: var(--muted); }
+.tituloDaContestacao { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--muted); }
 .formulario {
   display: flex;
   flex-wrap: wrap;
@@ -164,9 +254,14 @@
 }
 .formulario > * { flex: 1 1 220px; min-width: 0; }
 
-.pe { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
+.pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); }
 
 @media (max-width: 760px) {
   .campos { grid-template-columns: 1fr; }
-  .tituloDoDetalhe { font-size: 22px; }
+  .tituloDoDetalhe { font-size: var(--text-title-2); line-height: var(--text-title-2--line-height); }
 }
+
+/* cada dia entra em cascata, depois dos filtros */
+.grupoDoDia { animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+.grupoDoDia:nth-child(2) { animation-delay: calc(var(--passo-cascata) * 2); }
+.grupoDoDia:nth-child(n+3) { animation-delay: calc(var(--passo-cascata) * 4); }

@@ -12,6 +12,11 @@ const config: NextConfig = {
   // O repositório tem dois package-lock (o do motor, na raiz, e este): sem isto o Next
   // adivinha a raiz pelo de cima.
   turbopack: { root: path.resolve(__dirname) },
+  // O Design System exporta tudo por um arquivo só. Sem isto, importar um botão carrega também o
+  // aviso flutuante (sonner) e a gaveta (vaul), que o Farol não usa e que escrevem um <style> sem
+  // nonce ao carregar: a CSP barra os dois e o console acusa a cada página. Com isto o Next
+  // carrega só os componentes importados.
+  experimental: { optimizePackageImports: ['@biudtech/ui'] },
   // A raiz não tem tela: leva à primeira aba.
   async redirects() {
     return [{ source: '/', destination: ABA_INICIAL, permanent: false }];

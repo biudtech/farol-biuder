@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--esp-3);
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--text-subhead);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -18,7 +18,7 @@
 .markdown li > ul, .markdown li > ol { margin-top: var(--esp-1); }
 .markdown a { color: var(--info-texto); text-decoration: underline; }
 
-.titulo { margin: var(--esp-1) 0 0; font-size: 14px; font-weight: 650; }
+.titulo { margin: var(--esp-1) 0 0; font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; }
 
 .citacao {
   display: flex;
@@ -33,7 +33,7 @@
   background: var(--surface-2);
   border-radius: 6px;
   font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
-  font-size: 12.5px;
+  font-size: var(--text-footnote); line-height: var(--text-footnote--line-height);
 }
 .codigo { padding: 1px var(--esp-1); }
 .bloco {
@@ -50,7 +50,7 @@
   border-radius: 8px;
   background: var(--info-soft);
   color: var(--info-texto);
-  font-size: 13px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
 }
 
 .soLeitor {

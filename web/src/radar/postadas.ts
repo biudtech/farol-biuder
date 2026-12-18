@@ -1,4 +1,4 @@
-// "Postadas hoje": das resolvidas que o snapshot traz (`decisions.resolved`, as 30 mais
+// "Revisadas hoje": das resolvidas que o snapshot traz (`decisions.resolved`, as 30 mais
 // recentes, a mais nova primeiro), as que o motor conta como publicadas e que foram resolvidas
 // no dia de hoje, no fuso do navegador. Sem React. Nada aqui decide: o desfecho, a hora e o
 // que foi publicado chegam prontos; esta tela só corta pelo dia e escreve.
