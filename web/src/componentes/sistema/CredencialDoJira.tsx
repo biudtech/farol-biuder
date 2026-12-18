@@ -74,14 +74,14 @@ export function CredencialDoJira({ cliente, siteId, nome, impedimento }: Props) 
     <div className={estilos.bloco}>
       {!aberta ? (
         <div ref={botao} className={ui.fila}>
-          <Botao pequeno disabled={impedimento !== null} aria-label={`Trocar a credencial do Jira de ${nome}`} onClick={() => { setMensagem(null); setAberta(true); }}>
+          <Botao pequeno fantasma disabled={impedimento !== null} aria-label={`Trocar a credencial do Jira de ${nome}`} onClick={() => { setMensagem(null); setAberta(true); }}>
             Trocar credencial
           </Botao>
         </div>
       ) : (
         <form className={estilos.formulario} aria-label={`Credencial nova de ${nome}`} autoComplete="off" onSubmit={(evento) => { evento.preventDefault(); void enviar(); }}>
           <p id={idDaNota} className={ui.mini}>
-            O token vai só para o motor, que o guarda fora da configuração e nunca o devolve: depois de enviado ele não aparece mais aqui. Gere o token em id.atlassian.com, na conta dona do e-mail.
+            O motor guarda o token e nunca o devolve. Gere em id.atlassian.com, na conta do e-mail.
           </p>
           <div className={estilos.gradeDaRegra}>
             <div className={estilos.campo}>

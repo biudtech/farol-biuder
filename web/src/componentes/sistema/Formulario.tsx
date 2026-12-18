@@ -4,16 +4,18 @@
 // direita), e o pé de cada formulário, que diz o estado da edição (sem alteração, salvo,
 // bloqueada, com erro, ou com N alterações por salvar) e oferece o Descartar e o Salvar.
 import type { ReactNode } from 'react';
-import { Chip, ui } from '@/componentes/ui';
+import { Botao, Chip, ui } from '@/componentes/ui';
 import type { Acao } from '@/radar/acoes';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { AcaoComPergunta } from './AcaoComPergunta';
+import { Explicacao } from './Ajustes';
 import estilos from './Sistema.module.css';
 
-export function Par({ nome, children }: { nome: string; children: ReactNode }) {
+// `explicacao`: o texto longo do par, no (i) ao lado do nome
+export function Par({ nome, explicacao, children }: { nome: string; explicacao?: string; children: ReactNode }) {
   return (
     <div className={estilos.par}>
-      <dt>{nome}</dt>
+      <dt className={explicacao ? estilos.tituloComExplicacao : undefined}>{nome}{explicacao ? <Explicacao sobre={nome}>{explicacao}</Explicacao> : null}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -55,7 +57,7 @@ export function PeDoFormulario({ oQue, alterado, alteracoes, mudouNoMotor, confl
       {mudouNoMotor ? (
         <div className={ui.nota} role="status">
           <p>
-            Aviso: {oQue} mudou no motor enquanto você editava (outra aba, ou outra pessoa). O formulário passou a mostrar o que o motor tem agora nos campos que você não alterou, e o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito.
+            Aviso: {oQue} mudou no motor enquanto você editava: o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito.
           </p>
           {conflitos.length ? (
             <ul>
@@ -67,23 +69,25 @@ export function PeDoFormulario({ oQue, alterado, alteracoes, mudouNoMotor, confl
       {alterado && erro ? <p className={ui.erro} role="alert">Erro: {erro}</p> : null}
       {alterado && impedimento ? <p className={ui.nota}>Bloqueado: {impedimento}</p> : null}
       {alterado && ultimo && !ultimo.ok ? (
-        <p className={ui.erro}>Erro ao salvar: o motor não gravou esta edição. O que ele disse está no resultado, no fim da página; a edição continua aqui para tentar de novo.</p>
+        <p className={ui.erro}>Erro ao salvar: o motor não gravou esta edição. Tente de novo.</p>
       ) : null}
       {alterado && !erro && !impedimento && acao && nota ? <p className={ui.mini}>{nota}</p> : null}
-      {!alterado ? (
-        <div className={estilos.rodape}>
-          <span className={ui.mini}>Sem alteração por salvar.</span>
-          {ultimo?.ok ? <Chip tom="ok" pequeno>Salvo às {ultimo.hora}</Chip> : null}
+      {/* O pé fica sempre à vista (correção de 16/12/2026): sem alteração, Descartar e Salvar
+          aparecem desabilitados, para quem chega saber que a troca só vale depois de salvar. O
+          Salvar que envia, com o nome do que salva, só existe com a ação montada. */}
+      <div className={estilos.rodape} data-alterado={alterado ? 'sim' : undefined}>
+        <span className={ui.mini}>
+          {alterado ? (alteracoes ? contagem : 'Alteração que o motor não aceita.') : null}
+          {!alterado && ultimo?.ok ? <Chip tom="ok" pequeno>Salvo às {ultimo.hora}</Chip> : null}
+          {!alterado && !ultimo?.ok ? 'Sem alteração.' : null}
+        </span>
+        <div className={ui.fila}>
+          <button type="button" className={`${ui.botao} ${ui.fantasma}`} aria-label={`Descartar a edição de ${oQue}`} disabled={!alterado} onClick={aoDescartar}>Descartar</button>
+          {alterado && !erro && !impedimento && acao
+            ? <AcaoComPergunta acao={acao} controle={controle} ocupado="Salvando…" primario rotulo="Salvar" />
+            : <Botao primario disabled>Salvar</Botao>}
         </div>
-      ) : (
-        <div className={estilos.rodape}>
-          <span className={ui.mini}>{alteracoes ? contagem : 'Alteração que o motor não aceita.'}</span>
-          <div className={ui.fila}>
-            <button type="button" className={`${ui.botao} ${ui.fantasma}`} aria-label={`Descartar a edição de ${oQue}`} onClick={aoDescartar}>Descartar</button>
-            {!erro && !impedimento && acao ? <AcaoComPergunta acao={acao} controle={controle} ocupado="Salvando…" primario rotulo="Salvar" /> : null}
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

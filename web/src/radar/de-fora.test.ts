@@ -2,7 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { PrDeFora } from '@/contratos/de-fora';
-import { VALIDADE_DA_LABEL_HORAS, contarPorMotivo, filtrarDeFora, fraseDoMotivo } from './de-fora';
+import { VALIDADE_DA_LABEL_HORAS, agruparPorMotivo, fraseDoMotivo } from './de-fora';
 
 const RAIZ = path.resolve(import.meta.dirname, '../../..');
 const HORA_MS = 3600 * 1000;
@@ -119,7 +119,7 @@ describe('a frase de cada motivo de De fora', () => {
   });
 });
 
-describe('os filtros por motivo', () => {
+describe('a lista agrupada por motivo', () => {
   const itens = [
     item({ key: 'a#1', motivo: 'decisao_de_gente' }),
     item({ key: 'a#2', motivo: 'ignorado' }),
@@ -127,17 +127,8 @@ describe('os filtros por motivo', () => {
     item({ key: 'a#4', motivo: 'estacionado' }),
   ];
 
-  it('conta por motivo, na ordem de precedência do motor, só os que têm PR', () => {
-    expect(contarPorMotivo(itens)).toEqual([
-      { motivo: 'estacionado', rotulo: 'Parado por falha', n: 1 },
-      { motivo: 'decisao_de_gente', rotulo: 'Revisado por gente', n: 2 },
-      { motivo: 'ignorado', rotulo: 'Ignorado', n: 1 },
-    ]);
-    expect(contarPorMotivo([])).toEqual([]);
-  });
-
-  it('filtra pelo motivo escolhido; sem filtro, todos', () => {
-    expect(filtrarDeFora(itens, 'decisao_de_gente').map((i) => i.key)).toEqual(['a#1', 'a#3']);
-    expect(filtrarDeFora(itens, null)).toBe(itens);
+  it('junta os PRs do mesmo motivo, na ordem de precedência do motor, e mantém a ordem dentro do motivo', () => {
+    expect(agruparPorMotivo(itens).map((i) => i.key)).toEqual(['a#4', 'a#1', 'a#3', 'a#2']);
+    expect(agruparPorMotivo([])).toEqual([]);
   });
 });

@@ -154,13 +154,13 @@ const assentar = async () => { await act(async () => { for (let i = 0; i < 6; i 
 // Cada assunto é uma região com o nome do título; dentro de alguns, um bloco também é região.
 // Só o assunto aberto aparece: `secao` abre o assunto da região pedida, como o clique no menu.
 const CONTA_E_POLITICA = 'Conta revisora';
-const REGRAS = 'Regras por organização e autor';
+const REGRAS = 'Regras';
 const PADROES = 'Padrões do time';
 const CLAUDE = 'Claude';
 const AUTOMACAO = 'Modelo e sessões';
 const JIRA = 'Jira';
-const RITMO = 'Ritmo da revisão';
-const SESSOES_PAREADAS = 'Quem está conectado';
+const RITMO = 'Ritmo';
+const SESSOES_PAREADAS = 'Sessões';
 const ASSUNTO_DA_SECAO: Record<string, IdDoAssunto> = {
   [CONTA_E_POLITICA]: 'conta', [REGRAS]: 'regras', [PADROES]: 'padroes', [CLAUDE]: 'claude', [AUTOMACAO]: 'claude',
   [JIRA]: 'jira', [RITMO]: 'ritmo', [SESSOES_PAREADAS]: 'acesso',
@@ -171,6 +171,8 @@ const secao = (nome: string) => {
   return screen.getByRole('region', { name: nome });
 };
 const na = (nome: string) => within(secao(nome));
+// a pergunta abre no popup comum (AlertDialog do DS), fora da seção
+const popup = () => within(screen.getByRole('alertdialog'));
 const clicarEm = async (onde: ReturnType<typeof within>, nome: string | RegExp) => { await act(async () => { fireEvent.click(onde.getByRole('button', { name: nome })); }); };
 const mudar = (campo: HTMLElement, valor: string) => { act(() => { fireEvent.change(campo, { target: { value: valor } }); }); };
 const regiao = () => screen.getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
@@ -203,12 +205,12 @@ describe('Sistema: o menu e a rota', () => {
     expect(itensDoMenu().map((a) => a.getAttribute('href'))).toEqual(ASSUNTOS.map((a) => `/sistema/${a.id}`));
     expect(itensDoMenu().map((a) => a.textContent)).toEqual([
       'OK:Conta revisora@farol-bot, revisão automática desligada',
-      'Sem dado ou desligado:Regras por organização e autorNenhuma exceção',
+      'Sem dado ou desligado:RegrasNenhuma exceção',
       'Sem dado ou desligado:Padrões do timeNenhum padrão',
       'OK:ClaudeAssinatura, pronto',
       'OK:Jirabiud.atlassian.net',
-      'OK:Ritmo da revisãoChecagem a cada 5 minutos',
-      'OK:Quem está conectado2 ativas',
+      'OK:RitmoChecagem a cada 5 minutos',
+      'OK:Sessões2 ativas',
     ]);
   });
 
@@ -220,7 +222,7 @@ describe('Sistema: o menu e a rota', () => {
     expect(screen.queryByRole('region', { name: 'Saúde do motor' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Rede e acesso' })).toBeNull();
     expect(screen.queryByRole('button', { name: /diagnóstico|relatório/ })).toBeNull();
-    // o assunto Quem está conectado não diz mais por onde o motor escuta
+    // o assunto Sessões não diz mais por onde o motor escuta
     secao(SESSOES_PAREADAS);
     expect(screen.queryByText(/origensPermitidas|hostPublico|localAuth|\(bind\)/)).toBeNull();
     cleanup();
@@ -247,12 +249,12 @@ describe('Sistema: o menu e a rota', () => {
   it('trocar de assunto leva o foco ao título dele e não perde o que foi digitado em outro', async () => {
     montar();
     await assentar();
-    mudar(na(PADROES).getByLabelText('Texto dos padrões, um por linha'), 'Teste em todo endpoint.');
+    mudar(na(PADROES).getByLabelText('Um padrão por linha'), 'Teste em todo endpoint.');
     secao(RITMO);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: RITMO }));
-    expect((na(PADROES).getByLabelText('Texto dos padrões, um por linha') as HTMLTextAreaElement).value).toBe('Teste em todo endpoint.');
+    expect((na(PADROES).getByLabelText('Um padrão por linha') as HTMLTextAreaElement).value).toBe('Teste em todo endpoint.');
     expect(resumoDe(PADROES).textContent).toContain('alteração por salvar');
-    expect(screen.getByText(/^Aviso: há edição por salvar nesta tela \(padrões do time\)\. Trocar de assunto não a perde/)).toBeTruthy();
+    expect(screen.getByText(/^Edição por salvar em padrões do time\. Trocar de aba do Farol a descarta\.$/)).toBeTruthy();
   });
 
   it('no celular, em /sistema sem assunto, nenhum item do menu fica marcado como a página atual', async () => {
@@ -351,7 +353,7 @@ describe('Sistema: o menu e a rota', () => {
     expect(na(CLAUDE).getByText(/o motor não mandou a lista de perfis/)).toBeTruthy();
     expect(na(JIRA).getByText(/o motor não mandou a lista de sites/)).toBeTruthy();
     expect(na(RITMO).getByText(/o motor não mandou as chaves do ritmo/)).toBeTruthy();
-    expect(resumoDe(RITMO).textContent).toBe('Sem dado ou desligado:Ritmo da revisãoo motor não mandou as chaves');
+    expect(resumoDe(RITMO).textContent).toBe('Sem dado ou desligado:Ritmoo motor não mandou as chaves');
   });
 
   it('a bolinha do menu diz o estado de cada assunto', async () => {
@@ -378,9 +380,9 @@ describe('Sistema: conta revisora e política', () => {
       'Check que já falha na base não segura. O check obrigatório que também falha no commit atual da base é herdado e não pesa na decisão.',
       'Merge-back sem commit próprio sai limpo. No PR de sincronização entre branches contínuas, sem defeito, a falta de card e os itens de processo não viram ressalva.',
     ]);
-    expect(s.queryByRole('checkbox', { name: /falha na base|Merge-back/ })).toBeNull();
-    expect(s.getAllByRole('checkbox')).toEqual([s.getByLabelText('Revisão automática')]);
-    expect(s.getByText(/Não são configuração: valem sempre/)).toBeTruthy();
+    expect(s.queryByRole('switch', { name: /falha na base|Merge-back/ })).toBeNull();
+    expect(s.getAllByRole('switch')).toEqual([s.getByLabelText('Revisão automática')]);
+    expect(s.getByText(/Valem sempre: não são configuração/)).toBeTruthy();
   });
 
   it('mostra a conta, a presença do token e a política, com o efeito de cada valor', async () => {
@@ -388,40 +390,43 @@ describe('Sistema: conta revisora e política', () => {
     await assentar();
     const s = na(CONTA_E_POLITICA);
     expect(s.getByText('@farol-bot')).toBeTruthy();
-    expect(s.getByText('Presente: o motor tem token do gh para esta conta.')).toBeTruthy();
+    expect(s.getByText('Presente')).toBeTruthy();
     expect(s.getByText(/Do token o motor informa a presença, não a validade/)).toBeTruthy();
     expect(within(s.getByRole('list', { name: 'Organizações monitoradas' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['biudtechTirar']);
-    expect((s.getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
-    expect(campo(/revisão sai limpa/).value).toBe('approve');
-    expect(campo(/revisão reprova/).value).toBe('request_changes');
+    expect(s.getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
+    expect(campo('Revisão limpa').value).toBe('approve');
+    expect(campo('Reprovada').value).toBe('request_changes');
     expect(s.getByText(/Publica sozinho o pedido de mudanças/)).toBeTruthy();
-    expect(s.getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(s.queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
     expect(s.queryByRole('button', { name: SALVAR })).toBeNull();
+    // o pé fica à vista: sem alteração, Descartar e Salvar desabilitados (não somem)
+    expect((s.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((s.getByRole('button', { name: /^Descartar a edição/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('os seletores não oferecem esperar: só publicar', async () => {
     montar({ bruto: { ...BRUTO, accounts: [ABERTA] } });
     await assentar();
-    expect([...campo(/revisão sai limpa/).options].map((o) => o.value)).toEqual(['approve']);
-    expect([...campo(/com ressalvas/).options].map((o) => o.value)).toEqual(['approve']);
-    expect([...campo(/revisão reprova/).options].map((o) => o.value)).toEqual(['request_changes']);
+    expect([...campo('Revisão limpa').options].map((o) => o.value)).toEqual(['approve']);
+    expect([...campo('Com ressalvas').options].map((o) => o.value)).toEqual(['approve']);
+    expect([...campo('Reprovada').options].map((o) => o.value)).toEqual(['request_changes']);
     expect(na(CONTA_E_POLITICA).queryByText(/Esperar/)).toBeNull();
   });
 
   it('conta que chega com esperar mostra o valor sem quebrar, numa opção desabilitada, e nunca o reenvia', async () => {
     const t = montar();
     await assentar();
-    const limpa = campo(/revisão sai limpa/);
+    const limpa = campo('Revisão limpa');
     expect(limpa.value).toBe('wait');
     expect(limpa.selectedOptions[0]?.textContent).toBe('Esperar (definido no motor)');
     expect(limpa.selectedOptions[0]?.disabled).toBe(true);
     expect(habilitadas(limpa)).toEqual(['approve']);
-    expect(habilitadas(campo(/revisão reprova/))).toEqual(['request_changes']);
+    expect(habilitadas(campo('Reprovada'))).toEqual(['request_changes']);
     expect(na(CONTA_E_POLITICA).getAllByText(/^Esperar \(definido no motor\): o motor não publica este desfecho sozinho/).length).toBeGreaterThan(0);
     // mexer só na revisão automática não leva a política junto, nem o esperar
     act(() => { fireEvent.click(na(CONTA_E_POLITICA).getByLabelText('Revisão automática')); });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { autoReview: true } }]]);
     expect(JSON.stringify(t.envios())).not.toContain('wait');
@@ -430,14 +435,14 @@ describe('Sistema: conta revisora e política', () => {
   it('com a limpa em espera vinda do motor, o com ressalvas fica travado; trocar a limpa para publicar o libera', async () => {
     const t = montar();
     await assentar();
-    expect(campo(/com ressalvas/).disabled).toBe(true);
-    expect(campo(/com ressalvas/).value).toBe('wait');
+    expect(campo('Com ressalvas').disabled).toBe(true);
+    expect(campo('Com ressalvas').value).toBe('wait');
     expect(na(CONTA_E_POLITICA).getByText(/o com ressalvas nunca é mais permissivo que o limpo\)\. Troque a limpa para publicar/)).toBeTruthy();
-    mudar(campo(/revisão sai limpa/), 'approve');
-    expect(campo(/com ressalvas/).disabled).toBe(false);
-    mudar(campo(/com ressalvas/), 'approve');
+    mudar(campo('Revisão limpa'), 'approve');
+    expect(campo('Com ressalvas').disabled).toBe(false);
+    mudar(campo('Com ressalvas'), 'approve');
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { onClean: 'approve', onCaveats: 'approve' } }]]);
   });
@@ -447,27 +452,27 @@ describe('Sistema: conta revisora e política', () => {
     await assentar();
     act(() => { fireEvent.click(na(CONTA_E_POLITICA).getByLabelText('Revisão automática')); });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    const pergunta = na(CONTA_E_POLITICA).getByRole('group', { name: 'Ampliar o que o motor publica sozinho por @farol-bot?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Ampliar o que o motor publica sozinho por @farol-bot?' });
     expect(pergunta.textContent).toContain('Revisão automática ligada: o motor passa a abrir sozinho a sessão de revisão de todo PR pedido a @farol-bot');
     expect(pergunta.textContent).toContain('sem clique');
     // quando passa a valer, como o motor faz; sem mesa nem clique prometido
     expect(pergunta.textContent).toContain('O PR que a política anterior deixou esperando não é reavaliado');
     expect(pergunta.textContent).not.toContain('Precisa de você');
-    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }));
+    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar' }));
     expect(t.envios()).toEqual([]);
-    await clicarEm(na(CONTA_E_POLITICA), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     await assentar();
     expect(t.envios()).toEqual([]);
     // a edição continua no formulário, e o foco volta ao Salvar
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByRole('button', { name: SALVAR }));
   });
 
   it('o pé diz quantas alterações há por salvar, e oferece Descartar e Salvar', async () => {
     montar();
     await assentar();
-    mudar(campo(/revisão sai limpa/), 'approve');
-    mudar(campo(/revisão reprova/), 'request_changes');
+    mudar(campo('Revisão limpa'), 'approve');
+    mudar(campo('Reprovada'), 'request_changes');
     expect(na(CONTA_E_POLITICA).getByText('2 alterações por salvar.')).toBeTruthy();
     expect(na(CONTA_E_POLITICA).getByRole('button', { name: 'Descartar a edição de a conta e a política' }).textContent).toBe('Descartar');
     expect(na(CONTA_E_POLITICA).getByRole('button', { name: SALVAR }).textContent).toBe('Salvar');
@@ -480,7 +485,7 @@ describe('Sistema: conta revisora e política', () => {
     await assentar();
     act(() => { fireEvent.click(na(CONTA_E_POLITICA).getByLabelText('Revisão automática')); });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     const ocupado = na(CONTA_E_POLITICA).getByRole('button', { name: /^Salvando…/ }) as HTMLButtonElement;
     expect(ocupado.disabled).toBe(true);
     expect(ocupado.textContent).toBe('Salvando…');
@@ -489,20 +494,20 @@ describe('Sistema: conta revisora e política', () => {
     expect(regiao().textContent).toContain('O motor aceitou a mudança em @farol-bot: revisão automática: ligada. A resposta dele não traz a conta gravada.');
     expect(document.activeElement).toBe(regiao());
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, autoReview: true }] });
-    expect(na(CONTA_E_POLITICA).getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(na(CONTA_E_POLITICA).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
     expect(na(CONTA_E_POLITICA).getByText(/^Salvo às /)).toBeTruthy();
   });
 
   it('trocar esperar por publicar pergunta, dizendo o que passa a ser publicado', async () => {
     const t = montar();
     await assentar();
-    mudar(campo(/revisão sai limpa/), 'approve');
-    mudar(campo(/revisão reprova/), 'request_changes');
+    mudar(campo('Revisão limpa'), 'approve');
+    mudar(campo('Reprovada'), 'request_changes');
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    const pergunta = na(CONTA_E_POLITICA).getByRole('group', { name: /Ampliar o que o motor publica sozinho/ });
+    const pergunta = screen.getByRole('alertdialog', { name: /Ampliar o que o motor publica sozinho/ });
     expect(pergunta.textContent).toContain('publicar sozinho a aprovação (APPROVE) no GitHub, pela conta @farol-bot');
     expect(pergunta.textContent).toContain('publicar sozinho o pedido de mudanças (REQUEST_CHANGES)');
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { onClean: 'approve', onReject: 'request_changes' } }]]);
   });
@@ -513,18 +518,18 @@ describe('Sistema: conta revisora e política', () => {
     act(() => { fireEvent.click(na(CONTA_E_POLITICA).getByLabelText('Revisão automática')); });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
     await assentar();
-    expect(na(CONTA_E_POLITICA).queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { autoReview: false } }]]);
   });
 
   it('organização nova pergunta e vai como lista inteira; tirar organização não pergunta', async () => {
     const t = montar();
     await assentar();
-    mudar(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'), 'acme');
-    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar à lista');
+    mudar(na(CONTA_E_POLITICA).getByLabelText('Nova organização'), 'acme');
+    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar');
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    expect(na(CONTA_E_POLITICA).getByRole('group').textContent).toContain('Organização acme: o motor passa a buscar os PRs pedidos a @farol-bot em acme');
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    expect(screen.getByRole('alertdialog').textContent).toContain('Organização acme: o motor passa a buscar os PRs pedidos a @farol-bot em acme');
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { owners: ['biudtech', 'acme'] } }]]);
 
@@ -541,11 +546,11 @@ describe('Sistema: conta revisora e política', () => {
   it('nome de organização torto, ou repetido, não entra na lista', async () => {
     montar();
     await assentar();
-    mudar(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'), 'a/b');
-    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar à lista');
+    mudar(na(CONTA_E_POLITICA).getByLabelText('Nova organização'), 'a/b');
+    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar');
     expect(na(CONTA_E_POLITICA).getByRole('alert').textContent).toContain('letras, dígitos e hífen');
-    mudar(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'), 'BiudTech');
-    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar à lista');
+    mudar(na(CONTA_E_POLITICA).getByLabelText('Nova organização'), 'BiudTech');
+    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar');
     expect(na(CONTA_E_POLITICA).getByRole('alert').textContent).toContain('já está na lista');
     expect(na(CONTA_E_POLITICA).queryByRole('button', { name: SALVAR })).toBeNull();
   });
@@ -584,16 +589,16 @@ describe('Sistema: conta revisora e política', () => {
     const t = montar();
     await assentar();
     // ela só mexe na reprovada
-    mudar(campo(/revisão reprova/), 'request_changes');
+    mudar(campo('Reprovada'), 'request_changes');
     // nesse meio outra pessoa liga a revisão automática e acrescenta uma organização
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, autoReview: true, owners: ['biudtech', 'outra'] }] });
     expect(na(CONTA_E_POLITICA).getByText(/a conta e a política mudou no motor enquanto você editava.*o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito/)).toBeTruthy();
     // os campos que ela não tocou mostram o que o motor tem agora
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(within(na(CONTA_E_POLITICA).getByRole('list', { name: 'Organizações monitoradas' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['biudtechTirar', 'outraTirar']);
-    expect(campo(/revisão reprova/).value).toBe('request_changes');
+    expect(campo('Reprovada').value).toBe('request_changes');
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     // nem autoReview nem owners vão no corpo: o que a outra pessoa mudou fica
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { onReject: 'request_changes' } }]]);
@@ -602,14 +607,14 @@ describe('Sistema: conta revisora e política', () => {
   it('o mesmo campo alterado pelos dois: a tela mostra o valor do motor e o seu, e a pergunta é contra o valor atual do motor', async () => {
     const t = montar();
     await assentar();
-    mudar(campo(/revisão sai limpa/), 'approve');
+    mudar(campo('Revisão limpa'), 'approve');
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, onClean: 'merge' }] });
     const aviso = na(CONTA_E_POLITICA).getByText(/mudou no motor enquanto você editava/).closest('div') as HTMLElement;
     expect(within(aviso).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Revisão limpa: no motor agora está "merge (valor que esta tela não conhece)", e no seu formulário, "publicar a aprovação sozinho". Salvar grava o seu.',
+      'Revisão limpa: no motor agora está "merge (valor que esta tela não conhece)", e no seu formulário, "aprovar sozinho". Salvar grava o seu.',
     ]);
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { onClean: 'approve' } }]]);
 
@@ -617,43 +622,43 @@ describe('Sistema: conta revisora e política', () => {
     cleanup();
     const outra = montar();
     await assentar();
-    mudar(campo(/revisão reprova/), 'request_changes');
+    mudar(campo('Reprovada'), 'request_changes');
     outra.trocar({ ...BRUTO, accounts: [{ ...CONTA, onReject: 'merge' }] });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
     // a ampliação é calculada contra o motor de agora, que não publicava
-    expect(na(CONTA_E_POLITICA).getByRole('group', { name: /Ampliar o que o motor publica sozinho/ }).textContent).toContain('publicar sozinho o pedido de mudanças (REQUEST_CHANGES)');
-    await clicarEm(na(CONTA_E_POLITICA), 'Voltar sem enviar');
+    expect(screen.getByRole('alertdialog', { name: /Ampliar o que o motor publica sozinho/ }).textContent).toContain('publicar sozinho o pedido de mudanças (REQUEST_CHANGES)');
+    await clicarEm(popup(), 'Voltar');
     // e se o motor já ficou com o valor que ela pôs, não há o que mandar nem o que perguntar
     outra.trocar({ ...BRUTO, accounts: [{ ...CONTA, onReject: 'request_changes' }] });
-    expect(na(CONTA_E_POLITICA).getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(na(CONTA_E_POLITICA).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
     expect(outra.envios()).toEqual([]);
   });
 
   it('dá para descartar a edição e ficar com o que o motor tem agora, inclusive o esperar dele', async () => {
     const t = montar();
     await assentar();
-    mudar(campo(/revisão reprova/), 'request_changes');
+    mudar(campo('Reprovada'), 'request_changes');
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, onClean: 'approve' }] });
-    expect(campo(/revisão sai limpa/).value).toBe('approve');
+    expect(campo('Revisão limpa').value).toBe('approve');
     await clicarEm(na(CONTA_E_POLITICA), 'Descartar a edição de a conta e a política');
-    expect(campo(/revisão reprova/).value).toBe('wait');
-    expect(campo(/revisão sai limpa/).value).toBe('approve');
-    expect(na(CONTA_E_POLITICA).getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(campo('Reprovada').value).toBe('wait');
+    expect(campo('Revisão limpa').value).toBe('approve');
+    expect(na(CONTA_E_POLITICA).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
   });
 
   it('organização que outra pessoa acrescentou nesse meio continua na lista que vai no corpo', async () => {
     const t = montar();
     await assentar();
-    mudar(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'), 'acme');
-    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar à lista');
+    mudar(na(CONTA_E_POLITICA).getByLabelText('Nova organização'), 'acme');
+    await clicarEm(na(CONTA_E_POLITICA), 'Adicionar');
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, owners: ['biudtech', 'outra'] }] });
     await clicarEm(na(CONTA_E_POLITICA), SALVAR);
-    await clicarEm(na(CONTA_E_POLITICA), CONFIRMAR);
+    await clicarEm(popup(), CONFIRMAR);
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { owners: ['biudtech', 'outra', 'acme'] } }]]);
   });
 
-  it('cada seletor e o checkbox têm o efeito ligado por aria-describedby', async () => {
+  it('cada seletor e o interruptor têm o efeito ligado por aria-describedby', async () => {
     montar();
     await assentar();
     const descricao = (elemento: HTMLElement): string => {
@@ -662,12 +667,12 @@ describe('Sistema: conta revisora e política', () => {
       return document.getElementById(id ?? '')?.textContent ?? '';
     };
     expect(descricao(na(CONTA_E_POLITICA).getByLabelText('Revisão automática'))).toContain('Desligada: o PR pedido à conta só entra na fila');
-    expect(descricao(campo(/revisão sai limpa/))).toContain('Esperar (definido no motor)');
-    expect(descricao(campo(/com ressalvas/))).toContain('o com ressalvas nunca é mais permissivo que o limpo');
-    expect(descricao(campo(/revisão reprova/))).toContain('Esperar (definido no motor)');
+    expect(descricao(campo('Revisão limpa'))).toContain('Esperar (definido no motor)');
+    expect(descricao(campo('Com ressalvas'))).toContain('o com ressalvas nunca é mais permissivo que o limpo');
+    expect(descricao(campo('Reprovada'))).toContain('Esperar (definido no motor)');
     expect(descricao(na(AUTOMACAO).getByLabelText('Revisões ao mesmo tempo'))).toContain('Quantas sessões de revisão');
-    expect(descricao(na(AUTOMACAO).getByLabelText('Modelo da revisão'))).toContain('Vira a flag --model');
-    expect(descricao(na(AUTOMACAO).getByLabelText('Esforço (effort) da revisão'))).toContain('Vira a flag --effort');
+    expect(descricao(na(AUTOMACAO).getByLabelText('Modelo'))).toContain('Vira a flag --model');
+    expect(descricao(na(AUTOMACAO).getByLabelText('Esforço'))).toContain('Vira a flag --effort');
   });
 
   it('depois de Tirar uma organização o foco vai ao campo de acrescentar', async () => {
@@ -676,20 +681,20 @@ describe('Sistema: conta revisora e política', () => {
     const botao = na(CONTA_E_POLITICA).getByRole('button', { name: 'Tirar acme das organizações monitoradas' });
     botao.focus();
     await clicarEm(na(CONTA_E_POLITICA), 'Tirar acme das organizações monitoradas');
-    expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'));
+    expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByLabelText('Nova organização'));
     // também quando era a última
     await clicarEm(na(CONTA_E_POLITICA), 'Tirar biudtech das organizações monitoradas');
-    expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByLabelText('Organização a adicionar'));
+    expect(document.activeElement).toBe(na(CONTA_E_POLITICA).getByLabelText('Nova organização'));
   });
 
   it('sem edição, o formulário acompanha o que o motor manda', async () => {
     const t = montar();
     await assentar();
     t.trocar({ ...BRUTO, accounts: [ABERTA] });
-    expect(campo(/revisão sai limpa/).value).toBe('approve');
-    expect((na(CONTA_E_POLITICA).getByLabelText('Revisão automática') as HTMLInputElement).checked).toBe(true);
+    expect(campo('Revisão limpa').value).toBe('approve');
+    expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(na(CONTA_E_POLITICA).queryByText(/mudou no motor enquanto você editava/)).toBeNull();
-    expect(resumoDe(CONTA_E_POLITICA).textContent).toBe('OK:Conta revisora@farol-bot, publica sozinho');
+    expect(resumoDe(CONTA_E_POLITICA).textContent).toBe('OK:Conta revisora@farol-bot');
   });
 
   it('motor sem conta revisora: só leitura, sem formulário, e a linha fica vermelha', async () => {
@@ -704,8 +709,8 @@ describe('Sistema: conta revisora e política', () => {
   it('regra de review por organização é avisada, porque decide antes da revisão automática', async () => {
     montar({ bruto: { ...BRUTO, accounts: [{ ...CONTA, reviewRules: { acme: { mode: 'auto' } } }] } });
     await assentar();
-    expect(na(CONTA_E_POLITICA).getByText(/a conta tem regra de review própria para 1 organização/)).toBeTruthy();
-    expect(na(CONTA_E_POLITICA).getByRole('link', { name: 'Regras por organização e autor' }).getAttribute('href')).toBe('/sistema/regras');
+    expect(na(CONTA_E_POLITICA).getByText(/1 organização tem regra própria, que vem antes desta política/)).toBeTruthy();
+    expect(na(CONTA_E_POLITICA).getByRole('link', { name: 'Ver regras' }).getAttribute('href')).toBe('/sistema/regras');
   });
 
   it('a política explicada em frase, do valor do motor', async () => {
@@ -729,16 +734,16 @@ describe('Sistema: automação', () => {
     montar();
     await assentar();
     expect([...campo('Revisões ao mesmo tempo').options].map((o) => o.value)).toEqual(['1', '2', '3', '4']);
-    expect([...campo('Modelo da revisão').options].map((o) => [o.value, o.textContent])).toEqual([['', 'Padrão do Claude'], ['auto', 'Auto (qualidade primeiro)'], ['opus', 'Opus'], ['sonnet', 'Sonnet']]);
-    expect([...campo('Esforço (effort) da revisão').options].map((o) => o.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh']);
+    expect([...campo('Modelo').options].map((o) => [o.value, o.textContent])).toEqual([['', 'Padrão do Claude'], ['auto', 'Auto (qualidade primeiro)'], ['opus', 'Opus'], ['sonnet', 'Sonnet']]);
+    expect([...campo('Esforço').options].map((o) => o.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh']);
     expect(na(AUTOMACAO).getByText(/Vira a flag --model/)).toBeTruthy();
-    expect(na(AUTOMACAO).getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(na(AUTOMACAO).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
   });
 
-  it('não tem o controle da espera do CI: o único checkbox é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {
+  it('não tem o controle da espera do CI: o único interruptor é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {
     montar();
     await assentar();
-    expect(na(AUTOMACAO).getAllByRole('checkbox')).toEqual([na(AUTOMACAO).getByLabelText('Modo rápido')]);
+    expect(na(AUTOMACAO).getAllByRole('switch')).toEqual([na(AUTOMACAO).getByLabelText('Modo rápido')]);
     expect(na(AUTOMACAO).queryByLabelText(/CI/)).toBeNull();
     expect(secao(AUTOMACAO).textContent).not.toMatch(/CI obrigatório|antes de aprovar|Esperando o CI/);
   });
@@ -750,7 +755,7 @@ describe('Sistema: automação', () => {
     expect(na(AUTOMACAO).getByText('1 alteração por salvar.')).toBeTruthy();
     await clicarEm(na(AUTOMACAO), SALVAR);
     await assentar();
-    expect(na(AUTOMACAO).queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(t.envios()).toEqual([['/api/settings', { parallelReviews: 3 }]]);
     expect(regiao().textContent).toContain('O motor gravou: revisões ao mesmo tempo: 3.');
     expect(document.activeElement).toBe(regiao());
@@ -759,9 +764,9 @@ describe('Sistema: automação', () => {
   it('o corpo nunca leva aguardarCiParaAprovar, nem quando o motor muda a chave com a edição aberta', async () => {
     const t = montar({ aoPostar: gravou({ ...CONFIG, reviewModel: 'sonnet', reviewEffort: 'high', parallelReviews: 2 }) });
     await assentar();
-    mudar(campo('Modelo da revisão'), 'sonnet');
+    mudar(campo('Modelo'), 'sonnet');
     t.trocar({ ...BRUTO, config: { ...CONFIG, aguardarCiParaAprovar: false } });
-    mudar(campo('Esforço (effort) da revisão'), 'high');
+    mudar(campo('Esforço'), 'high');
     mudar(campo('Revisões ao mesmo tempo'), '2');
     await clicarEm(na(AUTOMACAO), SALVAR);
     await assentar();
@@ -792,7 +797,7 @@ describe('Sistema: automação', () => {
   it('o motor gravou diferente do pedido: a tela diz o que ficou, como erro', async () => {
     montar({ aoPostar: gravou({ ...CONFIG, reviewModel: 'opus' }) });
     await assentar();
-    mudar(campo('Modelo da revisão'), 'sonnet');
+    mudar(campo('Modelo'), 'sonnet');
     await clicarEm(na(AUTOMACAO), SALVAR);
     await assentar();
     expect(regiao().textContent).toContain('Erro: O motor gravou diferente do pedido: modelo ficou opus, e o pedido era sonnet.');
@@ -812,9 +817,9 @@ describe('Sistema: automação', () => {
   it('com o Auto, a tela avisa que o esforço não é usado; modelo fixado no arquivo aparece como opção', async () => {
     montar({ bruto: { ...BRUTO, config: { ...CONFIG, reviewModel: 'claude-opus-5-5', reviewEffort: 'high', globalParallelReviews: 3 } } });
     await assentar();
-    expect(campo('Modelo da revisão').selectedOptions[0]?.textContent).toBe('claude-opus-5-5 (fixado no arquivo de configuração; não está no catálogo)');
+    expect(campo('Modelo').selectedOptions[0]?.textContent).toBe('claude-opus-5-5 (fixado no arquivo de configuração; não está no catálogo)');
     expect(na(AUTOMACAO).getByText(/limite total de 3 sessões ao mesmo tempo/)).toBeTruthy();
-    mudar(campo('Modelo da revisão'), 'auto');
+    mudar(campo('Modelo'), 'auto');
     expect(na(AUTOMACAO).getByText(/com o modelo escolhido o motor não usa este valor/)).toBeTruthy();
   });
 
@@ -822,10 +827,10 @@ describe('Sistema: automação', () => {
     const t = montar({ aoPostar: gravou({ ...CONFIG, parallelReviews: 3, reviewModel: '' }) });
     await assentar();
     mudar(campo('Revisões ao mesmo tempo'), '3');
-    mudar(campo('Modelo da revisão'), '');
+    mudar(campo('Modelo'), '');
     // nesse meio alguém troca o modelo e o esforço
     t.trocar({ ...BRUTO, config: { ...CONFIG, reviewModel: 'sonnet', reviewEffort: 'low' } });
-    expect(campo('Esforço (effort) da revisão').value).toBe('low');
+    expect(campo('Esforço').value).toBe('low');
     const aviso = na(AUTOMACAO).getByText(/a automação mudou no motor enquanto você editava/).closest('div') as HTMLElement;
     expect(within(aviso).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['modelo: no motor agora está "sonnet", e no seu formulário, "padrão do Claude Code". Salvar grava o seu.']);
     await clicarEm(na(AUTOMACAO), SALVAR);
@@ -904,9 +909,11 @@ describe('Sistema: Claude', () => {
     const [assinatura, chave, ...resto] = cartoes();
     expect(resto).toEqual([]);
     expect(assinatura).toContain('Sessão40% usado, volta às 18h');
-    expect(assinatura).toMatch(/LoginValeVale até \d{2}\/\d{2}, \d{2}:\d{2}\./);
-    expect(chave).toContain('Chave de API: não tem janela de plano.');
-    expect(chave).toContain('LoginNão se aplicaChave de API: não tem login para renovar.');
+    // o login em texto, sem chip (chip só para estado; o estado do perfil já está no chip do topo)
+    expect(assinatura).toMatch(/LoginVale até \d{2}\/\d{2}, \d{2}:\d{2}\./);
+    // o perfil de chave numa linha só, sem repetir "Chave de API" três vezes
+    expect(chave).toContain('Sem janela de plano nem login para renovar.');
+    expect(chave).not.toContain('Não se aplica');
     // o Subir na ordem fica à vista no perfil que não é o primeiro
     expect(perfil('Chave').getByRole('button', { name: 'Subir Chave na ordem de uso' })).toBeTruthy();
     expect(perfil('Assinatura').queryByRole('button', { name: /na ordem de uso/ })).toBeNull();
@@ -921,7 +928,7 @@ describe('Sistema: Claude', () => {
     const semValidade = { ...BRUTO.claudePerfis.uso.plano, venceEm: 0 };
     montar({ bruto: { ...BRUTO, claudePerfis: { ...BRUTO.claudePerfis, uso: { plano: semValidade } } } });
     await assentar();
-    expect(cartoes()[0]).toContain('Sem validadeO Claude Code do motor respondeu o uso sem a validade deste login. Versões antigas não informam: confira a versão instalada no motor.');
+    expect(cartoes()[0]).toContain('LoginO Claude Code do motor respondeu o uso sem a validade deste login. Versões antigas não informam: confira a versão instalada no motor.');
     expect(secao(CLAUDE).textContent).not.toContain('O motor ainda não leu a validade');
   });
 
@@ -957,8 +964,8 @@ describe('Sistema: Claude', () => {
     expect(within(lista()).queryByRole('textbox')).toBeNull();
     expect(within(lista()).queryByRole('button', { name: /teto/i })).toBeNull();
     expect(within(lista()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-      '1AssinaturaAssinatura · perfil padrãoPronto', 'Testar o perfil Assinatura', 'Refazer o login do perfil Assinatura',
-      '2ChaveChave de APIChave presente', 'Subir Chave na ordem de uso', 'Testar o perfil Chave',
+      '1AssinaturaAssinatura · perfil padrãoPronto', 'Testar o perfil Assinatura', 'Sobre o Testar do perfil Assinatura', 'Refazer o login do perfil Assinatura',
+      '2ChaveChave de APIChave presente', 'Subir Chave na ordem de uso', 'Testar o perfil Chave', 'Sobre o Testar do perfil Chave',
     ]);
     expect(secao(CLAUDE).textContent).not.toMatch(/US\$|20,00|2026-11-01|01\/11\/2026|[Tt]eto|pausar/);
     // e o valor do teto nem entra no store
@@ -1008,7 +1015,7 @@ describe('Sistema: Claude', () => {
     await assentar();
     await abrir('Chave');
     await clicarEm(perfil('Chave'), 'Subir Chave na ordem de uso');
-    await clicarEm(perfil('Chave'), 'Subir e usar a API paga: Chave');
+    await clicarEm(popup(), 'Subir e usar a API paga: Chave');
     await assentar();
     expect(t.envios()).toEqual([['/api/settings', { claudeProfileId: 'api', claudeProfiles: [{ id: 'api', label: 'Chave', kind: 'apikey', baseUrl: '' }, { id: 'plano', label: 'Assinatura', kind: 'dir' }] }]]);
     expect(JSON.stringify(t.envios())).not.toMatch(/apiKey|\/home\/farol|temChave|budget/);
@@ -1020,10 +1027,10 @@ describe('Sistema: Claude', () => {
     await assentar();
     await abrir('Chave');
     await clicarEm(perfil('Chave'), 'Subir Chave na ordem de uso');
-    const pergunta = perfil('Chave').getByRole('group', { name: 'Pôr Chave no topo da ordem de uso?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Pôr Chave no topo da ordem de uso?' });
     expect(pergunta.textContent).toContain('as revisões passam a gastar na API paga');
     expect(t.envios()).toEqual([]);
-    await clicarEm(perfil('Chave'), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
   });
 
@@ -1034,12 +1041,12 @@ describe('Sistema: Claude', () => {
     await abrir('Chave');
     await clicarEm(perfil('Chave'), 'Subir Chave na ordem de uso');
     await assentar();
-    expect(perfil('Chave').queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(t.envios().map(([, enviado]) => (enviado as { claudeProfileId: string }).claudeProfileId)).toEqual(['plano']);
     await abrir('Outra assinatura');
     await clicarEm(perfil('Outra assinatura'), 'Subir Outra assinatura na ordem de uso');
     await assentar();
-    expect(perfil('Outra assinatura').queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(t.envios()).toHaveLength(2);
   });
 
@@ -1182,7 +1189,6 @@ describe('Sistema: Jira', () => {
     // das decisões resolvidas, só as da organização do site, da mais nova para a mais antiga
     expect(s.getByText(/^BT-11 \(.+\), BT-10 \(.+\)$/)).toBeTruthy();
     expect(s.queryByText(/BT-12/)).toBeNull();
-    expect(s.getByText('Presente. Se ela vale, quem diz é o teste abaixo.')).toBeTruthy();
     expect(s.queryByRole('textbox')).toBeNull();
   });
 
@@ -1309,39 +1315,41 @@ describe('Sistema: regras por organização e autor', () => {
     const itens = within(na(REGRAS).getByRole('list', { name: 'Regras por organização e autor' })).getAllByRole('listitem');
     expect(itens.map((li) => li.querySelector('h3')?.textContent)).toEqual(['biudtechSó no clique', '@robo[bot] em biudtechRevisa sozinho']);
     expect(itens[0]?.textContent).toContain('Os PRs de biudtech só são revisados no clique');
-    expect(resumoDe(REGRAS).textContent).toBe('OK:Regras por organização e autor2 exceções');
+    expect(resumoDe(REGRAS).textContent).toBe('OK:Regras2 exceções');
   });
 
   it('criar regra no clique vai direto, com a operação pontual, e limpa o formulário só depois do aceite', async () => {
     let resposta: Resposta = REDE;
     const t = montar({ aoPostar: (rota) => (rota === '/api/accounts/edit' ? resposta : undefined) });
     await assentar();
-    mudar(na(REGRAS).getByLabelText('Organização do GitHub'), 'Acme');
+    mudar(na(REGRAS).getByLabelText('Organização'), 'Acme');
     mudar(na(REGRAS).getByLabelText('Autor (opcional)'), '@Fulano');
     await clicarEm(na(REGRAS), 'Salvar a regra de @fulano em acme: só no clique');
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'regra-review', user: 'farol-bot', organization: 'acme', author: 'fulano', mode: 'manual' }]]);
     // a falha não perde o que foi digitado
-    expect((na(REGRAS).getByLabelText('Organização do GitHub') as HTMLInputElement).value).toBe('Acme');
+    expect((na(REGRAS).getByLabelText('Organização') as HTMLInputElement).value).toBe('Acme');
     resposta = corpo({ ok: true, ignoradas: [], ignorados: [] });
     await clicarEm(na(REGRAS), 'Salvar a regra de @fulano em acme: só no clique');
     await assentar();
     expect(regiao().textContent).toContain('O motor gravou a regra de @fulano em acme: só no clique.');
-    expect((na(REGRAS).getByLabelText('Organização do GitHub') as HTMLInputElement).value).toBe('');
+    expect((na(REGRAS).getByLabelText('Organização') as HTMLInputElement).value).toBe('');
   });
 
   it('regra que revisa sozinho pergunta antes; nome torto não deixa enviar', async () => {
     const t = montar();
     await assentar();
-    mudar(na(REGRAS).getByLabelText('Organização do GitHub'), 'a/b');
+    mudar(na(REGRAS).getByLabelText('Organização'), 'a/b');
     expect(na(REGRAS).getByRole('alert').textContent).toContain('letras, dígitos e hífen');
     expect(na(REGRAS).queryByRole('button', { name: /Salvar a regra/ })).toBeNull();
-    mudar(na(REGRAS).getByLabelText('Organização do GitHub'), 'acme');
-    mudar(na(REGRAS).getByLabelText('O que o motor faz'), 'auto');
+    // o Criar regra não some: fica desabilitado até a organização valer
+    expect((na(REGRAS).getByRole('button', { name: 'Criar regra' }) as HTMLButtonElement).disabled).toBe(true);
+    mudar(na(REGRAS).getByLabelText('Organização'), 'acme');
+    mudar(na(REGRAS).getByLabelText('Modo'), 'auto');
     await clicarEm(na(REGRAS), 'Salvar a regra de a organização acme: revisa sozinho');
-    expect(na(REGRAS).getByRole('group', { name: 'Revisar sozinho a organização acme?' }).textContent).toContain('revisa e publica sozinho');
+    expect(screen.getByRole('alertdialog', { name: 'Revisar sozinho a organização acme?' }).textContent).toContain('revisa e publica sozinho');
     expect(t.envios()).toEqual([]);
-    await clicarEm(na(REGRAS), 'Salvar e revisar sozinho: a organização acme');
+    await clicarEm(popup(), 'Salvar e revisar sozinho: a organização acme');
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'regra-review', user: 'farol-bot', organization: 'acme', mode: 'auto' }]]);
   });
@@ -1352,8 +1360,8 @@ describe('Sistema: regras por organização e autor', () => {
     await clicarEm(na(REGRAS), 'Salvar a regra de @robo[bot] em biudtech: só no clique');
     await assentar();
     await clicarEm(na(REGRAS), 'Remover a regra de a organização biudtech');
-    expect(na(REGRAS).getByRole('group', { name: 'Remover a regra de a organização biudtech?' })).toBeTruthy();
-    await clicarEm(na(REGRAS), 'Remover a regra: a organização biudtech');
+    expect(screen.getByRole('alertdialog', { name: 'Remover a regra de a organização biudtech?' })).toBeTruthy();
+    await clicarEm(popup(), 'Remover a regra: a organização biudtech');
     await assentar();
     expect(t.envios()).toEqual([
       ['/api/accounts/edit', { tipo: 'regra-review', user: 'farol-bot', organization: 'biudtech', author: 'robo[bot]', mode: 'manual' }],
@@ -1367,7 +1375,7 @@ describe('Sistema: padrões do time', () => {
     let resposta: Resposta = REDE;
     const t = montar({ aoPostar: (rota) => (rota === '/api/accounts/edit' ? resposta : undefined) });
     await assentar();
-    const campo = () => na(PADROES).getByLabelText('Texto dos padrões, um por linha') as HTMLTextAreaElement;
+    const campo = () => na(PADROES).getByLabelText('Um padrão por linha') as HTMLTextAreaElement;
     mudar(campo(), 'Teste em todo endpoint.\nMigração tem volta.\n');
     expect(na(PADROES).getByText('43 de 6.000 caracteres que entram na revisão.')).toBeTruthy();
     await clicarEm(na(PADROES), 'Salvar os padrões do time de @farol-bot');
@@ -1380,25 +1388,25 @@ describe('Sistema: padrões do time', () => {
     await assentar();
     expect(regiao().textContent).toContain('os padrões do time agora têm 2 padrões');
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, padroesRevisao: 'Teste em todo endpoint.\nMigração tem volta.' }] });
-    expect(na(PADROES).getByText('Sem alteração por salvar.')).toBeTruthy();
+    expect(na(PADROES).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
     expect(resumoDe(PADROES).textContent).toBe('OK:Padrões do time2 padrões');
   });
 
   it('salvar com o texto vazio, que apaga todos os padrões, pergunta antes; voltar não envia nada', async () => {
     const t = montar({ bruto: { ...BRUTO, accounts: [{ ...CONTA, padroesRevisao: 'Teste em todo endpoint.\nMigração tem volta.' }] } });
     await assentar();
-    const campo = () => na(PADROES).getByLabelText('Texto dos padrões, um por linha') as HTMLTextAreaElement;
+    const campo = () => na(PADROES).getByLabelText('Um padrão por linha') as HTMLTextAreaElement;
     mudar(campo(), '   \n ');
     await clicarEm(na(PADROES), 'Salvar os padrões do time de @farol-bot');
-    const pergunta = na(PADROES).getByRole('group', { name: 'Apagar todos os padrões do time de @farol-bot?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Apagar todos os padrões do time de @farol-bot?' });
     expect(pergunta.textContent).toContain('apaga todos os padrões do time');
     expect(pergunta.textContent).toContain('a revisão segue sem eles');
     expect(t.envios()).toEqual([]);
-    await clicarEm(na(PADROES), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
     expect(campo().value).toBe('   \n ');
     await clicarEm(na(PADROES), 'Salvar os padrões do time de @farol-bot');
-    await clicarEm(na(PADROES), 'Apagar os padrões: @farol-bot');
+    await clicarEm(popup(), 'Apagar os padrões: @farol-bot');
     await assentar();
     expect(t.envios()).toEqual([['/api/accounts/edit', { tipo: 'editar', user: 'farol-bot', campos: { padroesRevisao: '' } }]]);
   });
@@ -1406,17 +1414,17 @@ describe('Sistema: padrões do time', () => {
   it('salvar com texto não pergunta', async () => {
     const t = montar();
     await assentar();
-    mudar(na(PADROES).getByLabelText('Texto dos padrões, um por linha'), 'Teste em todo endpoint.');
+    mudar(na(PADROES).getByLabelText('Um padrão por linha'), 'Teste em todo endpoint.');
     await clicarEm(na(PADROES), 'Salvar os padrões do time de @farol-bot');
     await assentar();
-    expect(na(PADROES).queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(t.envios()).toHaveLength(1);
   });
 
   it('o trecho com cara de segredo aparece trocado, com o aviso', async () => {
     const t = montar({ bruto: { ...BRUTO, accounts: [{ ...CONTA, padroesRevisao: `Use ${TOKEN_DO_GITHUB} no teste.` }] } });
     await assentar();
-    expect((na(PADROES).getByLabelText('Texto dos padrões, um por linha') as HTMLTextAreaElement).value).toBe('Use [segredo omitido] no teste.');
+    expect((na(PADROES).getByLabelText('Um padrão por linha') as HTMLTextAreaElement).value).toBe('Use [segredo omitido] no teste.');
     expect(na(PADROES).getByText(/trecho com cara de credencial/)).toBeTruthy();
     expect(t.container.innerHTML).not.toContain(TOKEN_DO_GITHUB);
   });
@@ -1429,10 +1437,10 @@ describe('Sistema: ritmo da revisão', () => {
     const intervalo = na(RITMO).getByLabelText('Checar o GitHub a cada') as HTMLSelectElement;
     expect([...intervalo.options].map((o) => o.textContent)).toEqual(['3 minutos', '5 minutos', '10 minutos', '15 minutos', '30 minutos', '1 hora']);
     expect(intervalo.value).toBe('300');
-    expect((na(RITMO).getByLabelText('Retomar a sessão na rodada nova') as HTMLInputElement).checked).toBe(true);
+    expect(na(RITMO).getByLabelText('Retomar a sessão anterior').getAttribute('aria-checked')).toBe('true');
     expect(na(RITMO).getByText(/Nada é publicado no PR por causa dela/)).toBeTruthy();
     mudar(intervalo, '600');
-    act(() => { fireEvent.click(na(RITMO).getByLabelText('Analisar sozinho a contestação do autor')); });
+    act(() => { fireEvent.click(na(RITMO).getByLabelText('Analisar contestações')); });
     await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
     await assentar();
     expect(t.envios()).toEqual([['/api/settings', { intervalSeconds: 600, autoPushback: false }]]);
@@ -1443,7 +1451,7 @@ describe('Sistema: ritmo da revisão', () => {
     montar({ bruto: { ...BRUTO, config: { ...CONFIG, intervalSeconds: 420 } }, aoPostar: (rota) => (rota === '/api/settings' ? corpo({ ok: true, ignoradas: [], config: { ...CONFIG, intervalSeconds: 420, reReviewResume: true } }) : undefined) });
     await assentar();
     expect((na(RITMO).getByLabelText('Checar o GitHub a cada') as HTMLSelectElement).selectedOptions[0]?.textContent).toBe('7 minutos (definido no motor)');
-    act(() => { fireEvent.click(na(RITMO).getByLabelText('Retomar a sessão na rodada nova')); });
+    act(() => { fireEvent.click(na(RITMO).getByLabelText('Retomar a sessão anterior')); });
     await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
     await assentar();
     expect(regiao().textContent).toContain('Erro: O motor gravou diferente do pedido: retomada na rodada nova ficou ligada, e o pedido era desligada.');
@@ -1457,16 +1465,16 @@ describe('Sistema: quem está conectado', () => {
   it('pede a lista em POST /api/auth/sessions e mostra cada sessão, com a atual marcada', async () => {
     const t = montar();
     expect(na(SESSOES_PAREADAS).getByRole('status', { name: 'Resultado da lista de sessões' }).textContent).toBe('Carregando as sessões pareadas.');
-    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Sem dado ou desligado:Quem está conectadocarregando');
+    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Sem dado ou desligado:Sessõescarregando');
     await assentar();
     expect(cargas(t).map(([rota, enviado]) => [rota, enviado])).toEqual([['/api/auth/sessions', {}]]);
     expect(na(SESSOES_PAREADAS).getByRole('status', { name: 'Resultado da lista de sessões' }).textContent).toBe('2 sessões pareadas');
     const [atual, outra] = itens();
-    expect(within(atual as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Sessão "Notebook"Este navegador');
+    expect(within(atual as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('NotebookEste navegador');
     expect(atual?.textContent).toContain(`Criada em ${dataComAno(ATUAL.criadoEm)}`);
     expect(atual?.textContent).toContain(`usada pela última vez em ${dataComAno(ATUAL.ultimoUsoEm)}`);
     expect(within(atual as HTMLElement).getByRole('button').textContent).toBe('Sair');
-    expect(within(outra as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Sessão "Celular"');
+    expect(within(outra as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Celular');
     expect(within(outra as HTMLElement).getByRole('button').textContent).toBe('Revogar');
   });
 
@@ -1474,9 +1482,9 @@ describe('Sistema: quem está conectado', () => {
     const t = montar();
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão "Celular"');
-    const pergunta = na(SESSOES_PAREADAS).getByRole('group', { name: 'Revogar a sessão "Celular"?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Revogar a sessão "Celular"?' });
     expect(pergunta.textContent).toContain('Este navegador continua pareado');
-    await clicarEm(na(SESSOES_PAREADAS), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     await assentar();
     expect(t.envios()).toEqual([]);
     expect(t.esquecerSessao).not.toHaveBeenCalled();
@@ -1493,7 +1501,7 @@ describe('Sistema: quem está conectado', () => {
     });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão "Celular"');
-    await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão: "Celular"');
+    await clicarEm(popup(), 'Revogar a sessão: "Celular"');
     const ocupado = na(SESSOES_PAREADAS).getByRole('button', { name: /^Revogando…/ }) as HTMLButtonElement;
     expect(ocupado.disabled).toBe(true);
     expect(ocupado.textContent).toBe('Revogando…');
@@ -1509,10 +1517,10 @@ describe('Sistema: quem está conectado', () => {
     const t = montar({ aoPostar: (rota) => (rota === '/api/auth/revoke' ? corpo({ ok: true, eraAtual: true }) : undefined) });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
-    const pergunta = na(SESSOES_PAREADAS).getByRole('group', { name: 'Sair deste navegador?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Sair deste navegador?' });
     expect(pergunta.textContent).toContain('esta tela volta ao pareamento assim que o motor aceitar');
     expect(t.esquecerSessao).not.toHaveBeenCalled();
-    await clicarEm(na(SESSOES_PAREADAS), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
+    await clicarEm(popup(), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
     await assentar();
     expect(t.envios()).toEqual([['/api/auth/revoke', { id: ATUAL.id }]]);
     expect(t.esquecerSessao).toHaveBeenCalledTimes(1);
@@ -1523,7 +1531,7 @@ describe('Sistema: quem está conectado', () => {
     const t = montar({ aoPostar: (rota) => (rota === '/api/auth/revoke' ? corpo({ ok: true, eraAtual: true }) : undefined) });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão "Celular"');
-    await clicarEm(na(SESSOES_PAREADAS), 'Revogar a sessão: "Celular"');
+    await clicarEm(popup(), 'Revogar a sessão: "Celular"');
     await assentar();
     expect(t.envios()).toEqual([['/api/auth/revoke', { id: OUTRA.id }]]);
     expect(regiao().textContent).toContain('Voltando ao pareamento.');
@@ -1537,10 +1545,10 @@ describe('Sistema: quem está conectado', () => {
     const t = montar({ aoPostar: (rota) => (rota === '/api/auth/revoke' ? corpo({ ok: false, code: 'sessao_inexistente' }) : undefined) });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
-    await clicarEm(na(SESSOES_PAREADAS), 'Voltar sem enviar');
+    await clicarEm(popup(), 'Voltar');
     expect(t.envios()).toEqual([]);
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
-    await clicarEm(na(SESSOES_PAREADAS), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
+    await clicarEm(popup(), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
     await assentar();
     expect(regiao().textContent).toContain('Erro: O motor não tem mais essa sessão: ela já foi revogada ou expirou. Atualize a lista.');
     expect(t.esquecerSessao).not.toHaveBeenCalled();
@@ -1549,7 +1557,7 @@ describe('Sistema: quem está conectado', () => {
     const semRede = montar({ aoPostar: (rota) => (rota === '/api/auth/revoke' ? REDE : undefined) });
     await assentar();
     await clicarEm(na(SESSOES_PAREADAS), 'Sair deste navegador');
-    await clicarEm(na(SESSOES_PAREADAS), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
+    await clicarEm(popup(), 'Sair e voltar ao pareamento: "Notebook" (este navegador)');
     await assentar();
     expect(semRede.esquecerSessao).not.toHaveBeenCalled();
   });
@@ -1560,9 +1568,9 @@ describe('Sistema: quem está conectado', () => {
     await assentar();
     expect(na(SESSOES_PAREADAS).getByRole('alert').textContent).toBe('Erro: Não deu para falar com o motor (falha de rede).');
     expect(na(SESSOES_PAREADAS).queryByRole('list', { name: 'Sessões pareadas' })).toBeNull();
-    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Atenção:Quem está conectadoa lista não carregou');
+    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Atenção:Sessõesa lista não carregou');
     falhar = false;
-    await clicarEm(na(SESSOES_PAREADAS), 'Atualizar a lista');
+    await clicarEm(na(SESSOES_PAREADAS), 'Atualizar');
     await assentar();
     expect(cargas(t)).toHaveLength(2);
     expect(itens()).toHaveLength(2);
@@ -1573,7 +1581,7 @@ describe('Sistema: quem está conectado', () => {
     montar({ aoPostar: (rota) => (rota === '/api/auth/sessions' ? corpo({ ok: true, sessoes: [] }) : undefined) });
     await assentar();
     expect(na(SESSOES_PAREADAS).getByText(/O motor não listou sessão pareada.*não há sessão a encerrar/)).toBeTruthy();
-    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Sem dado ou desligado:Quem está conectadonenhuma');
+    expect(resumoDe(SESSOES_PAREADAS).textContent).toBe('Sem dado ou desligado:Sessõesnenhuma');
     cleanup();
     montar({ aoPostar: (rota) => (rota === '/api/auth/sessions' ? corpo({ ok: true, sessoes: [OUTRA] }) : undefined) });
     await assentar();
@@ -1590,14 +1598,14 @@ describe('Sistema: edição por salvar', () => {
     const ouvindo = () => adicionados.mock.calls.filter(([tipo]) => tipo === 'beforeunload').length - removidos.mock.calls.filter(([tipo]) => tipo === 'beforeunload').length;
     expect(ouvindo()).toBe(0);
     mudar(na(AUTOMACAO).getByLabelText('Revisões ao mesmo tempo'), '2');
-    expect(screen.getByText('Aviso: há edição por salvar nesta tela (modelo e sessões). Trocar de assunto não a perde; trocar de aba do Farol a descarta sem perguntar.')).toBeTruthy();
+    expect(screen.getByText('Edição por salvar em modelo e sessões. Trocar de aba do Farol a descarta.')).toBeTruthy();
     expect(resumoDe(AUTOMACAO).textContent).toContain('alteração por salvar');
     expect(ouvindo()).toBe(1);
     const evento = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(evento);
     expect(evento.defaultPrevented).toBe(true);
     await clicarEm(na(AUTOMACAO), 'Descartar a edição de a automação');
-    expect(screen.queryByText(/há edição por salvar nesta tela/)).toBeNull();
+    expect(screen.queryByText(/^Edição por salvar em/)).toBeNull();
     expect(ouvindo()).toBe(0);
     expect((na(AUTOMACAO).getByLabelText('Revisões ao mesmo tempo') as HTMLSelectElement).value).toBe('1');
   });

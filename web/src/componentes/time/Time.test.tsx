@@ -98,7 +98,7 @@ const clicar = async (nome: string | RegExp) => { await act(async () => { fireEv
 const escolher = (rotulo: string, valor: string) => { act(() => { fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } }); }); };
 const anuncio = () => screen.getByRole('status', { name: 'Resultado da lista' }).textContent;
 const regiao = () => screen.getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
-// os cartões da grade, um por pessoa, e o nome de cada um (o título do cartão)
+// as linhas da lista, uma por pessoa, e o nome de cada uma (o título da linha)
 const cartoes = (): HTMLElement[] => {
   const lista = screen.queryByRole('list', { name: 'Pessoas do Time' });
   return lista ? within(lista).queryAllByRole('article') : [];
@@ -134,65 +134,62 @@ describe('Time: a lista', () => {
     expect(t.pedidos()).toEqual(['/api/team']);
     expect(anuncio()).toBe('3 pessoas');
     // a frase sob o título
-    expect(screen.getByText('3 pessoas', { selector: 'p:not([role])' })).toBeTruthy();
+    // sem subtítulo (16/12/2026): a contagem só no anúncio, para o leitor de tela
+    expect(screen.queryByText('3 pessoas', { selector: 'p:not([role])' })).toBeNull();
     // quem só tem perfil gravado vem depois dos dossiês
     expect(nomes()).toEqual(['Ana Souza', 'bruno', 'caio']);
   });
 
-  it('um cartão por pessoa: a foto, o nome, o login, o papel, os domínios e as ações', async () => {
+  it('uma linha por pessoa: a foto, o nome, o login, o papel e as ações', async () => {
     montar();
     await assentar();
     const ana = cartaoDe('Ana Souza');
-    // a foto do GitHub é enfeite: o nome vai escrito ao lado
-    expect(ana.querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/Ana-Souza?s=72');
-    expect(ana.querySelector('img')?.getAttribute('alt')).toBe('');
+    // o Avatar do DS é enfeite: as iniciais enquanto a foto não chega, e o nome escrito ao lado
+    const foto = ana.querySelector('[data-slot="avatar"]') as HTMLElement;
+    expect(foto.getAttribute('aria-hidden')).toBe('true');
+    expect(foto.textContent).toBe('AS');
     expect(within(ana).getByText('@Ana-Souza')).toBeTruthy();
     expect(within(ana).getByText('Sênior')).toBeTruthy();
-    expect(within(within(ana).getByRole('list', { name: 'Domínios' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Backend: Avançado']);
-    // as ações são botões de verdade, com o nome da pessoa para o leitor de tela
-    expect(within(ana).getAllByRole('button').map((b) => b.textContent)).toEqual(['Ver dossiê de Ana Souza', 'Editar papel de Ana Souza']);
+    // as ações são botões só de ícone, com o nome da pessoa para o leitor de tela
+    expect(within(ana).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Editar papel de Ana Souza', 'Ver dossiê de Ana Souza']);
     expect(botaoDe('Ana-Souza')).toBe(within(ana).getByRole('button', { name: 'Ver dossiê de Ana Souza' }));
-    // sem domínio no perfil, sem a lista
-    expect(within(cartaoDe('bruno')).queryByRole('list', { name: 'Domínios' })).toBeNull();
+    // quem só tem perfil diz que ainda não tem dossiê
+    expect(within(cartaoDe('caio')).getByText('sem dossiê ainda')).toBeTruthy();
   });
 
-  it('o que o Farol já aprendeu: os pontos mais recentes do dossiê, de markdown', async () => {
+  it('o clique na linha abre o dossiê, menos quando cai num botão', async () => {
     montar();
     await assentar();
-    const aprendeu = within(cartaoDe('Ana Souza')).getByRole('region', { name: 'O que o Farol já aprendeu' });
-    expect([...aprendeu.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
-    expect(aprendeu.querySelector('code')?.textContent).toBe('Map');
-    // só perfil, sem dossiê: diz que o dossiê nasce na primeira revisão
-    expect(within(cartaoDe('caio')).getByText(/o dossiê nasce na primeira revisão resolvida/)).toBeTruthy();
+    await act(async () => { fireEvent.click(within(cartaoDe('bruno')).getByText('@bruno')); });
+    expect(window.location.search).toBe('?autor=bruno');
+    await clicar(VOLTAR);
+    await act(async () => { fireEvent.click(within(cartaoDe('bruno')).getByRole('button', { name: 'Editar papel de bruno' })); });
+    expect(window.location.search).toBe('?autor=bruno');
+    expect(document.activeElement).toBe(screen.getByLabelText('Papel'));
   });
 
-  it('os números de 30 dias saem do motor; sem eles, o cartão diz isso em vez de mostrar zero', async () => {
+  it('os números de 30 dias saem do motor, cada um com o ícone; sem eles, a linha diz isso em vez de mostrar zero', async () => {
     const comNumeros = { ...ANA, numeros: { janelaDias: 30, prs: 14, aprovadosDePrimeira: 9, rodadas: 20, bloqueios: 4 } };
     montar({ responder: () => corpo([comNumeros, BRUNO]) });
     await assentar();
-    const caixas = cartaoDe('Ana Souza').querySelector('dl') as HTMLElement;
-    // a janela está escrita na tela, e é ela que dá nome às caixas
-    const janela = within(cartaoDe('Ana Souza')).getByText('Últimos 30 dias');
-    expect(caixas.getAttribute('aria-labelledby')).toBe(janela.id);
-    expect(caixas.hasAttribute('aria-label')).toBe(false);
-    expect([...caixas.querySelectorAll('div')].map((d) => `${d.querySelector('dt')?.textContent}: ${d.querySelector('dd')?.textContent}`)).toEqual([
-      'PRs revisados: 14', 'aprovados de primeira: 9', 'pedidos de mudança: 4',
-    ]);
+    const meta = cartaoDe('Ana Souza').querySelector('p') as HTMLElement;
+    const pedacos = [...meta.children].map((p) => p.textContent);
+    expect(pedacos).toEqual(['14 PRs em 30 dias', '64% de primeira', '1,4 rodada por PR', '4 bloqueios']);
+    // o login fica embaixo do nome, no topo do cartão
+    expect(within(cartaoDe('Ana Souza')).getByText('@Ana-Souza')).toBeTruthy();
+    // o número em destaque, sem ícone: o valor vem num strong e o rótulo embaixo
+    for (const pedaco of [...meta.children]) expect(pedaco.querySelector('strong')).toBeTruthy();
     // fora do teto do histórico, nada a avisar
     expect(within(cartaoDe('Ana Souza')).queryByText(/histórico guardado está no teto/)).toBeNull();
-    expect(cartaoDe('bruno').querySelector('dl')).toBeNull();
-    expect(within(cartaoDe('bruno')).getByText(/^Sem números dos últimos 30 dias/)).toBeTruthy();
+    expect(within(cartaoDe('bruno')).getByText('sem PR nos últimos 30 dias')).toBeTruthy();
+    expect(within(cartaoDe('bruno')).queryByText(/PRs$/)).toBeNull();
   });
 
-  it('com o histórico no teto, o cartão diz, abaixo das caixas, o que o motor manda dizer', async () => {
+  it('com o histórico no teto, a linha marca os números como parciais e diz o que o motor manda dizer', async () => {
     const noTeto = { ...ANA, numeros: { janelaDias: 30, prs: 14, aprovadosDePrimeira: 9, rodadas: 20, historicoNoTeto: true } };
     montar({ responder: () => corpo([noTeto, BRUNO]) });
     await assentar();
-    const cartao = cartaoDe('Ana Souza');
-    const aviso = within(cartao).getByText('O histórico guardado está no teto: valem para os PRs com histórico completo, e um PR com revisão anterior já descartada pode contar como novo.');
-    const caixas = cartao.querySelector('dl') as HTMLElement;
-    // abaixo das caixas
-    expect(caixas.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(cartaoDe('Ana Souza')).getByText('parcial').textContent).toBe('parcial: O histórico guardado está no teto: valem para os PRs com histórico completo, e um PR com revisão anterior já descartada pode contar como novo.');
   });
 
   it('Ver dossiê leva ao dossiê', async () => {
@@ -209,7 +206,8 @@ describe('Time: a lista', () => {
     expect(nomes()).toEqual(['dora']);
     const dora = cartaoDe('dora');
     expect(within(dora).getByText('Sem papel').closest('[data-sem-papel="sim"]')).toBeTruthy();
-    expect(within(dora).getByText('O motor ainda não anotou nenhum ponto no dossiê.')).toBeTruthy();
+    expect(within(dora).getByText('Sem papel').closest('[data-tom="aviso"]')).toBeTruthy();
+    expect(within(dora).getByText('sem PR nos últimos 30 dias')).toBeTruthy();
   });
 
   it('pessoa que chega sem login fica de fora, contada e avisada', async () => {
@@ -311,9 +309,8 @@ describe('Time: a lista', () => {
     const { container } = montar({ responder: () => corpo([{ login: 'ana', name: marcado, entries: [{ date: marcado, ref: marcado, verdict: marcado, bullets: [marcado] }] }]) });
     await assentar();
     await abrir('ana');
-    // as únicas imagens são as fotos do GitHub dos cartões; nada do texto vira marcação
+    // as únicas imagens possíveis são as fotos do GitHub das linhas; nada do texto vira marcação
     const fotos = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '');
-    expect(fotos.length).toBeGreaterThan(0);
     for (const src of fotos) expect(src).toMatch(/^https:\/\/avatars\.githubusercontent\.com\/[\w-]+\?s=72$/);
     expect(container.querySelector('b')).toBeNull();
     expect(screen.getAllByText(marcado, { exact: false }).length).toBeGreaterThan(0);
@@ -357,9 +354,9 @@ describe('Time: o dossiê', () => {
     const titulo = tituloDoDossie();
     expect(titulo.textContent).toBe('Ana Souza');
     expect(document.activeElement).toBe(titulo);
-    // o papel e o que o motor sustenta: as entradas guardadas, sem número que ele não manda
-    expect(subDoDossie()).toBe('@Ana-Souza · Sênior · 2 entradas na memória · a mais recente em 16/11/2026');
-    expect(within(dossie()).getByRole('button', { name: VOLTAR }).textContent).toBe('← Time');
+    // sob o nome só o login e o papel (16/12/2026): os números e as entradas ficam nas seções
+    expect(subDoDossie()).toBe('@Ana-Souza · Sênior');
+    expect(within(dossie()).getByRole('button', { name: VOLTAR }).textContent).toBe('Time');
     // a lista continua montada, escondida
     expect(botaoDe('bruno')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Pessoas do Time' })).toBeNull();
@@ -372,7 +369,8 @@ describe('Time: o dossiê', () => {
     expect(nomesDasSecoes).toEqual(['O que o Farol observa', 'Como revisar os PRs desta pessoa', 'Números', 'Últimas revisões', 'Contestações']);
     expect(secao('O que o Farol observa').open).toBe(true);
     for (const nome of nomesDasSecoes.slice(1)) expect(secao(nome).open, nome).toBe(false);
-    expect(resumoDe('O que o Farol observa')).toBe('O que o Farol observa2 pontos');
+    // o resumo conta as revisões listadas (só a entrada com pontos entra na lista), não os pontos
+    expect(resumoDe('O que o Farol observa')).toBe('O que o Farol observa1 revisão');
     expect(resumoDe('Como revisar os PRs desta pessoa')).toBe('Como revisar os PRs desta pessoaSênior · Backend: Avançado');
     expect(resumoDe('Números')).toBe('Números2 entradas · 1 aprovação');
     expect(resumoDe('Últimas revisões')).toBe('Últimas revisões2');
@@ -385,9 +383,10 @@ describe('Time: o dossiê', () => {
     const observa = secao('O que o Farol observa');
     // só a entrada com pontos aparece aqui; a outra está nas últimas revisões
     expect(within(observa).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['16/11/2026, PR #12 de dono/repo, Aprovação']);
-    expect(within(observa).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
-    expect(observa.querySelector('li code')?.textContent).toBe('Map');
-    expect(observa.querySelector('li strong')?.textContent).toBe('limite');
+    // cada entrada é um item da lista; os pontos dela são a lista de dentro
+    expect([...observa.querySelectorAll('li ul > li')].map((li) => li.textContent)).toEqual(['Cobriu o caso de borda com Map.', 'Teste novo para o limite.']);
+    expect(observa.querySelector('li ul code')?.textContent).toBe('Map');
+    expect(observa.querySelector('li ul strong')?.textContent).toBe('limite');
   });
 
   it('"Números" sem os números do motor conta só as entradas listadas, e diz por que não há os do período', async () => {
@@ -463,7 +462,7 @@ describe('Time: o dossiê', () => {
     montar({ url: '/time?autor=caio' });
     await assentar();
     expect(within(secao('O que o Farol observa')).getByText(/O motor não tem dossiê de @caio/)).toBeTruthy();
-    expect(subDoDossie()).toBe('@caio · Pleno · sem dossiê');
+    expect(subDoDossie()).toBe('@caio · Pleno');
     // sem entradas, não há números nem últimas revisões a mostrar
     expect(within(dossie()).queryByRole('group', { name: 'Números' })).toBeNull();
     cleanup();
@@ -721,7 +720,7 @@ describe('Time: papel e competência', () => {
     // o botão ocupado diz o processo, com o spinner, e fica desabilitado
     const salvando = screen.getByRole('button', { name: 'Salvando…' }) as HTMLButtonElement;
     expect(salvando.disabled).toBe(true);
-    expect(salvando.querySelector('[data-tamanho="p"]')).toBeTruthy();
+    expect(salvando.querySelector('[data-slot="spinner"]')).toBeTruthy();
     const remover = screen.getByRole('button', { name: 'Remover @bruno do Time' }) as HTMLButtonElement;
     expect(remover.disabled).toBe(true);
     await act(async () => { soltar(corpo({ ok: true })); });
@@ -818,13 +817,13 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=Ana-Souza', snapshot: comContestacao });
     await assentar();
     await clicar('Remover @Ana-Souza do Time');
-    const pergunta = screen.getByRole('group', { name: 'Remover @Ana-Souza do Time?' });
+    const pergunta = screen.getByRole('alertdialog', { name: 'Remover @Ana-Souza do Time?' });
     expect(pergunta.textContent).toContain('O motor apaga três coisas de @Ana-Souza: o dossiê (2 entradas de memória nesta tela), o papel e a competência configurados e todos os registros de contestação dos PRs dela (1 nesta tela).');
     expect(pergunta.textContent).toContain('Não dá para desfazer, porque o motor não guarda cópia.');
     expect(pergunta.textContent).toContain('as revisões dos PRs dela continuam no Histórico, com ela como autora, e no log do motor');
     expect(pergunta.textContent).toContain('Nas próximas revisões dos PRs dela a sessão não encontra o dossiê');
     expect(pergunta.textContent).not.toMatch(/apaga tudo/i);
-    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }));
+    expect(document.activeElement).toBe(within(pergunta).getByRole('button', { name: 'Voltar' }));
     expect(t.post).not.toHaveBeenCalled();
   });
 
@@ -832,9 +831,9 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=bruno' });
     await assentar();
     await clicar('Remover @bruno do Time');
-    await clicar('Voltar sem enviar');
+    await clicar('Voltar');
     expect(t.post).not.toHaveBeenCalled();
-    expect(screen.queryByRole('group', { name: /Remover @bruno/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remover @bruno do Time' }));
   });
 
@@ -842,8 +841,8 @@ describe('Time: remover do Time', () => {
     const t = montar({ url: '/time?autor=bruno' });
     await assentar();
     await clicar('Remover @bruno do Time');
-    act(() => { fireEvent.keyDown(screen.getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
-    expect(screen.queryByRole('group', { name: /Remover @bruno/ })).toBeNull();
+    act(() => { fireEvent.keyDown(screen.getByRole('button', { name: 'Voltar' }), { key: 'Escape' }); });
+    expect(screen.queryByRole('alertdialog', { name: /Remover @bruno/ })).toBeNull();
     expect(dossieDe('bruno')).toBeTruthy();
     expect(t.post).not.toHaveBeenCalled();
   });
@@ -854,7 +853,7 @@ describe('Time: remover do Time', () => {
     await clicar('Remover @bruno do Time');
     act(() => { voltarPara('/time?autor=Ana-Souza'); });
     expect(dossieDe('Ana-Souza')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(`^${CONFIRMAR}`) })).toBeNull();
     expect(screen.getByRole('button', { name: 'Remover @Ana-Souza do Time' })).toBeTruthy();
     expect(t.post).not.toHaveBeenCalled();
@@ -867,11 +866,11 @@ describe('Time: remover do Time', () => {
     await clicar('Remover @bruno do Time');
     act(() => { voltarPara('/time'); });
     expect(semDossie()).toBe(true);
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
     expect(t.post).not.toHaveBeenCalled();
     // reabrir não traz a confirmação de volta
     await abrir('bruno');
-    expect(screen.queryByRole('group', { name: /^Remover @/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /^Remover @/ })).toBeNull();
   });
 
   it('com a remoção no ar o botão diz "Removendo…", ocupado, e o salvar da mesma pessoa espera', async () => {
@@ -883,7 +882,7 @@ describe('Time: remover do Time', () => {
     await clicar(`${CONFIRMAR}: @bruno`);
     const removendo = screen.getByRole('button', { name: 'Removendo…' }) as HTMLButtonElement;
     expect(removendo.disabled).toBe(true);
-    expect(removendo.querySelector('[data-tamanho="p"]')).toBeTruthy();
+    expect(removendo.querySelector('[data-slot="spinner"]')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Salvar papel e competência de @bruno' }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { soltar(corpo({ ok: false, error: 'login inválido' })); });
     await assentar();
@@ -977,7 +976,7 @@ describe('Time: remover do Time', () => {
     montar({ url: '/time?autor=caio', aoPostar: () => corpo({ ok: true, removed: false }) });
     await assentar();
     await clicar('Remover @caio do Time');
-    expect(screen.getByRole('group', { name: 'Remover @caio do Time?' }).textContent).toContain('o dossiê, se houver');
+    expect(screen.getByRole('alertdialog', { name: 'Remover @caio do Time?' }).textContent).toContain('o dossiê, se houver');
     await clicar(`${CONFIRMAR}: @caio`);
     await assentar();
     expect(regiao().textContent).toContain('O motor respondeu que não tinha dossiê, perfil nem contestação de @caio: nada foi apagado.');
@@ -994,7 +993,11 @@ describe('Time: adicionar pessoa', () => {
     await assentar();
     await clicar('Adicionar pessoa');
     expect(screen.getByRole('form', { name: 'Adicionar pessoa ao Time' })).toBeTruthy();
+    // o formulário abre no Dialog do DS: o resto da página sai da árvore acessível, e o botão
+    // de origem fica lá atrás, desabilitado (não some)
+    expect(screen.getByRole('dialog', { name: 'Adicionar pessoa' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Adicionar pessoa', hidden: true }) as HTMLButtonElement).disabled).toBe(true);
     await enviar();
     expect(t.post).not.toHaveBeenCalled();
     expect(screen.getByText('Digite o login do GitHub.')).toBeTruthy();
@@ -1074,7 +1077,8 @@ describe('Time: números de 30 dias', () => {
     const comNumeros = [{ ...ANA, numeros: { janelaDias: 30, prs: 22, aprovadosDePrimeira: 15, rodadas: 35 } }, BRUNO];
     montar({ url: '/time?autor=Ana-Souza', responder: () => corpo(comNumeros) });
     await assentar();
-    expect(subDoDossie()).toContain('22 PRs em 30 dias · 68% aprovados de primeira');
+    // os números ficam na seção Números, não se repetem sob o nome
+    expect(subDoDossie()).toBe('@Ana-Souza · Sênior');
     expect(resumoDe('Números')).toContain('1,6 rodada por PR');
     const caixas = [...secao('Números').querySelectorAll('dl > div')].map((d) => `${d.querySelector('dt')?.textContent}: ${d.querySelector('dd')?.textContent}`);
     expect(caixas.slice(0, 3)).toEqual(['PRs revisados: 22', 'De primeira: 68%', 'Rodadas por PR: 1,6']);
@@ -1225,9 +1229,13 @@ describe('Time: as ações do cartão', () => {
     montar();
     await assentar();
     const adicionar = screen.getByRole('button', { name: 'Adicionar pessoa' });
-    expect(adicionar.className).toMatch(/primario/);
+    expect(adicionar.getAttribute('data-variant')).toBe('primary');
     await clicar('Adicionar pessoa');
+    // o formulário abre no Dialog do DS: o resto da página sai da árvore acessível, e o botão
+    // de origem fica lá atrás, desabilitado (não some)
+    expect(screen.getByRole('dialog', { name: 'Adicionar pessoa' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Adicionar pessoa', hidden: true }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByLabelText(/Login do GitHub/)).toBeTruthy();
   });
 });

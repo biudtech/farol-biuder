@@ -39,7 +39,6 @@ const cartao = () => screen.getByRole('article');
 const faixa = () => screen.getByRole('group', { name: 'Andamento da revisão de PR #12 de dono/repo' });
 const etapas = () => within(faixa()).getAllByRole('listitem');
 const estados = () => etapas().map((li) => li.getAttribute('data-estado'));
-const pilulas = () => within(screen.getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent);
 
 function montar(s: SessaoAtiva, feeds: Record<string, { t: number; k: string; text: string }[]> = {}, outras: SessaoAtiva[] = []) {
   const { controle, disparar } = controleFalso();
@@ -66,7 +65,9 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.getByRole('link', { name: /^dono\/repo#12/ }).getAttribute('href')).toBe(URL_DO_PR);
     expect(screen.getByText('ana')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Corrige o cálculo' })).toBeTruthy();
-    expect(screen.getByText(/^14 arquivos · pedido por @bia às \d\d:03$/)).toBeTruthy();
+    // a linha fechada diz quem pediu; o tamanho do PR vai num chip da gaveta
+    expect(screen.getByText('pedido por @bia')).toBeTruthy();
+    expect(screen.getByText('14 arquivos')).toBeTruthy();
     const ocupado = screen.getByRole('button', { name: 'Revisando PR #12 de dono/repo' }) as HTMLButtonElement;
     // ocupado, mas focável: aria-disabled em vez de disabled, para o foco do clique ter onde ficar
     expect(ocupado.getAttribute('aria-disabled')).toBe('true');
@@ -84,7 +85,8 @@ describe('seção Em análise: o cartão', () => {
     expect(fontes?.querySelector('[class*="giro"]')).toBeTruthy();
     expect(within(faixa()).getByText('18 s')).toBeTruthy();
     expect(within(faixa()).getByText('Buscando o código do PR, com 1 outra revisão em andamento.')).toBeTruthy();
-    expect(within(faixa()).getByText('típico 7 min')).toBeTruthy();
+    // o típico competia com a barra e saiu; o tempo decorrido fica
+    expect(within(faixa()).queryByText(/típico/)).toBeNull();
     // a barra única é a porcentagem da revisão inteira, grande ao lado
     expect(within(faixa()).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
     expect(within(faixa()).getByText('5%')).toBeTruthy();
@@ -97,29 +99,32 @@ describe('seção Em análise: o cartão', () => {
     expect(within(faixa()).queryByText(/%$/)).toBeNull();
   });
 
-  it('lendo o card: a primeira etapa feita, e a pílula do card diz que lê os critérios', () => {
+  it('lendo o card: a primeira etapa feita, e nenhuma pílula enquanto nada foi lido', () => {
     montar(sessao({ progresso: progresso(2) }));
     expect(estados()).toEqual(['feita', 'agora', 'falta', 'falta', 'falta']);
     expect(within(faixa()).getByText('Lendo o card no Jira.')).toBeTruthy();
-    expect(pilulas()).toEqual(['–Checks obrigatóriosLidos no fim da revisão', '–CardLendo os critérios', '–ParecerEm análise']);
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
   });
 
-  it('o card lido e o perfil do Claude: a pílula com a chave e o rótulo do perfil no contexto', () => {
+  it('o card lido vira um chip só com o estado, e a chave do card vai na meta; o perfil do Claude fica fora do Radar', () => {
     const { controle } = controleFalso();
-    render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} perfis={[{ id: 'p2', label: 'biud-2' }]} />);
-    expect(pilulas()[1]).toBe('✓CardBT-3120 lido');
-    expect(screen.getByText(/Claude: biud-2$/)).toBeTruthy();
+    render(<EmAnalise sessoes={[sessao({ progresso: progresso(3), card: 'BT-3120', perfilId: 'p2' })]} feeds={{}} controle={controle} />);
+    expect(screen.getByText('Card lido')).toBeTruthy();
+    expect(screen.getByText('card BT-3120')).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
+    expect(screen.queryByText(/Claude:/)).toBeNull();
   });
 
-  it('lendo o código: a contagem, o arquivo da vez e a porcentagem da revisão inteira com quando termina', () => {
+  it('lendo o código: o arquivo da vez e a porcentagem da revisão inteira com quando termina (uma medida só, sem a contagem de arquivos)', () => {
     montar(sessao({ progresso: progresso(3, { arquivosLidos: 9, arquivosTotais: 20, arquivoAtual: 'src/survey/remanejamento.ts', restanteEstimadoMs: 240000 }) }));
     expect(estados()).toEqual(['feita', 'feita', 'agora', 'falta', 'falta']);
-    expect(within(faixa()).getByText(/^Lendo o código: 9 de 20 arquivos · agora em/)).toBeTruthy();
+    expect(within(faixa()).getByText(/^Lendo o código · agora em/)).toBeTruthy();
+    expect(within(faixa()).queryByText(/9 de 20/)).toBeNull();
     expect(within(faixa()).getByText('src/survey/remanejamento.ts').tagName).toBe('CODE');
     const barra = within(faixa()).getByRole('progressbar');
     expect(barra.getAttribute('aria-valuenow')).toBe('45');
-    expect(barra.getAttribute('aria-valuetext')).toBe('45%, da revisão inteira · termina em cerca de 4 min');
-    expect(within(faixa()).getByText('da revisão inteira · termina em cerca de 4 min')).toBeTruthy();
+    expect(barra.getAttribute('aria-valuetext')).toBe('45%, termina em cerca de 4 min');
+    expect(within(faixa()).getByText('termina em cerca de 4 min')).toBeTruthy();
     // a largura é atributo do SVG, nunca estilo em linha
     expect(barra.querySelector('rect')?.getAttribute('width')).toBe('45');
   });
@@ -224,10 +229,10 @@ describe('seção Em análise: o cartão', () => {
     expect(screen.queryByText(/Sem sinal/)).toBeNull();
   });
 
-  it('sem progresso, a faixa começa nas fontes, e as pílulas dizem o traço sem inventar', () => {
+  it('sem progresso, a faixa começa nas fontes, e sem pílula que só diria o traço', () => {
     montar(sessao());
     expect(estados()).toEqual(['agora', 'falta', 'falta', 'falta', 'falta']);
-    expect(pilulas()).toEqual(['\u2013Checks obrigatóriosLidos no fim da revisão', '\u2013CardAinda não lido', '\u2013ParecerEm análise']);
+    expect(screen.queryByRole('list', { name: 'Resumo' })).toBeNull();
     expect(screen.queryByText(/costuma/)).toBeNull();
     expect(screen.queryByText(/faltam/)).toBeNull();
   });
@@ -236,8 +241,8 @@ describe('seção Em análise: o cartão', () => {
     const { disparar } = montar(sessao());
     fireEvent.click(screen.getByRole('button', { name: `Cancelar ${NOME}` }));
     expect(disparar).not.toHaveBeenCalled();
-    expect(screen.getByRole('group', { name: `Cancelar ${NOME}?` }).textContent).toMatch(/interrompida/);
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar sem enviar' }));
+    expect(screen.getByRole('alertdialog', { name: `Cancelar ${NOME}?` }).textContent).toMatch(/interrompida/);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(disparar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: `Cancelar ${NOME}` }));
     fireEvent.click(screen.getByRole('button', { name: `Cancelar a sessão: ${NOME}` }));
@@ -288,7 +293,6 @@ describe('seção Em análise: a sessão que falhou', () => {
     expect(within(faixa()).getByText('nada foi publicado')).toBeTruthy();
     expect(within(faixa()).getByText('2 min 31 s')).toBeTruthy();
     expect(within(faixa()).queryByRole('progressbar')).toBeNull();
-    expect(pilulas()[2]).toBe('\u2013ParecerNada foi publicado');
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo PR #12 de dono/repo' }));
     expect(disparar).toHaveBeenCalledWith({ tipo: 'revisar', url: URL_DO_PR, falhou: true, alvo: 'dono/repo#12', nome: 'PR #12 de dono/repo' });
     // nenhuma notificação eterna: a falha some sozinha, sem botão de dispensar

@@ -10,6 +10,7 @@
 // execução, rodadas, etapas e o review completo), tudo fechado, cada um com o resumo na própria linha. O foco vai
 // ao título ao abrir, e Escape fecha. As ações são duas: revisar de novo e, quando o PR tem
 // contestação registrada, o desfecho dela.
+import { ArrowLeft, Info } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import type { AchadoDaRevisao, Contestacao as Registro, Revisao, SessaoDaRodada } from '@/contratos/historico';
 import { textoDaSessao } from '@/historico/cartao';
@@ -29,7 +30,7 @@ import { ROTULO_DO_MOTIVO, dataComAno, linkDoPr, nomeDoPr, prDaUrl } from '@/rad
 import { Markdown } from '../Markdown';
 import { AcoesDoItem } from '../radar/AcoesDoItem';
 import type { ControleDeAcoes } from '../radar/useAcoes';
-import { Chip, Esqueleto, Linha, Secao, TituloDeNivel, ui, type NivelDoTitulo, type Tom } from '../ui';
+import { Chip, Dica, Esqueleto, Linha, Secao, TituloDeNivel, ui, type NivelDoTitulo, type Tom } from '../ui';
 import { Contestacao } from './Contestacao';
 import type { LeituraDoDetalhe } from './useHistorico';
 import estilos from './Historico.module.css';
@@ -43,6 +44,17 @@ function Campo({ nome, children }: { nome: string; children: string }) {
   );
 }
 
+// O que a linha do detalhe mostra fechada: o nome dela e, à direita, o resumo curto. O nome tem a
+// prioridade: no celular o resumo desce para baixo dele em vez de cortá-lo.
+function ResumoDaLinha({ titulo, resumo, tomDoResumo }: { titulo: string; resumo: string; tomDoResumo?: 'ruim' }) {
+  return (
+    <span className={estilos.textoDaLinha}>
+      <span className={`${ui.t} ${estilos.tituloDaLinha}`}>{titulo}</span>
+      <span className={`${ui.r} ${estilos.resumoDaLinha}`} data-tom={tomDoResumo}>{resumo}</span>
+    </span>
+  );
+}
+
 const contagem = (valor: number | undefined): string => (valor !== undefined && Number.isInteger(valor) && valor >= 0 ? String(valor) : 'não informado');
 
 function Achado({ rotulo, tom, motivo, aberta }: { rotulo: string; tom: Tom; motivo: Motivo; aberta?: boolean }) {
@@ -50,12 +62,7 @@ function Achado({ rotulo, tom, motivo, aberta }: { rotulo: string; tom: Tom; mot
     <Linha
       aberta={aberta}
       rotulo={`${rotulo}: ${motivo.text}`}
-      resumo={(
-        <>
-          <Chip tom={tom} pequeno>{rotulo}</Chip>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>{motivo.text}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo={motivo.text} resumo={rotulo} tomDoResumo={tom === 'ruim' ? 'ruim' : undefined} />}
     >
       <p className={ui.texto}>{motivo.text}</p>
       <p className={ui.mini}>Origem: {ROTULO_DO_MOTIVO[motivo.kind]}</p>
@@ -63,7 +70,6 @@ function Achado({ rotulo, tom, motivo, aberta }: { rotulo: string; tom: Tom; mot
   );
 }
 
-const TOM_DA_SEVERIDADE: Record<AchadoDaRevisao['severidade'], Tom> = { blocking: 'ruim', suggestion: 'aviso', question: 'neutro', nitpick: 'neutro' };
 
 // O trecho do diff daquela linha, só do lado do head: o número da linha, a marca da adicionada
 // e o texto. Texto de fora: entra como filho de texto, em <pre>, sem interpretar nada.
@@ -93,12 +99,7 @@ function AchadoDaSessao({ achado: a }: { achado: AchadoDaRevisao }) {
     <Linha
       aberta={a.severidade === 'blocking' && a.situacao !== 'resolvido' && a.situacao !== 'retirado'}
       rotulo={`${rotulo}: ${a.titulo}`}
-      resumo={(
-        <>
-          <Chip tom={TOM_DA_SEVERIDADE[a.severidade]} pequeno>{rotulo}</Chip>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>{a.titulo}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo={a.titulo} resumo={rotulo} tomDoResumo={a.severidade === 'blocking' ? 'ruim' : undefined} />}
     >
       {local ? <p className={estilos.localDoAchado}><code>{local}</code></p> : null}
       {a.resumo ? <p className={ui.texto}>{a.resumo}</p> : null}
@@ -115,10 +116,12 @@ function Achados({ revisao: r, nivel }: { revisao: Revisao; nivel: NivelDoTitulo
   if (!r.blockedReason && !r.achados?.length && !r.reasons.length && !r.attention.length) return null;
   return (
     <Secao titulo="Achados" nivel={nivel}>
-      {r.blockedReason ? <Achado rotulo="Bloqueio" tom="ruim" aberta motivo={{ text: r.blockedReason, kind: 'gate' }} /> : null}
-      {(r.achados ?? []).map((a, i) => <AchadoDaSessao key={`s${i}`} achado={a} />)}
-      {r.reasons.map((m, i) => <Achado key={`m${i}`} rotulo="Motivo" tom="ruim" motivo={m} />)}
-      {r.attention.map((m, i) => <Achado key={`a${i}`} rotulo="Ponto de atenção" tom="aviso" motivo={m} />)}
+      <div className={estilos.grupoDeLinhas}>
+        {r.blockedReason ? <Achado rotulo="Bloqueio" tom="ruim" aberta motivo={{ text: r.blockedReason, kind: 'gate' }} /> : null}
+        {(r.achados ?? []).map((a, i) => <AchadoDaSessao key={`s${i}`} achado={a} />)}
+        {r.reasons.map((m, i) => <Achado key={`m${i}`} rotulo="Motivo" tom="neutro" motivo={m} />)}
+        {r.attention.map((m, i) => <Achado key={`a${i}`} rotulo="Ponto de atenção" tom="aviso" motivo={m} />)}
+      </div>
     </Secao>
   );
 }
@@ -127,17 +130,12 @@ function Achados({ revisao: r, nivel }: { revisao: Revisao; nivel: NivelDoTitulo
 // comparação entre rodadas desta revisão (`rounds`), quando há.
 function Rodadas({ rodadas, doPr }: { rodadas: Revisao['rounds']; doPr: Revisao['rodadasDoPr'] }) {
   const resumo = doPr
-    ? `${doPr.itens.length}${doPr.inicioIncerto ? ' guardadas' : ''}`
+    ? `${doPr.itens.length} ${doPr.itens.length === 1 ? 'rodada' : 'rodadas'}${doPr.inicioIncerto ? (doPr.itens.length === 1 ? ' guardada' : ' guardadas') : ''}`
     : `rodada ${contagem(rodadas?.ordinal)} · ${contagem(rodadas?.unresolvedCount)} pendência(s)`;
   return (
     <Linha
       rotulo="Rodadas"
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>Rodadas</span>
-          <span className={ui.r}>{resumo}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo="Rodadas" resumo={resumo} />}
     >
       {doPr ? (
         <>
@@ -175,12 +173,7 @@ function Etapas({ etapas }: { etapas: NonNullable<Revisao['stages']> }) {
   return (
     <Linha
       rotulo="Etapas da sessão"
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>Etapas da sessão</span>
-          <span className={ui.r}>{etapas.totalMs > 0 ? textoDaDuracao(etapas.totalMs) : `${etapas.stages.length} etapa(s)`}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo="Etapas da sessão" resumo={etapas.stages.length === 1 ? '1 etapa' : `${etapas.stages.length} etapas`} />}
     >
       <dl className={estilos.campos}>
         {etapas.stages.map((etapa, i) => <Campo key={i} nome={etapa.label || etapa.id || `Etapa ${i + 1}`}>{textoDaDuracao(etapa.ms)}</Campo>)}
@@ -207,12 +200,7 @@ function CriteriosDoCard({ criterios, card }: { criterios: NonNullable<Revisao['
   return (
     <Linha
       rotulo={titulo}
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>{titulo}</span>
-          <span className={ui.r}>{resumoDosCriterios(criterios)}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo={titulo} resumo={resumoDosCriterios(criterios)} />}
     >
       <ul className={estilos.criterios}>
         {criterios.map((c, i) => (
@@ -233,12 +221,7 @@ function ChecksDoHead({ checks: c }: { checks: NonNullable<Revisao['checks']> })
   return (
     <Linha
       rotulo="Checks do head"
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>Checks do head</span>
-          <span className={ui.r}>{resumoDosChecks(c)}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo="Checks do head" resumo={resumoDosChecks(c)} />}
     >
       {!c.conferidoNoHead ? <p className={ui.nota}>A leitura dos checks não foi feita no commit revisado: o que segue não fala do head desta revisão.</p> : null}
       {c.semExigencia ? <p className={ui.texto}>O ruleset da branch de destino não exige check obrigatório.</p> : null}
@@ -274,12 +257,7 @@ function Execucao({ revisao: r, perfis, nivel }: { revisao: Revisao; perfis: Per
   return (
     <Linha
       rotulo="Execução"
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>Execução</span>
-          <span className={ui.r}>{e ? resumoDaExecucao(e) : textoDoPublicado(r)}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo="Execução" resumo={e ? resumoDaExecucao(e) : textoDoPublicado(r)} />}
     >
       <dl className={estilos.campos}>
         {e?.duracaoMs !== undefined ? <Campo nome="Duração da rodada">{textoDaDuracao(e.duracaoMs)}</Campo> : null}
@@ -319,12 +297,7 @@ function ReviewCompleto({ revisao: r, id, nivelDoTexto }: { revisao: Revisao; id
     <Linha
       id={id}
       rotulo="Review completo"
-      resumo={(
-        <>
-          <span className={`${ui.t} ${estilos.tituloDaLinha}`}>Review completo</span>
-          <span className={ui.r}>{r.reportMarkdown ? 'texto gravado' : 'sem texto gravado'}</span>
-        </>
-      )}
+      resumo={<ResumoDaLinha titulo="Review completo" resumo={r.reportMarkdown ? 'texto gravado' : 'sem texto gravado'} />}
     >
       <TextoDoReview revisao={r} nivelDoTexto={nivelDoTexto} />
     </Linha>
@@ -402,18 +375,22 @@ export function Analise({ revisao: r, registro, controle, perfis, idDoReview, ni
       <Achados revisao={r} nivel={nivel} />
 
       <Secao titulo="Mais detalhes" nivel={nivel}>
-        {r.criteriosDoCard ? <CriteriosDoCard criterios={r.criteriosDoCard} card={r.card} /> : null}
-        {r.checks ? <ChecksDoHead checks={r.checks} /> : null}
-        <Execucao revisao={r} perfis={perfis} nivel={dentro} />
-        {r.rounds || r.rodadasDoPr ? <Rodadas rodadas={r.rounds} doPr={r.rodadasDoPr} /> : null}
-        {r.stages ? <Etapas etapas={r.stages} /> : null}
-        <ReviewCompleto revisao={r} id={idDoReview} nivelDoTexto={nivelDoTexto} />
+        <div className={estilos.grupoDeLinhas}>
+          {r.criteriosDoCard ? <CriteriosDoCard criterios={r.criteriosDoCard} card={r.card} /> : null}
+          {r.checks ? <ChecksDoHead checks={r.checks} /> : null}
+          <Execucao revisao={r} perfis={perfis} nivel={dentro} />
+          {r.rounds || r.rodadasDoPr ? <Rodadas rodadas={r.rounds} doPr={r.rodadasDoPr} /> : null}
+          {r.stages ? <Etapas etapas={r.stages} /> : null}
+          <ReviewCompleto revisao={r} id={idDoReview} nivelDoTexto={nivelDoTexto} />
+        </div>
       </Secao>
 
       {registro ? <Contestacao key={`${registro.outcome}|${registro.status ?? ''}|${registro.at ?? ''}`} revisao={r} registro={registro} controle={controle} nivel={nivel} /> : null}
     </>
   );
 }
+
+const EXPLICACAO_DO_REVISAR = 'Abre uma análise nova deste PR no motor. O clique não publica nada: quando a análise termina, o motor segue a política da conta, que pode publicar sozinha.';
 
 function Corpo({ revisao: r, outra, registro, controle, perfis }: { revisao: Revisao; outra: boolean; registro: Registro | undefined; controle: ControleDeAcoes; perfis: PerfisDoClaude }) {
   const idDasAcoes = useId();
@@ -437,10 +414,13 @@ function Corpo({ revisao: r, outra, registro, controle, perfis }: { revisao: Rev
         <h2 id={idDasAcoes} className={ui.soLeitor}>Revisar de novo</h2>
         {pr ? (
           <>
+            <Dica rotulo={EXPLICACAO_DO_REVISAR}>
+              <button type="button" className={estilos.explicacao} aria-label="Sobre revisar de novo">
+                <Info aria-hidden="true" focusable="false" />
+              </button>
+            </Dica>
+            <span className={ui.soLeitor}>{EXPLICACAO_DO_REVISAR}</span>
             <AcoesDoItem botoes={[{ acao: { tipo: 'revisar', alvo: r.key, nome, url: pr.url, deNovo: true }, primario: naoPostou }]} controle={controle} />
-            <p className={ui.mini}>
-              Abre uma análise nova deste PR no motor. O clique não publica nada: quando a análise termina, o motor segue a política da conta, que pode publicar sozinha.
-            </p>
           </>
         ) : (
           <p className={ui.mini}>Esta revisão não traz o endereço do PR no GitHub: não dá para pedir revisão nova daqui.</p>
@@ -491,7 +471,7 @@ export function Detalhe({ aberto, leitura, contestacoes, controle, perfis, aoFec
   return (
     <section className={estilos.detalhe} aria-label={nome ? `Revisão de ${nome}` : 'Revisão'}>
       <button type="button" className={`${ui.link} ${estilos.voltar}`} aria-label="Voltar ao Histórico" onClick={aoFechar}>
-        <span aria-hidden="true">← </span>Histórico
+        <ArrowLeft aria-hidden="true" className={estilos.iconeDoBotao} />Histórico
       </button>
 
       <div className={estilos.topoDoDetalhe}>

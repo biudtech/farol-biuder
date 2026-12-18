@@ -1,30 +1,32 @@
 'use client';
 
 // A lista do Histórico no cartão único (redesenho, lote 4): um cartão por revisão, agrupado pelo
-// dia em que foi resolvida, no fuso de Brasília ("Hoje, 19 de novembro · 9 revisões"). Fechado, o
+// dia em que foi resolvida, no fuso de Brasília ("Hoje", "Ontem", "Sexta, 14 de novembro"). Fechado, o
 // cartão diz o autor, a chave, a hora e a rodada, o título e o selo do que foi publicado; a seta
 // abre o detalhe no próprio cartão (o mesmo endereço de antes, `?id=&chave=`, e o voltar do
 // navegador fecha). Aberto, ele ganha as pílulas (checks, card e parecer), a análise inteira
-// (Analise, Detalhe.tsx) e o rodapé com a hora, o tempo, as sessões, o custo e os perfis, e as
-// ações "Ver o review postado" (abre a linha do review completo e leva o foco a ela) e "Revisar
-// de novo". A revisão que não publicou nada oferece
-// "Revisar de novo" também fechada.
+// (Analise, Detalhe.tsx) e o rodapé só com as ações: "Abrir no GitHub", discreto, e "Revisar de
+// novo" à direita. A hora, o tempo e o custo já estão na meta da linha e na linha "Execução": o
+// rodapé não os repete. A revisão que não publicou nada oferece "Revisar de novo" na gaveta, como
+// as outras, para o chip ficar na mesma coluna em todas as linhas.
 //
 // As pendências da mesa (`decisions.pending` do snapshot) vêm antes, num grupo próprio: o front
 // não tem mais mesa, e elas não podem sumir. Aparecem como "nada postado", sem nenhuma ação de
 // mesa (aprovar, pedir mudanças, comentar, pular).
-import { memo, useId } from 'react';
+import { CircleCheck, CircleDashed, CircleX, Clock, Info, MessageCircle, RotateCw, Ticket } from 'lucide-react';
+import { memo, useId, type MouseEvent, type ReactNode } from 'react';
 import type { Contestacao as Registro, Revisao } from '@/contratos/historico';
 import type { Pendencia } from '@/contratos/radar';
-import { contextoDoCartao, instanteDoCartao, rodapeDoCartao, temTextoDoReview, tomDoCartao } from '@/historico/cartao';
-import { agruparPorDia, horaCurta, tituloDoGrupo } from '@/historico/dias';
-import { foiPublicado, rotuloDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
+import { instanteDoCartao, pedacosDoCartao, tomDoCartao } from '@/historico/cartao';
+import { agruparPorDia, horaCurta } from '@/historico/dias';
+import type { Tom } from '../ui';
+import { rotuloDoDesfecho, tomDoDesfecho } from '@/historico/rotulos';
 import { pilulasDaPostada } from '@/radar/cartao';
 import { nomeDoPr, prDaUrl } from '@/radar/formato';
-import { AbrirNoGitHub, Cartao, Rodape } from '../cartao/Cartao';
+import { AbrirNoGitHub, Cartao, Rodape, estilosDoCartao, type PedacoDaMeta } from '../cartao/Cartao';
 import { AcoesDoItem } from '../radar/AcoesDoItem';
 import type { ControleDeAcoes } from '../radar/useAcoes';
-import { Bolinha, Chip, Linha, ui } from '../ui';
+import { Bolinha, Chip, Dica, Linha, SetaDeAbrir, ui } from '../ui';
 import { Analise, type PerfisDoClaude } from './Detalhe';
 import type { LeituraDoDetalhe } from './useHistorico';
 import estilos from './Historico.module.css';
@@ -46,7 +48,42 @@ function meta(chave: string, autor: string | undefined, desfecho: string): strin
 function RevisarDeNovo({ chave, url, controle, primario }: { chave: string; url: string | undefined; controle: ControleDeAcoes; primario?: boolean }) {
   const pr = prDaUrl(url ?? '');
   if (!pr) return null;
-  return <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', alvo: chave, nome: nomeDoPr(chave), url: pr.url, deNovo: true }, primario }]} controle={controle} />;
+  return <AcoesDoItem pequeno botoes={[{ acao: { tipo: 'revisar', alvo: chave, nome: nomeDoPr(chave), url: pr.url, deNovo: true }, primario, fantasma: !primario }]} controle={controle} />;
+}
+
+// O desfecho na coluna da esquerda, como nas Revisadas hoje do Radar: aprovado verde, pediu
+// mudanças vermelho, comentado âmbar, nada postado no traço tracejado. O chip à direita repete em
+// texto: a cor nunca vai sozinha.
+const ICONE_DO_DESFECHO: Record<Tom, ReactNode> = {
+  ok: <CircleCheck aria-hidden="true" />,
+  ruim: <CircleX aria-hidden="true" />,
+  aviso: <MessageCircle aria-hidden="true" />,
+  neutro: <CircleDashed aria-hidden="true" />,
+  marca: <CircleDashed aria-hidden="true" />,
+};
+const TOM_DO_INICIO: Record<Tom, 'ok' | 'falha' | 'aviso' | undefined> = { ok: 'ok', ruim: 'falha', aviso: 'aviso', neutro: undefined, marca: undefined };
+
+// A meta da linha com um ícone por pedaço: a hora, a rodada e o card.
+const ICONE_DO_PEDACO = {
+  hora: <Clock aria-hidden="true" />,
+  rodada: <RotateCw aria-hidden="true" />,
+  card: <Ticket aria-hidden="true" />,
+} as const;
+
+function metaDaLinha(r: Revisao): PedacoDaMeta[] {
+  return pedacosDoCartao(r).map((p) => ({ icone: ICONE_DO_PEDACO[p.tipo], texto: p.texto }));
+}
+
+// O clique em qualquer ponto do cabeçalho da linha abre e fecha, como no Radar: é um atalho do
+// mouse que aperta a seta (o teclado e o leitor de tela usam a própria seta). Não vale quando o
+// clique cai num link, num botão ou num campo, nem quando a pessoa está selecionando texto.
+function aoClicarNaLista(evento: MouseEvent<HTMLElement>): void {
+  const alvo = evento.target as HTMLElement;
+  if (alvo.closest('a, button, input, select, textarea, summary, label')) return;
+  const selecao = window.getSelection();
+  if (selecao && !selecao.isCollapsed) return;
+  const cabeca = alvo.closest(`.${estilosDoCartao.cabeca}`);
+  cabeca?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click();
 }
 
 // A seta do cartão: um botão de verdade, com um nome fixo e o estado só em aria-expanded (o
@@ -56,16 +93,14 @@ function Seta({ id, aberto, controla, nome, aoClicar }: { id: string; aberto: bo
     <button
       id={id}
       type="button"
-      className={`${ui.botao} ${ui.pequeno} ${estilos.seta}`}
+      className={ui.botaoDeAbrir}
       aria-expanded={aberto}
       aria-controls={aberto ? controla : undefined}
       aria-label={`Detalhe de ${nome}`}
       data-aberto={aberto ? 'sim' : undefined}
       onClick={aoClicar}
     >
-      <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 9l6 6 6-6" />
-      </svg>
+      <SetaDeAbrir />
     </button>
   );
 }
@@ -82,38 +117,28 @@ interface PropsDoCartao {
 
 const CartaoDaRevisao = memo(function CartaoDaRevisao({ revisao: daPagina, leitura, registro, perfis, aoAlternar, controle }: PropsDoCartao) {
   const idDoCorpo = useId();
-  const idDoReview = useId();
   const aberto = leitura !== null;
   const complementando = leitura?.fase === 'pronto' && leitura.complementando === true;
   // a revisão da página com o complemento de GET /api/decision, quando ele chegou
   const r = leitura?.fase === 'pronto' ? leitura.revisao : daPagina;
   const nome = nomeDoPr(r.key);
-  const naoPostou = r.status === 'pending' || !foiPublicado(r.action);
   const desfecho = rotuloDoDesfecho(r);
-  const texto = temTextoDoReview(r);
-  const rodape = rodapeDoCartao(r, perfis);
-  // "Ver o review postado" abre a linha do review completo e leva o foco a ela
-  const verReview = (): void => {
-    const linha = document.getElementById(idDoReview);
-    if (!(linha instanceof HTMLDetailsElement)) return;
-    linha.open = true;
-    linha.scrollIntoView?.({ block: 'nearest' });
-    linha.querySelector('summary')?.focus();
-  };
 
   return (
     <Cartao
+      linha
       tom={tomDoCartao(r)}
       chave={r.key}
       url={r.pr?.url}
       autor={r.pr?.author}
       titulo={r.pr?.title || r.key}
-      contexto={contextoDoCartao(r)}
+      contexto={metaDaLinha(r)}
       estado={desfecho}
+      inicio={ICONE_DO_DESFECHO[tomDoDesfecho(r)]}
+      tomDoInicio={TOM_DO_INICIO[tomDoDesfecho(r)]}
       botoes={(
         <>
           <Chip tom={tomDoDesfecho(r)}>{desfecho}</Chip>
-          {!aberto && naoPostou ? <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} /> : null}
           <Seta id={idDoBotao(daPagina.id)} aberto={aberto} controla={idDoCorpo} nome={nome} aoClicar={() => aoAlternar(daPagina)} />
         </>
       )}
@@ -125,21 +150,16 @@ const CartaoDaRevisao = memo(function CartaoDaRevisao({ revisao: daPagina, leitu
         <div id={idDoCorpo} className={estilos.corpoDoCartao} role="region" aria-label={`Revisão de ${nome}`}>
           {complementando ? <p className={ui.mini} role="status">Carregando os achados, os critérios e a execução desta revisão.</p> : null}
           {/* debaixo do h4 do cartão, as seções da análise são h5 */}
-          <Analise revisao={r} registro={registro} controle={controle} perfis={perfis} idDoReview={idDoReview} nivel={5} />
+          <Analise revisao={r} registro={registro} controle={controle} perfis={perfis} nivel={5} />
           <Rodape
             tom="fila"
-            texto={rodape || 'Sem hora, tempo nem custo registrados'}
+            texto=""
             acao={(
               <span className={estilos.acoesDoCartao}>
-                {texto !== 'sem' ? (
-                  <button type="button" className={`${ui.botao} ${ui.pequeno}`} aria-controls={idDoReview} onClick={verReview}>
-                    {texto === 'postado' ? 'Ver o review postado' : 'Ver o texto da revisão'}
-                    {' '}<span className={ui.soLeitor}>de {nome}</span>
-                  </button>
-                ) : null}
+                {/* o link primeiro, discreto; o botão principal sempre à direita */}
                 <AbrirNoGitHub chave={r.key} url={r.pr?.url} />
                 {prDaUrl(r.pr?.url ?? '') ? (
-                  <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} primario={naoPostou} />
+                  <RevisarDeNovo chave={r.key} url={r.pr?.url} controle={controle} primario />
                 ) : (
                   <span className={ui.mini}>Sem o endereço do PR no GitHub, não dá para pedir revisão nova daqui.</span>
                 )}
@@ -156,8 +176,6 @@ interface Props {
   itens: readonly Revisao[];
   // o "hoje" dos grupos: quando a página chegou
   agora: number;
-  // a página carregada é uma de várias: a contagem do dia é desta página
-  variasPaginas: boolean;
   // o id da revisão aberta e a leitura dela
   abertoId: string | null;
   leitura: LeituraDoDetalhe | null;
@@ -167,14 +185,16 @@ interface Props {
   controle: ControleDeAcoes;
 }
 
-export const Lista = memo(function Lista({ itens, agora, variasPaginas, abertoId, leitura, contestacoes, perfis, aoAlternar, controle }: Props) {
+export const Lista = memo(function Lista({ itens, agora, abertoId, leitura, contestacoes, perfis, aoAlternar, controle }: Props) {
   // o mesmo instante da hora do contexto do cartão
   const grupos = agruparPorDia(itens, instanteDoCartao, agora);
   return (
     <div className={estilos.grupos}>
       {grupos.map((grupo) => (
         <section key={grupo.chave} className={estilos.grupoDoDia} aria-label={grupo.rotulo}>
-          <h3 className={estilos.tituloDoDia}>{tituloDoGrupo(grupo.rotulo, grupo.itens.length, variasPaginas)}</h3>
+          <h3 className={estilos.tituloDoDia}>{grupo.rotulo}</h3>
+          {/* o clique no cabeçalho é atalho do mouse; o teclado usa a seta de cada linha */}
+          <div className={estilos.linhas} onClick={aoClicarNaLista}>
           {grupo.itens.map((revisao) => (
             <CartaoDaRevisao
               key={revisao.id}
@@ -186,6 +206,7 @@ export const Lista = memo(function Lista({ itens, agora, variasPaginas, abertoId
               controle={controle}
             />
           ))}
+          </div>
         </section>
       ))}
     </div>
@@ -205,6 +226,8 @@ function motivoDaPendencia(p: Pendencia): string {
   return partes.join(' ');
 }
 
+const EXPLICACAO_DAS_PENDENCIAS = 'Revisões que o motor guardou sem publicar. Vêm do estado ao vivo do motor: não passam pela busca, pelos filtros nem pelas páginas.';
+
 interface PropsDasPendencias {
   pendencias: readonly Pendencia[];
   // itens de `decisions.pending` que a borda descartou (sem id ou sem chave)
@@ -217,10 +240,15 @@ export const Pendencias = memo(function Pendencias({ pendencias, ilegiveis, aoAb
   if (!pendencias.length && !ilegiveis) return null;
   return (
     <section className={ui.lista} aria-label="Sem nada postado ainda">
-      <h2 className={ui.grupo}>Sem nada postado ainda</h2>
-      <p className={ui.mini}>
-        Revisões que o motor guardou sem publicar. Vêm do estado ao vivo do motor: não passam pela busca, pelos filtros nem pelas páginas.
-      </p>
+      <span className={estilos.rotuloComDica}>
+        <h2 className={ui.grupo}>Sem nada postado ainda</h2>
+        <Dica rotulo={EXPLICACAO_DAS_PENDENCIAS}>
+          <button type="button" className={estilos.explicacao} aria-label="Sobre as revisões sem nada postado">
+            <Info aria-hidden="true" focusable="false" />
+          </button>
+        </Dica>
+      </span>
+      <p className={ui.soLeitor}>{EXPLICACAO_DAS_PENDENCIAS}</p>
       {ilegiveis ? (
         <p className={ui.nota}>Atenção: {ilegiveis} revisão(ões) sem nada postado chegaram em formato que esta tela não lê e ficaram de fora.</p>
       ) : null}

@@ -8,10 +8,22 @@ import type { ConfigDoMotor } from '@/contratos/time';
 import type { Tom } from '@/componentes/ui';
 import { fracao } from './formato';
 
+// O nível do uso de uma janela, para a cor da barra e o chip: a partir de 80% do plano é aviso,
+// em 100% é o limite. É só a leitura da fração que o motor mandou, sem conta nova.
+export type NivelDaJanela = 'normal' | 'perto' | 'limite';
+
 export interface JanelaNaTela {
   nome: string;
   texto: string;
   fracao: number;
+  nivel: NivelDaJanela;
+}
+
+const PERTO_DO_LIMITE = 0.8;
+
+export function nivelDoUso(usado: number): NivelDaJanela {
+  if (usado >= 1) return 'limite';
+  return usado >= PERTO_DO_LIMITE ? 'perto' : 'normal';
 }
 
 export interface PerfilNoPlano {
@@ -34,15 +46,15 @@ export function perfisDoPlano(config: ConfigDoMotor | undefined, perfis: PerfisD
     let selo: PerfilNoPlano['selo'] = { texto: 'Sem uso agora', tom: 'neutro' };
     if (problema) selo = { texto: `Com problema: ${problema.code}`, tom: 'ruim' };
     else if (emUso.includes(perfil.id)) selo = { texto: 'Em uso agora', tom: 'marca' };
-    else if (config?.claudeProfileId === perfil.id) selo = { texto: 'Perfil padrão', tom: 'ok' };
+    else if (config?.claudeProfileId === perfil.id) selo = { texto: 'Perfil padrão', tom: 'neutro' };
 
     const lido = Object.hasOwn(uso, perfil.id) ? uso[perfil.id] : undefined;
     const janelas: JanelaNaTela[] = lido?.lido && lido.ok !== false
       ? lido.janelas.map((j) => {
         const nome = j.nome ?? 'Janela';
-        if (j.usado === undefined || !Number.isFinite(j.usado) || j.usado < 0) return { nome, texto: 'sem dado', fracao: 0 };
+        if (j.usado === undefined || !Number.isFinite(j.usado) || j.usado < 0) return { nome, texto: 'sem dado', fracao: 0, nivel: 'normal' as const };
         const texto = `${PORCENTO.format(j.usado * 100)}% usado${j.resetTexto ? `, volta ${j.resetTexto}` : ''}`;
-        return { nome, texto, fracao: fracao(j.usado, 1) };
+        return { nome, texto, fracao: fracao(j.usado, 1), nivel: nivelDoUso(j.usado) };
       })
       : [];
 

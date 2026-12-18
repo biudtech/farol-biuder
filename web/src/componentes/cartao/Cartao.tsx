@@ -8,9 +8,13 @@
 //
 // O que cada peça diz vem pronto de src/radar/cartao.ts (sem React). Sem estilo em linha: a CSP
 // recusa, e a largura das barras vai como atributo do SVG.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Spinner, ui } from '@/componentes/ui';
+import { Check, CircleAlert, Code, Sparkles, ExternalLink, Minus, X, FolderDown, GitBranch, GitPullRequest, Send, ShieldCheck, Ticket, User } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, useContext } from 'react';
+import { Dica, SetaDeAbrir, Spinner, ui } from '@/componentes/ui';
 import { etapasDaFaixa, iniciais, urlDoAvatar, type Andamento, type Pilula, type TomDoCartao } from '@/radar/cartao';
+import { ehNovo } from '@/movimento/carga';
+import { SaindoDaLista } from '@/movimento/saida';
 import { linkDoPr } from '@/radar/formato';
 import estilos from './Cartao.module.css';
 
@@ -68,13 +72,25 @@ export function Avatar({ login, pequeno }: { login: string | undefined; pequeno?
   );
 }
 
-// "Abrir no GitHub" com cara de botão fantasma. Sem URL do GitHub por HTTPS, não há link.
-export function AbrirNoGitHub({ chave, url }: { chave: string; url: string | null | undefined }) {
+// "Abrir no GitHub" com cara de botão fantasma, ou só o ícone (nas linhas e nos cartões, onde a
+// chave do PR já diz o que é). Sem URL do GitHub por HTTPS, não há link.
+export function AbrirNoGitHub({ chave, url, icone }: { chave: string; url: string | null | undefined; icone?: boolean }) {
   const href = linkDoPr(url ?? undefined);
   if (!href) return null;
+  if (icone) {
+    return (
+      <Dica rotulo="Abrir no GitHub">
+        <a className={estilos.icone} href={href} target="_blank" rel="noreferrer noopener">
+          <ExternalLink aria-hidden="true" data-ir="fora" />
+          <span className={ui.soLeitor}>Abrir no GitHub: {chave} (abre em nova aba)</span>
+        </a>
+      </Dica>
+    );
+  }
   return (
-    <a className={classes(ui.botao, ui.fantasma, ui.pequeno, estilos.botaoLink)} href={href} target="_blank" rel="noreferrer noopener">
+    <a className={estilos.linkDoGithub} href={href} target="_blank" rel="noreferrer noopener">
       Abrir no GitHub
+      <ExternalLink aria-hidden="true" className={estilos.iconeDoLink} data-ir="fora" />
       <span className={ui.soLeitor}>: {chave} (abre em nova aba)</span>
     </a>
   );
@@ -116,18 +132,28 @@ export function BotaoOcupado({ texto, de, chave }: { texto: string; de: string; 
 }
 
 // As pílulas de estado: o ícone, o rótulo e o valor, na cor do tom (que o texto repete).
+// o símbolo de cada pílula vira o ícone do lucide, no mesmo traço do resto do app
+const ICONE_DA_PILULA: Record<string, ReactNode> = { '✓': <Check />, '!': <CircleAlert />, '✕': <X />, '\u2013': <Minus /> };
+
 export function Pilulas({ pilulas }: { pilulas: readonly Pilula[] }) {
   return (
     <ul className={estilos.pilulas} aria-label="Resumo">
       {pilulas.map((p) => (
         <li key={p.rotulo} className={estilos.pilula} data-tom={p.tom}>
-          <span className={estilos.iconeDaPilula} aria-hidden="true">{p.icone}</span>
-          <span className={estilos.rotuloDaPilula}>{p.rotulo}</span>
+          <span className={estilos.iconeDaPilula} aria-hidden="true">{ICONE_DA_PILULA[p.icone] ?? p.icone}</span>
+          {/* o título fica só para o leitor de tela: o valor à vista se explica sozinho */}
+          <span className={ui.soLeitor}>{p.rotulo}</span>
           <span className={estilos.valorDaPilula}>{p.texto}</span>
         </li>
       ))}
     </ul>
   );
+}
+
+// Um pedaço da linha de contexto com o ícone dele (o relógio da hora, o card, a rodada).
+export interface PedacoDaMeta {
+  icone: ReactNode;
+  texto: string;
 }
 
 interface PropsDoCartao {
@@ -138,7 +164,8 @@ interface PropsDoCartao {
   // o ramo de origem e o de destino ("task/BT-1 → develop"), quando a tela tem
   ramo?: string;
   titulo: string;
-  contexto: string;
+  // o contexto: um texto, ou os pedaços com ícone
+  contexto: string | readonly PedacoDaMeta[];
   // os marcadores ao lado do autor (rascunho, parada, em conflito)
   marcas?: ReactNode;
   // o canto de cima à direita: botões, a posição na fila, um selo
@@ -146,6 +173,9 @@ interface PropsDoCartao {
   pilulas?: readonly Pilula[];
   // o que vem antes do cabeçalho (o motivo em destaque, em De fora)
   topo?: ReactNode;
+  // a linha curta em cima do título (o motivo, no De fora da fila), na cor do tom
+  sobretitulo?: string;
+  tomDoSobretitulo?: 'ok' | 'falha' | 'aviso';
   // a faixa, o rodapé
   children?: ReactNode;
   // o estado em texto, para quem não vê a cor da borda
@@ -155,35 +185,112 @@ interface PropsDoCartao {
   // o nível do título do PR: 3 no Radar (debaixo do título da seção), 4 no Histórico (debaixo do
   // título do dia)
   nivelDoTitulo?: 3 | 4;
+  // uma linha de uma lista (a Fila, as Revisadas hoje): sem caixa própria e sem avatar, dentro da
+  // superfície da lista, como a lista de deploys de uma plataforma de deploy
+  linha?: boolean;
+  // a coluna da esquerda da linha: a posição na fila, o ícone do desfecho
+  inicio?: ReactNode;
+  // o tom da coluna da esquerda (o desfecho: ok, falha, aviso; a revisão que roda: marca)
+  tomDoInicio?: 'ok' | 'falha' | 'aviso' | 'marca';
+  // o título vira o link para o detalhe (o resultado da revisão, no Histórico)
+  hrefDoTitulo?: string;
+  // o que o leitor de tela ouve depois do título no link ("ver o resultado")
+  rotuloDoLink?: string;
+  // a linha que abre: o cabeçalho fica à vista e as pílulas e a faixa vão para a gaveta, que abre
+  // pelo botão da seta (teclado e leitor de tela) ou pelo clique em qualquer ponto do cabeçalho
+  expansivel?: boolean;
+  // o que o cabeçalho da linha que abre mostra fechado, à direita (a mini barra e o tempo)
+  resumo?: ReactNode;
 }
 
-export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, children, estado, compacto, nivelDoTitulo = 3 }: PropsDoCartao) {
+// O clique no cabeçalho abre e fecha a linha, menos quando cai num link, num botão ou num campo
+// (cada um faz a sua ação), ou quando a pessoa está selecionando texto.
+function cliqueAbre(evento: MouseEvent<HTMLElement>): boolean {
+  const alvo = evento.target as HTMLElement;
+  if (alvo.closest('a, button, input, select, textarea, summary, label')) return false;
+  const selecao = typeof window === 'undefined' ? null : window.getSelection();
+  return !selecao || selecao.isCollapsed;
+}
+
+// O grupo das ações de uma linha, sempre à vista (ação escondida não se descobre e ainda ocupa
+// espaço).
+export function Secundarias({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+export function Cartao({ tom, chave, url, autor, ramo, titulo, contexto, marcas, botoes, pilulas, topo, sobretitulo, tomDoSobretitulo, children, estado, compacto, nivelDoTitulo = 3, linha, inicio, tomDoInicio, hrefDoTitulo, rotuloDoLink, expansivel, resumo }: PropsDoCartao) {
   const href = linkDoPr(url);
   const Titulo = nivelDoTitulo === 4 ? 'h4' : 'h3';
+  // só o que nasce depois da carga da tela entra com movimento
+  const [novo] = useState(() => ehNovo());
+  // o item que acabou de sair da lista fica um instante, saindo, fora do teclado e do ponteiro
+  const saindo = useContext(SaindoDaLista);
+  const [aberta, setAberta] = useState(false);
+  const idDaGaveta = useId();
+  const detalhe = <>{pilulas?.length ? <Pilulas pilulas={pilulas} /> : null}{children}</>;
   return (
-    <article className={estilos.cartao} data-tom={tom} data-compacto={compacto ? 'sim' : undefined} aria-label={`${chave}: ${estado}`}>
+    <article
+      className={estilos.cartao}
+      data-tom={tom}
+      data-compacto={compacto ? 'sim' : undefined}
+      data-linha={linha ? 'sim' : undefined}
+      data-novo={novo ? 'sim' : undefined}
+      data-saindo={saindo ? 'sim' : undefined}
+      inert={saindo || undefined}
+      data-expansivel={expansivel ? 'sim' : undefined}
+      data-aberta={expansivel && aberta ? 'sim' : undefined}
+      data-resumo={resumo ? 'sim' : undefined}
+      aria-label={`${chave}: ${estado}`}
+    >
       {topo}
-      <div className={estilos.cabeca}>
-        <Avatar login={autor} pequeno={compacto} />
+      {/* o clique no cabeçalho é atalho do mouse; o teclado e o leitor de tela usam o botão da seta */}
+      <div className={estilos.cabeca} onClick={expansivel ? (e) => { if (cliqueAbre(e)) setAberta((a) => !a); } : undefined}>
+        {inicio !== undefined ? <span className={estilos.inicio} data-tom={tomDoInicio}>{inicio}</span> : null}
+        {linha ? null : <Avatar login={autor} pequeno={compacto} />}
         <div className={estilos.corpo}>
+          {sobretitulo ? <span className={estilos.sobretitulo} data-tom={tomDoSobretitulo}>{sobretitulo}</span> : null}
+          <Titulo className={estilos.titulo}>
+            {hrefDoTitulo ? (
+              <Link className={estilos.linkDoTitulo} href={hrefDoTitulo}>
+                {titulo}{rotuloDoLink ? <span className={ui.soLeitor}>, {rotuloDoLink}</span> : null}
+              </Link>
+            ) : titulo}
+          </Titulo>
           <div className={estilos.linhaDaChave}>
             {href ? (
               <a className={estilos.chave} href={href} target="_blank" rel="noreferrer noopener">
-                {chave}<span className={ui.soLeitor}> (abre em nova aba)</span>
+                <GitPullRequest aria-hidden="true" className={estilos.iconeDaMeta} />{chave}<span className={ui.soLeitor}> (abre em nova aba)</span>
               </a>
-            ) : <span className={estilos.chave}>{chave}</span>}
-            {autor ? <span className={estilos.quem}>{autor}</span> : null}
-            {ramo ? <span className={estilos.meta}>{ramo}</span> : null}
-            {contexto ? <span className={estilos.meta}>{contexto}</span> : null}
+            ) : <span className={estilos.chave}><GitPullRequest aria-hidden="true" className={estilos.iconeDaMeta} />{chave}</span>}
+            {autor ? <span className={estilos.quem}><User aria-hidden="true" className={estilos.iconeDaMeta} />{autor}</span> : null}
+            {ramo ? <span className={estilos.meta}><GitBranch aria-hidden="true" className={estilos.iconeDaMeta} />{ramo}</span> : null}
+            {typeof contexto === 'string'
+              ? (contexto ? <span className={estilos.meta}>{contexto}</span> : null)
+              : contexto.map((p) => <span key={p.texto} className={estilos.meta}>{p.icone}{p.texto}</span>)}
             {marcas}
             <span className={ui.soLeitor}>{`, ${estado}`}</span>
           </div>
-          <Titulo className={estilos.titulo}>{titulo}</Titulo>
         </div>
+        {resumo ? <div className={estilos.resumo}>{resumo}</div> : null}
         {botoes ? <div className={estilos.botoes}>{botoes}</div> : null}
+        {expansivel ? (
+          <button
+            type="button"
+            className={ui.botaoDeAbrir}
+            aria-expanded={aberta}
+            aria-controls={idDaGaveta}
+            aria-label={`${aberta ? 'Fechar' : 'Ver'} os detalhes de ${chave}`}
+            onClick={() => setAberta((a) => !a)}
+          >
+            <SetaDeAbrir />
+          </button>
+        ) : null}
       </div>
-      {pilulas?.length ? <Pilulas pilulas={pilulas} /> : null}
-      {children}
+      {expansivel ? (
+        <div id={idDaGaveta} className={estilos.gaveta} inert={!aberta}>
+          <div className={estilos.dentroDaGaveta}>{detalhe}</div>
+        </div>
+      ) : detalhe}
     </article>
   );
 }
@@ -204,13 +311,13 @@ function Barra({ andamento: a, de }: { andamento: Andamento; de: string }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={a.barra.pct}
-            aria-valuetext={`${a.barra.pct}%, ${a.barra.texto}`}
+            aria-valuetext={a.barra.texto ? `${a.barra.pct}%, ${a.barra.texto}` : `${a.barra.pct}%`}
           >
             <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
               <rect className={estilos.cheio} x={0} y={0} width={a.barra.pct} height={10} />
             </svg>
           </span>
-          <span className={estilos.legenda}>{a.barra.texto}</span>
+          {a.barra.texto ? <span className={estilos.legenda}>{a.barra.texto}</span> : null}
         </div>
       </div>
     );
@@ -224,6 +331,10 @@ function Barra({ andamento: a, de }: { andamento: Andamento; de: string }) {
 
 const ESTADO_EM_TEXTO = { feita: 'feita', agora: 'agora', erro: 'parou aqui', falta: 'falta' } as const;
 
+// Um ícone por etapa, na ordem do motor (fontes, card, código, conferência, postagem). A etapa feita
+// troca o ícone pelo check.
+export const ICONE_DA_ETAPA = [FolderDown, Ticket, Code, ShieldCheck, Send];
+
 interface PropsDaFaixa {
   andamento: Andamento;
   // como o cartão chama o PR: "PR #12 de dono/repo"
@@ -233,27 +344,33 @@ interface PropsDaFaixa {
 }
 
 // O andamento da revisão: a barra única, as cinco etapas como detalhe, e o rodapé com o que a
-// sessão faz agora, o tempo e a ação.
+// sessão faz agora, o tempo e a ação. A postada não repete as cinco etapas feitas: o rodapé já diz
+// que foi postada.
 export function Faixa({ andamento: a, de, tempo, acao }: PropsDaFaixa) {
   const etapas = etapasDaFaixa(a);
   return (
     <div className={estilos.faixa} role="group" aria-label={`Andamento da revisão de ${de}`}>
       <Barra andamento={a} de={de} />
+      {a.tipo === 'postada' ? null : (
       <ol className={estilos.etapas} aria-label="Etapas">
-        {etapas.map((e) => (
+        {etapas.map((e, i) => {
+          const Icone = e.estado === 'feita' ? Check : (ICONE_DA_ETAPA[i] ?? Check);
+          return (
           <li key={e.nome} className={estilos.etapa} data-estado={e.estado} aria-current={e.estado === 'agora' ? 'step' : undefined}>
             <span className={estilos.tracoDaEtapa} aria-hidden="true">
+              <Icone className={estilos.iconeDaEtapa} />
               {e.estado === 'agora' ? <i className={estilos.giro} /> : null}
             </span>
             <span className={estilos.nomeDaEtapa}>
-              {e.estado === 'feita' ? <span aria-hidden="true">✓ </span> : null}
               {e.estado === 'erro' ? <span aria-hidden="true">! </span> : null}
               {e.nome}
             </span>
             <span className={ui.soLeitor}>{` (${ESTADO_EM_TEXTO[e.estado]})`}</span>
           </li>
-        ))}
+          );
+        })}
       </ol>
+      )}
       <Rodape tom={a.tom} texto={a.texto} arquivo={a.arquivo} tempo={tempo} apoio={a.apoio} acao={acao} />
     </div>
   );
@@ -276,13 +393,17 @@ interface PropsDoRodape {
 export function Rodape({ tom, texto, arquivo, tempo, apoio, acao, ponto }: PropsDoRodape) {
   return (
     <div className={estilos.rodape}>
-      <span className={estilos.textoDoRodape} data-tom={tom}>
-        {ponto ? <span className={estilos.ponto} data-tom={ponto} aria-hidden="true" /> : null}
-        <span>
-          {texto}
-          {arquivo ? <> · agora em <code className={estilos.arquivo}>{arquivo}</code></> : null}
+      {texto ? (
+        <span className={estilos.textoDoRodape} data-tom={tom}>
+          {ponto ? <span className={estilos.ponto} data-tom={ponto} aria-hidden="true" /> : null}
+          {/* enquanto roda, a linha é o pensamento da revisão: discreta, com o brilho que passa */}
+          {tom === 'rodando' && !ponto ? <Sparkles aria-hidden="true" className={estilos.iconeDoPensamento} /> : null}
+          <span className={tom === 'rodando' ? estilos.pensamento : undefined}>
+            {texto}
+            {arquivo ? <> · agora em <code className={estilos.arquivo}>{arquivo}</code></> : null}
+          </span>
         </span>
-      </span>
+      ) : <span aria-hidden="true" />}
       {tempo || apoio || acao ? (
         <span className={estilos.ladoDoRodape}>
           {tempo || apoio ? (
@@ -299,7 +420,7 @@ export function Rodape({ tom, texto, arquivo, tempo, apoio, acao, ponto }: Props
 }
 
 // O rodapé da fila, que ainda não começou: o ponto e o que segura o PR, e as ações à direita.
-export function FaixaDaFila({ texto, ponto = 'ok', acoes }: { texto: string; ponto?: 'ok' | 'aviso' | 'falha'; acoes?: ReactNode }) {
+export function FaixaDaFila({ texto, ponto, acoes }: { texto: string; ponto?: 'ok' | 'aviso' | 'falha'; acoes?: ReactNode }) {
   return (
     <div className={estilos.faixa}>
       <Rodape tom="fila" texto={texto} ponto={ponto} acao={acoes} />

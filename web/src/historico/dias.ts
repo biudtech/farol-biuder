@@ -1,6 +1,6 @@
 // Os dias da lista do Histórico: em que dia do calendário uma revisão foi resolvida, como o
-// título do grupo diz esse dia ("Hoje, 19 de novembro", "Ontem, 18 de novembro", depois o dia da
-// semana) e a hora curta de cada cartão. Sem React. O fuso é o de Brasília, o do motor
+// título do grupo diz esse dia ("Hoje", "Ontem", depois "Sexta, 14 de novembro") e a hora curta
+// de cada cartão. Sem React. O fuso é o de Brasília, o do motor
 // (FUSO_DO_DIA, lib/constants.js na raiz), o mesmo do filtro Período e do nome do CSV: a revisão
 // das 23h de Brasília cai no mesmo dia para quem abre a tela de outro fuso. O parâmetro `fuso`
 // existe para o teste.
@@ -41,33 +41,27 @@ function diaAnterior(chave: string): string {
   return antes.toISOString().slice(0, 10);
 }
 
-// "Hoje, 19 de novembro", "Ontem, 18 de novembro" ou "sexta-feira, 14 de novembro"; com o ano
-// quando não é o ano de agora. "Sem data registrada" quando o motor não mandou a hora.
+// "Hoje", "Ontem" ou "Sexta, 14 de novembro"; com o ano quando não é o ano de agora. O dia da
+// semana vem curto e com maiúscula, como "Hoje" e "Ontem". "Sem data registrada" quando o motor
+// não mandou a hora.
 export function rotuloDoDia(ms: number | undefined, agora: number, fuso: string = FUSO_DO_HISTORICO): string {
   const chave = chaveDoDia(ms, fuso);
   if (!chave) return 'Sem data registrada';
   const hoje = chaveDoDia(agora, fuso);
+  if (chave === hoje) return 'Hoje';
+  if (chave === diaAnterior(hoje)) return 'Ontem';
   const mesmoAno = chave.slice(0, 4) === hoje.slice(0, 4);
   const extenso = formatador(mesmoAno ? 'extenso' : 'extensoComAno', mesmoAno
     ? { day: 'numeric', month: 'long' }
     : { day: 'numeric', month: 'long', year: 'numeric' }, fuso).format(ms as number);
-  if (chave === hoje) return `Hoje, ${extenso}`;
-  if (chave === diaAnterior(hoje)) return `Ontem, ${extenso}`;
-  const semana = formatador('semana', { weekday: 'long' }, fuso).format(ms as number);
-  return `${semana}, ${extenso}`;
+  const semana = formatador('semana', { weekday: 'long' }, fuso).format(ms as number).replace(/-feira$/, '');
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${extenso}`;
 }
 
 // Hora e minuto, no fuso. Vazio sem hora.
 export function horaCurta(ms: number | undefined, fuso: string = FUSO_DO_HISTORICO): string {
   if (!valido(ms)) return '';
   return formatador('hora', { hour: '2-digit', minute: '2-digit' }, fuso).format(ms);
-}
-
-// O título do grupo com a contagem. A contagem é do que a página carregada traz daquele dia: com
-// mais de uma página o dia pode continuar na outra, e o título diz que é "nesta página".
-export function tituloDoGrupo(rotulo: string, n: number, variasPaginas: boolean): string {
-  const revisoes = n === 1 ? '1 revisão' : `${n} revisões`;
-  return `${rotulo} · ${revisoes}${variasPaginas ? ' nesta página' : ''}`;
 }
 
 export interface GrupoDoDia<T> {

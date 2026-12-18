@@ -9,12 +9,12 @@ export const ROTA_DO_SISTEMA = '/sistema';
 
 export const ASSUNTOS = [
   { id: 'conta', nome: 'Conta revisora' },
-  { id: 'regras', nome: 'Regras por organização e autor' },
+  { id: 'regras', nome: 'Regras' },
   { id: 'padroes', nome: 'Padrões do time' },
   { id: 'claude', nome: 'Claude' },
   { id: 'jira', nome: 'Jira' },
-  { id: 'ritmo', nome: 'Ritmo da revisão' },
-  { id: 'acesso', nome: 'Quem está conectado' },
+  { id: 'ritmo', nome: 'Ritmo' },
+  { id: 'acesso', nome: 'Sessões' },
 ] as const;
 
 export type IdDoAssunto = (typeof ASSUNTOS)[number]['id'];

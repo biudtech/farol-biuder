@@ -81,25 +81,26 @@ describe('tela Radar: carga, topo e estados', () => {
       activeSessions: [{ id: 'a1', keys: ['dono/repo#12'], pr: { key: 'dono/repo#12' } }],
       headlessWaitingPrs: [pr('dono/livre#1'), pr('dono/espera#7')],
     }));
-    expect(sub()).toBe('1 em análise · 3 na fila');
+    // sem subtítulo (as seções já trazem as contagens): a contagem da Fila diz 3
+    expect(sub()).toBeUndefined();
+    expect(within(screen.getByRole('region', { name: 'Fila' })).getByText('PRs na fila').parentElement?.textContent).toBe('3 PRs na fila');
   });
 
-  it('De fora da fila: o PR sai da Fila e da contagem, e o botão e a pílula abrem o painel com ele', () => {
+  it('De fora da fila: o PR sai da Fila e da contagem, e a pílula abre o painel com ele', () => {
     montar(estado({
       queue: [pr('dono/repo#12', { title: 'Fica na fila' }), pr('dono/fora#5', { title: 'Aprovado por gente' })],
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED' }] } }],
     }));
-    expect(sub()).toBe('0 em análise · 1 na fila');
     const fila = screen.getByRole('region', { name: 'Fila' });
+    expect(within(fila).getByText('PR na fila').parentElement?.textContent).toBe('1 PR na fila');
     expect(within(fila).getAllByRole('article').map((a) => within(a).getByRole('heading', { level: 3 }).textContent)).toEqual(['Fica na fila']);
     const pilula = within(fila).getByRole('button', { name: /de fora da fila, ver os PRs/ });
     fireEvent.click(pilula);
-    const painel = screen.getByRole('dialog', { name: 'De fora com justificativa' });
+    const painel = screen.getByRole('dialog', { name: 'De fora da fila' });
     expect(within(painel).getByText('bia aprovou este commit')).toBeTruthy();
     fireEvent.keyDown(painel, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(pilula);
-    expect(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ })).toBeTruthy();
   });
 
   it('fila vazia com PR de fora: a Fila fica, vazia, com a pílula que abre o painel', () => {
@@ -111,15 +112,15 @@ describe('tela Radar: carga, topo e estados', () => {
     expect(within(fila).getByText('Nenhum PR na fila.')).toBeTruthy();
     expect(within(fila).queryAllByRole('article')).toEqual([]);
     fireEvent.click(within(fila).getByRole('button', { name: /de fora da fila, ver os PRs/ }));
-    expect(screen.getByRole('dialog', { name: 'De fora com justificativa' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'De fora da fila' })).toBeTruthy();
   });
 
   it('Revisar mesmo assim recusado (4xx): o erro aparece e é anunciado dentro do painel aberto', async () => {
     montar(estado({
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: {} }],
     }), { ok: false, falha: 'recusado', status: 409 });
-    fireEvent.click(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ }));
-    const painel = screen.getByRole('dialog', { name: 'De fora com justificativa' });
+    fireEvent.click(screen.getByRole('button', { name: /de fora da fila, ver os PRs/ }));
+    const painel = screen.getByRole('dialog', { name: 'De fora da fila' });
     await act(async () => { fireEvent.click(within(painel).getByRole('button', { name: 'Revisar mesmo assim PR #5 de dono/fora' })); });
     const dentro = within(painel).getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
     expect(dentro.getAttribute('aria-live')).toBe('polite');
@@ -134,8 +135,8 @@ describe('tela Radar: carga, topo e estados', () => {
     montar(estado({
       deFora: [{ key: 'dono/fora#5', url: 'https://github.com/dono/fora/pull/5', title: 'Aprovado por gente', motivo: 'decisao_de_gente', detalhe: {} }],
     }));
-    fireEvent.click(screen.getByRole('button', { name: /^De fora da fila: 1 PR\./ }));
-    const painel = screen.getByRole('dialog', { name: 'De fora com justificativa' });
+    fireEvent.click(screen.getByRole('button', { name: /de fora da fila, ver os PRs/ }));
+    const painel = screen.getByRole('dialog', { name: 'De fora da fila' });
     await act(async () => { fireEvent.click(within(painel).getByRole('button', { name: 'Revisar mesmo assim PR #5 de dono/fora' })); });
     const dentro = within(painel).getByRole('status', { name: 'Resultado da última ação e avisos do motor' });
     expect(dentro.textContent).not.toBe('');
@@ -152,25 +153,35 @@ describe('tela Radar: carga, topo e estados', () => {
       queue: [pr('dono/repo#12'), pr('dono/outro#3')],
       emRetentativa: { 'dono/repo#12': { tentativas: 2, aPartirDe: null }, 'dono/outro#3': { tentativas: 1, aPartirDe: Date.UTC(2026, 10, 16, 18) } },
     }));
-    expect(screen.getByText('1º na fila: nova tentativa automática (2ª) quando abrir uma vaga.')).toBeTruthy();
-    expect(screen.getByText(/^2º na fila, esperando o limite do plano: tenta de novo a partir de /)).toBeTruthy();
+    expect(screen.getByText('Nova tentativa automática (2ª) quando abrir uma vaga.')).toBeTruthy();
+    expect(screen.getByText(/^Limite do plano: tenta de novo a partir de /)).toBeTruthy();
+  });
+
+  it('primeiro uso (nada revisado ainda): não diz "Tudo revisado", diz o que fazer', () => {
+    const { store } = montar(estado({ nextCheckAt: null }));
+    const cartao = screen.getByRole('region', { name: 'Nenhum PR revisado ainda' });
+    expect(within(cartao).getByText('Revise um PR pela URL, no botão Revisar um PR.')).toBeTruthy();
+    expect(screen.queryByText('Tudo revisado')).toBeNull();
+    act(() => { store.trocar({ snapshot: estado({ nextCheckAt: Date.now() + 60000 }) }); });
+    expect(within(screen.getByRole('region', { name: 'Nenhum PR revisado ainda' })).getByText(/^Revise um PR pela URL ou espere a próxima checagem, (às|em) /)).toBeTruthy();
   });
 
   it('tudo em dia: o símbolo da BIUD, "Tudo revisado" e a fila vazia, sem as seções vazias', () => {
-    const { store } = montar(estado({ nextCheckAt: null }));
-    expect(sub()).toBe('0 em análise · 0 na fila');
+    const ontem = [{ id: 'r0', key: 'dono/velho#1', resolvedAt: Date.now() - 2 * 86400000, action: 'approve', status: 'auto_approved', pr: { url: URL_DO_PR, title: 'Antiga' } }];
+    const { store } = montar(estado({ nextCheckAt: null, decisions: decisoes([], ontem) }));
+    expect(sub()).toBeUndefined();
     const cartao = screen.getByRole('region', { name: 'Tudo revisado' });
     expect(cartao.querySelector('img')?.getAttribute('src')).toBe('/biud-simbolo.svg');
     expect(within(cartao).getByText('Nenhum PR na fila.')).toBeTruthy();
-    expect(titulos()).toEqual(['Tudo revisado', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Tudo revisado', 'Revisadas hoje']);
     // a próxima checagem aparece quando o motor manda
-    act(() => { store.trocar({ snapshot: estado({ nextCheckAt: Date.now() + 60000 }) }); });
+    act(() => { store.trocar({ snapshot: estado({ nextCheckAt: Date.now() + 60000, decisions: decisoes([], ontem) }) }); });
     expect(within(screen.getByRole('region', { name: 'Tudo revisado' })).getByText(/^Nenhum PR na fila\. A próxima checagem é (às|em) /)).toBeTruthy();
   });
 
   it('com algo em curso, as seções vêm na ordem da tela', () => {
     montar(estado({ queue: [pr('dono/repo#12')] }));
-    expect(titulos()).toEqual(['Em análise', 'Fila', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Em análise', 'Fila', 'Revisadas hoje']);
     expect(screen.getByText('Nenhuma sessão em curso.')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Avisos do motor' })).toBeNull();
     expect(regiao().textContent).toBe('');
@@ -186,7 +197,9 @@ describe('tela Radar: carga, topo e estados', () => {
   it('checagem em curso: a linha visível com a contagem do motor e a organização da vez', () => {
     montar(estado({ status: 'checking', checagem: { total: 4, feitas: 2, agora: 'biudtech' } }));
     expect(screen.getAllByText('Checando as 4 organizações · 2 de 4 · agora: biudtech').length).toBeGreaterThan(0);
-    const linha = screen.getAllByText('Checando as 4 organizações · 2 de 4 · agora: biudtech')[0]?.closest('p');
+    // a linha à vista (o mesmo texto também descreve o Checar agora do cabeçalho, para o leitor de tela)
+    const linha = screen.getAllByText('Checando as 4 organizações · 2 de 4 · agora: biudtech').map((el) => el.closest('p')).find(Boolean);
+    expect(linha).toBeTruthy();
     expect(linha?.closest('[aria-live]')).toBeNull();
   });
 
@@ -195,12 +208,20 @@ describe('tela Radar: carga, topo e estados', () => {
     expect(screen.queryByText(/Checando as 4 organizações/)).toBeNull();
   });
 
-  it('primeira checagem que falhou: o erro traz o Checar agora, e a fila não diz que não há nada', async () => {
+  it('primeira checagem que falhou: o erro faz o Checar agora do topo ganhar o texto, e a fila não diz que não há nada', async () => {
     const t = montar(estado({ lastCheckAt: null, nextCheckAt: null, status: 'error', error: 'gh: timeout' }));
     const aviso = within(screen.getByRole('list', { name: 'Avisos do motor' })).getByRole('listitem');
-    expect(aviso.textContent).toMatch(/^Erro: A última checagem falhou: gh: timeout/);
+    // o tipo vai no ícone à vista e no rótulo para o leitor de tela; o alerta não traz um segundo botão cheio
+    expect(within(aviso).queryByRole('button')).toBeNull();
+    expect(aviso.textContent).toMatch(/^Erro: A última checagem falhou\. O motor tenta de novo no próximo ciclo\./);
+    // o erro técnico fica recolhido, como veio do motor
+    expect(within(aviso).getByText('Ver o erro técnico').closest('details')?.textContent).toContain('gh: timeout');
+    // antes da primeira checagem a contagem é desconhecida: o topo não diz um zero falso
+    expect(sub()).toBeUndefined();
     expect(screen.getByText('A primeira checagem falhou: ainda não dá para dizer o que está na fila.')).toBeTruthy();
-    await act(async () => { fireEvent.click(within(aviso).getByRole('button', { name: 'Checar agora' })); });
+    const checar = screen.getByRole('button', { name: 'Checar agora' });
+    expect(checar.textContent).toBe('Checar agora');
+    await act(async () => { fireEvent.click(checar); });
     expect(t.post.mock.calls[0]?.slice(0, 2)).toEqual(['/api/check', {}]);
   });
 
@@ -212,7 +233,7 @@ describe('tela Radar: carga, topo e estados', () => {
     const avisos = within(screen.getByRole('list', { name: 'Avisos do motor' })).getAllByRole('listitem');
     expect(avisos.map((a) => a.querySelector('span')?.textContent)).toEqual([
       expect.stringMatching(/^Erro: A conta revisora está sem token no gh/),
-      expect.stringMatching(/^Erro: A última checagem falhou: gh: timeout/),
+      expect.stringMatching(/^Erro: A última checagem falhou\./),
       expect.stringMatching(/^Aviso: Buscas pausadas/),
     ]);
   });
@@ -220,7 +241,7 @@ describe('tela Radar: carga, topo e estados', () => {
   it('estado que chega sem a chave de uma seção diz isso, e a tela desenha', () => {
     montar({ status: 'idle', activeSessions: [] });
     expect(within(screen.getByRole('list', { name: 'Avisos do motor' })).getByText(/chegou sem a fila, as revisões postadas/)).toBeTruthy();
-    expect(titulos()).toEqual(['Em análise', 'Fila', 'Postadas hoje']);
+    expect(titulos()).toEqual(['Em análise', 'Fila', 'Revisadas hoje']);
   });
 
   it('PR com sessão em curso não aparece também na fila, e o que espera vaga e está na fila aparece uma vez', () => {
@@ -260,7 +281,8 @@ describe('tela Radar: sem mesa e sem espera do CI', () => {
     cleanup();
     montar(estado());
     expect(screen.queryByText(/sem nada postado/)).toBeNull();
-    expect(screen.getByText('Tudo revisado')).toBeTruthy();
+    // sem nada revisado no retrato, o estado vazio é o do primeiro uso
+    expect(screen.getByRole('region', { name: 'Nenhum PR revisado ainda' })).toBeTruthy();
   });
 
   it('nenhum clique da tela vai a POST /api/decide', async () => {
@@ -272,7 +294,7 @@ describe('tela Radar: sem mesa e sem espera do CI', () => {
   });
 });
 
-describe('tela Radar: Postadas hoje', () => {
+describe('tela Radar: Revisadas hoje', () => {
   it('lista só as publicadas de hoje do snapshot, com o link para o Histórico', () => {
     const agora = Date.now();
     montar(estado({
@@ -282,10 +304,10 @@ describe('tela Radar: Postadas hoje', () => {
         { id: 'r3', key: 'dono/repo#14', resolvedAt: agora - 3 * 86400000, action: 'approve', pr: { title: 'Aprovada antes' } },
       ]),
     }));
-    const secao = screen.getByRole('region', { name: 'Postadas hoje' });
-    expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Aprovada hoje']);
+    const secao = screen.getByRole('region', { name: 'Revisadas hoje' });
+    expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Aprovada hoje, ver o resultado de dono/repo#12']);
     expect(within(secao).getByRole('link', { name: 'Ver histórico' }).getAttribute('href')).toBe('/historico');
-    expect(within(secao).getByRole('link', { name: 'Ver resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=r1&pr=dono%2Frepo%2312');
+    expect(within(secao).getByRole('link', { name: 'Aprovada hoje, ver o resultado de dono/repo#12' }).getAttribute('href')).toBe('/historico?id=r1&pr=dono%2Frepo%2312');
   });
 });
 
@@ -457,9 +479,9 @@ describe('tela Radar: ações', () => {
   it('nada de atualização otimista: o PR só sai da fila quando o snapshot do motor muda', async () => {
     const t = montar(estado({ queue: [pr('dono/repo#12')] }));
     await clicar(`Revisar agora ${NOME}`);
-    expect(sub()).toBe('0 em análise · 1 na fila');
+    expect(within(screen.getByRole('region', { name: 'Fila' })).getAllByRole('article')).toHaveLength(1);
     act(() => { t.store.trocar({ snapshot: estado() }); });
-    expect(sub()).toBe('0 em análise · 0 na fila');
+    expect(screen.queryByRole('region', { name: 'Fila' })).toBeNull();
     expect(regiao().textContent).toContain('O motor aceitou o pedido');
   });
 

@@ -43,8 +43,8 @@ describe('seção Fila', () => {
     const [a, b] = cartoes();
     expect(a?.getAttribute('data-tom')).toBe('fila');
     expect(within(a as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Primeiro');
-    expect(within(a as HTMLElement).getByText('1º na fila: começa quando abrir uma vaga.')).toBeTruthy();
-    expect(within(b as HTMLElement).getByText('2º na fila: começa quando abrir uma vaga.')).toBeTruthy();
+    expect(a?.getAttribute('aria-label')).toBe('z/zeta#9: 1º na fila');
+    expect(b?.getAttribute('aria-label')).toBe('dono/repo#12: 2º na fila');
     expect(within(b as HTMLElement).getByText('ana')).toBeTruthy();
     expect(within(b as HTMLElement).getByText(/^atualizado em /)).toBeTruthy();
     // a fila não tem pílulas nem faixa de etapas: ainda não começou
@@ -52,11 +52,11 @@ describe('seção Fila', () => {
     expect(within(b as HTMLElement).queryByRole('group')).toBeNull();
   });
 
-  it('Revisar agora, Ignorar e Abrir no GitHub no cabeçalho', () => {
+  it('Abrir no GitHub, Ignorar e Revisar agora na linha (com o ponteiro ou o foco, no computador)', () => {
     const { controle, disparar } = controleFalso();
     render(<Fila fila={[item()]} emEspera={[]} vazio="" controle={controle} />);
     const cartao = cartoes()[0] as HTMLElement;
-    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Revisar agora ${NOME}`, `Ignorar ${NOME}`]);
+    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Ignorar ${NOME}`, `Revisar agora ${NOME}`]);
     const link = within(cartao).getByRole('link', { name: /Abrir no GitHub: dono\/repo#12/ });
     expect(link.getAttribute('href')).toBe(URL_DO_PR);
     expect(link.getAttribute('rel')).toBe('noreferrer noopener');
@@ -77,7 +77,7 @@ describe('seção Fila', () => {
     expect(container.querySelectorAll('button')).toHaveLength(2);
   });
 
-  it('rascunho, parada e conflito ganham marca, e o rodapé diz o que segura o PR', () => {
+  it('o rascunho ganha marca, e o rodapé diz o que segura o PR (a parada, o conflito), sem chip repetindo', () => {
     const { controle } = controleFalso();
     const { rerender } = render(
       <Fila
@@ -90,14 +90,15 @@ describe('seção Fila', () => {
       />,
     );
     const cartao = cartoes()[0] as HTMLElement;
+    // um sinal por estado: o rascunho ganha marca; a parada e o conflito estão só na frase
     expect(within(cartao).getByText('rascunho')).toBeTruthy();
-    expect(within(cartao).getByText('parada')).toBeTruthy();
-    expect(within(cartao).getByText('em conflito')).toBeTruthy();
+    expect(within(cartao).queryByText('parada')).toBeNull();
+    expect(within(cartao).queryByText('em conflito')).toBeNull();
     expect(screen.getByText('Revisão automática parada: falhou (timeout). Ela não relança sozinha.')).toBeTruthy();
     rerender(<Fila fila={[item()]} emEspera={[]} emConflito={{ 'dono/repo#12': {} }} vazio="" controle={controle} />);
-    expect(screen.getByText(/^1º na fila, em conflito com a base/)).toBeTruthy();
+    expect(screen.getByText('Em conflito com a base. Volta sozinho quando o conflito for resolvido.')).toBeTruthy();
     rerender(<Fila fila={[item()]} emEspera={[]} inicioAutomatico={{ 'dono/repo#12': false }} vazio="" controle={controle} />);
-    expect(screen.getByText('1º na fila: o motor não abre esta revisão sozinho, ela começa por Revisar agora.')).toBeTruthy();
+    expect(screen.getByText('Só começa por Revisar agora.')).toBeTruthy();
   });
 
   it('PR que o motor abre sozinho, sem parada nem conflito, não ganha nota', () => {
@@ -106,14 +107,31 @@ describe('seção Fila', () => {
     expect(container.textContent).not.toMatch(/parada|sozinho|conflito/);
   });
 
-  it('PR que espera vaga de execução aparece sem botão, com a marca e o motivo no rodapé', () => {
+  it('PR que espera vaga de execução aparece sem botão, com a ampulheta à esquerda e o motivo dito uma vez, embaixo', () => {
     const { controle } = controleFalso();
     const espera = { key: 'dono/repo#12', url: URL_DO_PR, title: 'Corrige o cálculo', author: 'ana' };
     render(<Fila fila={[]} emEspera={[espera]} detalhes={{ 'dono/repo#12': { posicao: 2, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 } }} vazio="vazio" controle={controle} />);
-    expect(screen.getByText('Esperando vaga · 2º')).toBeTruthy();
-    expect(screen.getByText('Na fila de execução, posição 2 de 2. Limite total de revisões simultâneas atingido (2/2).')).toBeTruthy();
+    // a meta não repete "esperando vaga": a frase de baixo já diz
+    expect(screen.queryByText('esperando vaga')).toBeNull();
+    expect(screen.getByText('Todas as vagas do Farol estão em uso.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('vazio')).toBeNull();
+  });
+
+  it('Revisar agora é o botão cheio em toda linha, também no PR seguro; Ignorar em texto', () => {
+    const { controle } = controleFalso();
+    const segundo = { ...item(), key: 'dono/outro#3', url: 'https://github.com/dono/outro/pull/3', title: 'Outro' };
+    render(<Fila fila={[item(), segundo]} emEspera={[]} vazio="" controle={controle} />);
+    const revisar = screen.getAllByRole('button', { name: /^Revisar agora / });
+    expect(revisar.map((b) => b.className.includes('fantasma'))).toEqual([false, false]);
+    expect(screen.getAllByRole('button', { name: /^Ignorar / }).every((b) => b.className.includes('fantasma'))).toBe(true);
+    cleanup();
+    render(<Fila fila={[item()]} emEspera={[]} emConflito={{ 'dono/repo#12': {} }} vazio="" controle={controle} />);
+    expect(screen.getByRole('button', { name: /^Revisar agora / }).className).not.toContain('fantasma');
+    // o que segura o PR vem com o ícone do tipo, não só a cor
+    const aviso = screen.getByText(/^Em conflito com a base/).closest('p');
+    expect(aviso?.getAttribute('data-tom')).toBe('aviso');
+    expect(aviso?.querySelector('svg')).toBeTruthy();
   });
 
   it('com a ação do item no ar, Revisar agora e Ignorar ficam desabilitados', () => {
@@ -146,7 +164,7 @@ describe('seção Fila', () => {
     expect(cartao.getAttribute('data-tom')).toBe('falha');
     expect(within(cartao).getByText('A sessão terminou sem resultado.')).toBeTruthy();
     expect(within(cartao).getByText('1 min 00 s')).toBeTruthy();
-    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Tentar de novo ${NOME}`, `Ignorar ${NOME}`]);
+    expect(nomes(within(cartao).getAllByRole('button'))).toEqual([`Ignorar ${NOME}`, `Tentar de novo ${NOME}`]);
     fireEvent.click(within(cartao).getByRole('button', { name: `Tentar de novo ${NOME}` }));
     expect(disparar).toHaveBeenCalledWith({ tipo: 'revisar', url: URL_DO_PR, falhou: true, alvo: 'dono/repo#12', nome: NOME });
   });

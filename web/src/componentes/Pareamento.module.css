@@ -9,7 +9,7 @@
 
 .marca { display: flex; align-items: center; gap: var(--esp-3); }
 .divisor { width: 1px; height: 24px; background: var(--divisor-marca); }
-.nome { font-size: 18px; font-weight: 800; }
+.nome { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
 
 .cartao {
   display: flex;
@@ -21,21 +21,21 @@
   border-radius: var(--radius);
 }
 
-.titulo { font-size: 20px; font-weight: 800; }
-.texto { color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.titulo { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
+.texto { color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); text-wrap: pretty; }
 
 .aviso {
   padding: var(--esp-4) var(--esp-5);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   background: var(--erro-fundo);
   border: 1px solid var(--erro-borda);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-wrap: pretty;
 }
 
 .campo { display: flex; flex-direction: column; gap: var(--esp-2); }
-.campo label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.campo label { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; color: var(--muted); }
 
 .entrada {
   width: 100%;
@@ -44,14 +44,18 @@
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--borda-campo);
-  border-radius: var(--radius-botao);
-  font-size: 14px;
+  border-radius: 16px;
+  font-size: var(--text-body); line-height: var(--text-body--line-height);
+  transition: border-color var(--dur-rapida) var(--curva-entrada), box-shadow var(--dur-rapida) var(--curva-entrada);
 }
+/* o campo do DS 1.0: canto de 16, e no foco a borda azul com o anel suave, igual nos dois campos */
+.entrada:hover { border-color: var(--muted); }
+.entrada:focus-visible { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px var(--accent-soft); }
 .entrada[aria-invalid="true"] { border-color: var(--danger-texto); }
 
 .codigo {
   font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
-  font-size: 18px;
+  font-size: var(--text-title-3); line-height: var(--text-title-3--line-height);
   letter-spacing: .16em;
   text-transform: uppercase;
 }
@@ -62,17 +66,17 @@
   align-items: flex-start;
   gap: var(--esp-3);
   padding: var(--esp-4) var(--esp-5);
-  border-radius: var(--radius-botao);
+  border-radius: 16px;
   background: var(--erro-fundo);
   border: 1px solid var(--erro-borda);
   color: var(--danger-texto);
-  font-size: 14px;
+  font-size: var(--text-subhead); line-height: var(--text-subhead--line-height);
   text-wrap: pretty;
 }
 .erro code { background: transparent; padding: 0; }
 
 .acoes { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
-.dica { flex: 1 1 200px; font-size: 13px; color: var(--muted); text-wrap: pretty; }
+.dica { flex: 1 1 160px; font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); color: var(--muted); text-wrap: pretty; }
 
 .botao {
   display: inline-flex;
@@ -80,23 +84,23 @@
   gap: var(--esp-2);
   min-height: 44px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--borda-botao);
+  border: 1px solid transparent;
   border-radius: var(--radius-botao);
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 700;
+  background: var(--botao);
+  color: var(--botao-texto);
+  font-weight: 600;
   cursor: pointer;
 }
-.botao:hover { background: var(--hover); }
+.botao:hover { background: var(--botao-hover); }
 .botao:disabled { opacity: .7; cursor: default; }
 
 .primario {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 800;
+  background: var(--botao-principal);
+  border-color: var(--botao-principal);
+  color: var(--botao-principal-texto);
+  font-weight: 600;
 }
-.primario:hover { background: var(--accent); filter: brightness(1.08); }
+.primario:hover { background: var(--botao-principal); filter: brightness(1.08); }
 
 @media (max-width: 480px) {
   .pagina { padding: var(--esp-6) var(--esp-4) var(--esp-8); }

@@ -1,84 +1,21 @@
-/* "De fora da fila": o botão flutuante, a pílula ao lado do título da Fila e o painel lateral.
+/* "De fora da fila": a pílula ao lado do título da Fila e o painel lateral.
    Só as variáveis de globals.css, nos dois temas. O fundo escurecido é a cor do bloco de código
    (escura nos dois temas) misturada com transparência. */
 
-/* ---------- o botão flutuante ---------- */
-.flutuante {
-  position: fixed;
-  right: 32px;
-  bottom: 32px;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
-  min-height: 56px;
-  padding: var(--esp-3) var(--esp-5) var(--esp-3) var(--esp-3);
-  border: 1px solid var(--divisor-marca);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  text-align: left;
-}
-.flutuante:hover { background: var(--hover); }
-.numeroDoFlutuante {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--text);
-  color: var(--surface);
-  font-size: 14px;
-  font-weight: 800;
-}
-.textoDoFlutuante { display: flex; flex-direction: column; line-height: 1.2; }
-.rotuloDoFlutuante { font-size: 14px; font-weight: 800; }
-.subDoFlutuante { font-size: 12px; font-weight: 600; color: var(--muted); }
-.seta { flex: none; color: var(--accent-texto); }
-
-/* o espaço no pé da tela para o botão não cobrir o último cartão */
-.respiro { height: 72px; }
-
-/* ---------- a pílula ao lado do título da Fila ---------- */
-.pilula {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-3);
-  min-height: 40px;
-  padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pilula:hover { background: var(--hover); }
-.numeroDaPilula {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--esp-1) var(--esp-3);
-  border-radius: 999px;
-  background: var(--neutro-soft);
-  color: var(--neutro-texto);
-  font-size: 12px;
-  font-weight: 800;
-}
+/* ---------- o link ao lado do título da Fila ---------- */
+.linkDeFora { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 40px; }
+.linkDeFora svg { width: 16px; height: 16px; }
 
 /* ---------- o painel ---------- */
 .camada { position: fixed; inset: 0; z-index: 40; }
-.fundo { position: absolute; inset: 0; background: color-mix(in srgb, var(--codigo-fundo) 40%, transparent); }
+.fundo { position: absolute; inset: 0; background: color-mix(in srgb, var(--codigo-fundo) 40%, transparent); animation: aparece var(--dur-entrada) var(--curva-entrada) both; }
 .painel {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   width: min(560px, 100%);
+  animation: entraDaDireita var(--dur-entrada) var(--curva-entrada) both;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -93,8 +30,8 @@
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.tituloDoPainel { font-size: 20px; font-weight: 800; }
-.fraseDoPainel { margin-top: var(--esp-2); font-size: 14px; line-height: 1.45; color: var(--muted); }
+.tituloDoPainel { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 600; }
+.fraseDoPainel { margin-top: var(--esp-2); font-size: var(--text-subhead); line-height: 1.45; color: var(--muted); }
 .fechar {
   flex: 0 0 44px;
   width: 44px;
@@ -110,28 +47,6 @@
 }
 .fechar:hover { background: var(--hover); }
 
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-6);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.filtro {
-  min-height: 36px;
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borda-botao);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.filtro:hover { background: var(--hover); }
-.filtro[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
-.numeroDoFiltro { opacity: .8; }
 
 .lista { flex: 1 1 auto; overflow: auto; display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-5) var(--esp-6) var(--esp-7); }
 /* o resultado da última ação, preso ao pé do painel enquanto ele está aberto */
@@ -153,14 +68,27 @@
 .motivo[data-tom="falha"] { background: var(--danger-soft); color: var(--danger-texto); }
 .iconeDoMotivo { flex: none; margin-top: 1px; }
 .textoDoMotivo { display: flex; flex-direction: column; gap: var(--esp-meio); min-width: 0; }
-.tituloDoMotivo { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
-.detalheDoMotivo { font-size: 13px; overflow-wrap: anywhere; }
+.tituloDoMotivo { font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); font-weight: 600; overflow-wrap: anywhere; }
+.detalheDoMotivo { color: var(--text); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); overflow-wrap: anywhere; }
 
-/* Tela de celular: o botão flutuante encosta no canto, o painel ocupa a tela inteira. */
+/* Tela de celular: o painel ocupa a tela inteira. */
 @media (max-width: 760px) {
-  .flutuante { right: 16px; bottom: 16px; min-height: 48px; padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-2); }
-  .subDoFlutuante { font-size: 11px; }
-  .cabecaDoPainel, .filtros { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+  .cabecaDoPainel { padding-left: var(--esp-4); padding-right: var(--esp-4); }
+  .lista { padding-left: var(--esp-3); padding-right: var(--esp-3); }
   .lista { padding: var(--esp-4) var(--esp-4) var(--esp-6); }
   .peDoPainel { padding: 0 var(--esp-4) var(--esp-3); }
 }
+
+@keyframes entraDaDireita {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* a lista do painel: uma superfície só com as linhas que abrem */
+.linhasDoPainel { container-type: inline-size; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); overflow: clip; }
+/* o traço entre as linhas começa no texto, não na borda (listas do iOS): separa sem cortar a
+   coluna da esquerda */
+.linhasDoPainel > :not(:first-child) { background-image: linear-gradient(var(--borda-suave), var(--borda-suave)); background-repeat: no-repeat; background-size: calc(100% - var(--esp-6) - var(--esp-7) - var(--esp-3)) 1px; background-position: right top; }
+.volta { display: flex; align-items: flex-start; gap: var(--esp-2); color: var(--muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
+.volta > svg { flex: none; width: 16px; height: 16px; margin-top: var(--esp-meio); }
+.acoesDoMotivo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1); }

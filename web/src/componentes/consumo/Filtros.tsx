@@ -2,17 +2,19 @@
 
 // O período, os filtros e a busca do Consumo (redesenho, lote 5). Quem recorta é o motor: aqui
 // só se escolhe. No topo, os períodos prontos (Hoje, 7, 30 e 90 dias, que terminam no hoje do
-// motor). Embaixo, a barra de filtros: a busca, o repositório, o autor, o modelo e o perfil, e
-// "Outro período" com De e Até. O que estiver escolhido vira pílula, com o botão que a tira, e
+// motor). Embaixo, a busca à vista e o botão Filtrar, que abre o repositório, o autor, o modelo, o
+// perfil e "Outro período" com De e Até (campos do DS). O que estiver escolhido vira pílula, com o botão que a tira, e
 // Limpar filtros. As opções são as que o motor listou; valor do endereço que não está nelas
 // continua escolhido, dizendo de onde veio. A busca espera um instante depois da última tecla.
+import { Chip as ChipDoDs, Input, NativeSelect } from '@biudtech/ui';
+import { Info, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { OpcoesDeFiltro } from '@/contratos/consumo';
 import {
   ANO_MINIMO, PERIODOS, TETO_DA_BUSCA, comPeriodo, dataAceita, dicaDoPeriodo, filtrosAtivos, periodoPronto, rotuloDoPeriodoPronto, temPeriodo, type Consulta,
 } from '@/consumo/consulta';
 import { rotuloDoModelo } from '@/consumo/formato';
-import { ui } from '../ui';
+import { Dica, ui } from '../ui';
 import estilos from './Consumo.module.css';
 
 // quanto a busca espera depois da última tecla
@@ -39,16 +41,14 @@ export function Periodos({ consulta, periodo, fim, aoMudar }: PropsDosPeriodos) 
   return (
     <div className={estilos.periodos} role="group" aria-label="Período">
       {PERIODOS.map((dias) => (
-        <button
+        <ChipDoDs
           key={dias}
-          type="button"
-          className={estilos.periodo}
-          aria-pressed={pronto === dias}
+          pressed={pronto === dias}
           disabled={fim === null}
           onClick={() => { if (fim !== null) aoMudar(comPeriodo(consulta, fim, dias), 'empilhar'); }}
         >
           {rotuloDoPeriodoPronto(dias)}
-        </button>
+        </ChipDoDs>
       ))}
     </div>
   );
@@ -70,18 +70,20 @@ function Seletor({ nome, valor, opcoes, rotulo, aoEscolher }: PropsDoSeletor) {
   const naLista = valor === '' || opcoes.includes(valor);
   return (
     <div className={estilos.campoDoFiltro}>
-      <label className={ui.rotulo} htmlFor={id}>{nome}</label>
-      <select id={id} className={ui.campo} value={valor} onChange={(evento) => aoEscolher(evento.target.value)}>
+      <label className={estilos.rotuloDoFiltro} htmlFor={id}>{nome}</label>
+      <NativeSelect id={id} size="sm" value={valor} onChange={(evento) => aoEscolher(evento.target.value)}>
         <option value="">Todos</option>
         {opcoes.map((opcao) => <option key={opcao} value={opcao}>{rotulo(opcao)}</option>)}
         {naLista ? null : <option value={valor}>{valor} (valor do endereço)</option>}
-      </select>
+      </NativeSelect>
     </div>
   );
 }
 
 interface PropsDaData {
   nome: string;
+  // o id da frase que explica como o período é lido
+  descricao?: string;
   // a data do endereço
   valor: string;
   aoMudar(dia: string): void;
@@ -90,7 +92,7 @@ interface PropsDaData {
 // Um campo de data. O que se digita fica no campo; só vira endereço (e pedido ao motor) quando
 // é um dia que existe, de 1970 em diante, ou quando o campo é esvaziado. Enquanto se digita o
 // ano, o navegador entrega 0002, 0020, 0202: nada disso vai ao motor.
-function CampoDeData({ nome, valor, aoMudar }: PropsDaData) {
+function CampoDeData({ nome, descricao, valor, aoMudar }: PropsDaData) {
   const id = useId();
   const idDoErro = useId();
   const [texto, setTexto] = useState(valor);
@@ -103,23 +105,24 @@ function CampoDeData({ nome, valor, aoMudar }: PropsDaData) {
   // o que veio do endereço não é julgado aqui: quem responde por ele é o motor
   const invalida = texto !== '' && texto !== valor && !dataAceita(texto);
   return (
-    <div className={ui.rotulo}>
-      <label htmlFor={id}>{nome}</label>
-      <input
+    <div className={estilos.campoDoFiltro}>
+      <label className={estilos.rotuloDoFiltro} htmlFor={id}>{nome}</label>
+      <Input
         id={id}
-        className={ui.campo}
+        size="sm"
         type="date"
+        lang="pt-BR"
         value={texto}
         min={`${ANO_MINIMO}-01-01`}
         aria-invalid={invalida}
-        aria-describedby={invalida ? idDoErro : undefined}
+        aria-describedby={[descricao, invalida ? idDoErro : ''].filter(Boolean).join(' ') || undefined}
         onChange={(evento) => {
           const novo = evento.target.value;
           setTexto(novo);
           if (novo === '' || dataAceita(novo)) aoMudar(novo);
         }}
       />
-      {invalida ? <p id={idDoErro} className={estilos.erroDoCampo} role="alert">Data inválida: use um dia de {ANO_MINIMO} em diante. Nada foi pedido ao motor.</p> : null}
+      {invalida ? <p id={idDoErro} className={estilos.erroDoCampo} role="alert">Data inválida: use um dia de {ANO_MINIMO} em diante.</p> : null}
     </div>
   );
 }
@@ -155,16 +158,17 @@ function Busca({ q, aoBuscar }: PropsDaBusca) {
   const idDaDica = useId();
   return (
     <div className={estilos.campoDaBusca}>
-      <label className={ui.rotulo} htmlFor={id}>Buscar sessão</label>
-      <input
+      <label className={ui.soLeitor} htmlFor={id}>Buscar sessão</label>
+      <Search aria-hidden="true" className={estilos.lupa} />
+      <Input
         id={id}
-        className={ui.campo}
+        className={estilos.campoComLupa}
         type="search"
         value={texto}
         maxLength={TETO_DA_BUSCA}
         autoComplete="off"
         spellCheck={false}
-        placeholder="dono/repo#12 ou modelo"
+        placeholder="Buscar PR ou modelo"
         aria-describedby={idDaDica}
         onChange={(evento) => setTexto(evento.target.value)}
         onKeyDown={(evento) => {
@@ -174,7 +178,7 @@ function Busca({ q, aoBuscar }: PropsDaBusca) {
           aoBuscar(texto);
         }}
       />
-      <p id={idDaDica} className={ui.mini}>Parte do PR (dono/repo#n), do tipo ou do modelo. Recorta só a tabela de sessões; os outros filtros recortam também os números e os gráficos.</p>
+      <p id={idDaDica} className={ui.soLeitor}>Parte do PR (dono/repo#n), do tipo ou do modelo. Recorta só a tabela de sessões; os outros filtros recortam também os números e os gráficos.</p>
     </div>
   );
 }
@@ -190,21 +194,39 @@ interface PropsDosFiltros {
 
 export function BarraDeFiltros({ consulta, opcoes, periodo, rotuloDoPerfil, aoMudar, aoBuscar }: PropsDosFiltros) {
   const escolher = (campo: 'repo' | 'autor' | 'modelo' | 'perfil') => (valor: string) => aoMudar({ ...consulta, [campo]: valor, pagina: 1 }, 'empilhar');
+  const idDaDica = useId();
+  const outroPeriodo = temPeriodo(consulta) && (periodo === null || periodoPronto(consulta, periodo) === null);
+  // quantos filtros de dentro do Filtrar estão valendo (a busca e o período pronto ficam à vista)
+  const ativos = [consulta.repo, consulta.autor, consulta.modelo, consulta.perfil].filter(Boolean).length + (outroPeriodo ? 1 : 0);
   return (
     <form className={estilos.filtros} role="search" aria-label="Busca e filtros do consumo" onSubmit={(evento) => evento.preventDefault()}>
       <Busca q={consulta.q} aoBuscar={aoBuscar} />
-      <Seletor nome="Repositório" valor={consulta.repo} opcoes={opcoes.repo} rotulo={(r) => r} aoEscolher={escolher('repo')} />
-      <Seletor nome="Autor do PR" valor={consulta.autor} opcoes={opcoes.author} rotulo={(a) => a} aoEscolher={escolher('autor')} />
-      <Seletor nome="Modelo" valor={consulta.modelo} opcoes={opcoes.model} rotulo={rotuloDoModelo} aoEscolher={escolher('modelo')} />
-      <Seletor nome="Perfil do Claude" valor={consulta.perfil} opcoes={opcoes.profile} rotulo={rotuloDoPerfil} aoEscolher={escolher('perfil')} />
-      <details className={estilos.outroPeriodo} open={temPeriodo(consulta) && (periodo === null || periodoPronto(consulta, periodo) === null) ? true : undefined}>
-        <summary>Outro período</summary>
-        <div className={estilos.datas}>
-          {/* trocar o período tira o dia clicado, que pode cair fora dele */}
-          <CampoDeData nome="De" valor={consulta.inicio} aoMudar={(inicio) => aoMudar({ ...consulta, inicio, dia: '', pagina: 1 }, 'trocar')} />
-          <CampoDeData nome="Até" valor={consulta.fim} aoMudar={(ate) => aoMudar({ ...consulta, fim: ate, dia: '', pagina: 1 }, 'trocar')} />
+      {/* os filtros secundários recolhidos atrás do Filtrar, como no Histórico */}
+      <details className={ui.gaveta}>
+        <summary className={`${ui.botao} ${ui.fantasma}`} aria-label={ativos ? `Filtrar, ${ativos} filtro(s) valendo` : 'Filtrar'}>
+          <SlidersHorizontal aria-hidden="true" className={estilos.iconeDoBotao} />
+          Filtrar{ativos ? ` (${ativos})` : ''}
+        </summary>
+        <div className={`${ui.painel} ${estilos.painelDeFiltros}`}>
+          <Seletor nome="Repositório" valor={consulta.repo} opcoes={opcoes.repo} rotulo={(r) => r} aoEscolher={escolher('repo')} />
+          <Seletor nome="Autor do PR" valor={consulta.autor} opcoes={opcoes.author} rotulo={(a) => a} aoEscolher={escolher('autor')} />
+          <Seletor nome="Modelo" valor={consulta.modelo} opcoes={opcoes.model} rotulo={rotuloDoModelo} aoEscolher={escolher('modelo')} />
+          <Seletor nome="Perfil do Claude" valor={consulta.perfil} opcoes={opcoes.profile} rotulo={rotuloDoPerfil} aoEscolher={escolher('perfil')} />
+          <fieldset className={estilos.periodoDoFiltro}>
+            <legend className={estilos.legendaDoPeriodo}>
+              Outro período
+              <Dica rotulo={dicaDoPeriodo(consulta, periodo)}>
+                <button type="button" className={estilos.botaoDaDica} aria-label="Sobre o período">
+                  <Info aria-hidden="true" />
+                </button>
+              </Dica>
+            </legend>
+            {/* trocar o período tira o dia clicado, que pode cair fora dele */}
+            <CampoDeData nome="De" descricao={idDaDica} valor={consulta.inicio} aoMudar={(inicio) => aoMudar({ ...consulta, inicio, dia: '', pagina: 1 }, 'trocar')} />
+            <CampoDeData nome="Até" descricao={idDaDica} valor={consulta.fim} aoMudar={(ate) => aoMudar({ ...consulta, fim: ate, dia: '', pagina: 1 }, 'trocar')} />
+            <p id={idDaDica} className={ui.soLeitor} role="note" aria-label="Como o período é lido">{dicaDoPeriodo(consulta, periodo)}</p>
+          </fieldset>
         </div>
-        <p className={ui.mini} role="note" aria-label="Como o período é lido">{dicaDoPeriodo(consulta, periodo)}</p>
       </details>
     </form>
   );
@@ -228,10 +250,9 @@ export function Pilulas({ consulta, periodo, rotuloDoPerfil, aoMudar, aoLimpar, 
   const sair = () => { aoSair?.(); };
   return (
     <div className={estilos.ativos} role="group" aria-label="Filtros ativos">
-      <span className={estilos.filtrando} aria-hidden="true">Filtrando:</span>
       {ativos.map((ativo) => (
         <button key={ativo.chave} type="button" className={estilos.tirar} aria-label={`Tirar o filtro ${ativo.texto}`} onClick={() => { sair(); aoMudar(ativo.sem, 'empilhar'); }}>
-          {ativo.texto}<span aria-hidden="true">✕</span>
+          {ativo.texto}<X aria-hidden="true" className={estilos.xDaPilula} />
         </button>
       ))}
       <button type="button" className={`${ui.botao} ${ui.fantasma} ${ui.pequeno}`} onClick={() => { sair(); aoLimpar(); }}>Limpar filtros</button>

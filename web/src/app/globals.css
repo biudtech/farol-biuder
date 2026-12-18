@@ -1,64 +1,98 @@
-/* Identidade BIUD: tema claro por padrão, escuro como alternativa (a troca fica na casca).
-   A primária (#c7154b) é usada com parcimônia: botão principal, aba ativa e barra de progresso.
-   Estado se diz por bolinha e chip com texto, nunca só por cor.
+/* Cores do Farol no Design System 1.0 da BIUD (@biudtech/ui 1.0.0-beta.4). Os nomes das variáveis
+   continuam os do Farol, para os CSS Modules das telas não mudarem; os valores são os da paleta do
+   DS: interface em preto e branco, o azul (#1b50e2) só no que importa (botão principal, link, foco,
+   progresso) e estado por ponto e chip com texto, nunca só por cor. O escuro é o cinza neutro frio
+   em degraus do DS, ligado pela classe .dark no <html> (src/tema/tema.ts), junto do data-theme.
 
    As variáveis terminadas em -texto, --foco, --borda-campo e --borda-botao existem para o
-   contraste AA nos dois temas, e src/tema/contraste.test.ts confere. O contorno de campo e o
-   de botão são mais escuros que o cinza claro do desenho (#c6ccd8 dava 1,6:1 sobre o branco):
-   componente de interface pede 3:1. O texto apagado (--apagado) também é mais escuro que o
-   #8a9099 do desenho, que fica só para a bolinha cinza (--neutro). */
+   contraste AA nos dois temas, e src/tema/contraste.test.ts confere. O contorno de campo do DS
+   (#cbd5e1) fica abaixo de 3:1 por decisão de marca; aqui o contorno dos campos próprios do Farol
+   segue o slate-500, que passa. */
 :root {
-  --bg: #f4f5f8;
+  --bg: #f1f5f9;
   --surface: #ffffff;
-  --surface-2: #f0f2f6;
-  --hover: #fafbfc;
-  --border: #e6ebf3;
-  --borda-suave: #f0f2f6;
-  --text: #2b2d30;
-  --muted: #4f5257;
-  --apagado: #666b74;
-  --accent: #c7154b;
-  --accent-soft: #fae7f0;
+  --surface-2: #f1f5f9;
+  --hover: #f8fafc;
+  --border: #e2e8f0;
+  --borda-suave: #f1f5f9;
+  --text: #020617;
+  --muted: #475569;
+  --apagado: #475569;
+  --accent: #1b50e2;
+  --accent-soft: rgba(27, 80, 226, .1);
   --accent-ink: #ffffff;
-  --accent-texto: #9d103b;
-  --link: #9d103b;
-  --link-hover: #730c2b;
-  --ok: #1f9d55;
-  --ok-soft: #e6f8ec;
-  --aviso: #d99a00;
-  --aviso-soft: #fff4dc;
-  --danger: #c62f3b;
-  --danger-soft: #fdecec;
-  --neutro: #8a9099;
-  --neutro-soft: #eef1f6;
-  --info: #3c4048;
-  --info-soft: #eef1f6;
-  --erro-fundo: #fff8f8;
-  --erro-borda: #f4c7cc;
-  --nota-fundo: #fffbf1;
-  --nota-borda: #f3dfb0;
-  --codigo-fundo: #2b2d30;
-  --codigo-texto: #f3f3f3;
-  --esqueleto: #eef1f6;
-  --esqueleto-brilho: #f7f8fb;
-  --divisor-marca: #d6dde8;
-  --shadow: 0 12px 32px rgba(43, 45, 48, .12);
-  --radius: 16px;
-  --radius-linha: 14px;
-  --radius-botao: 10px;
+  --accent-texto: #1642bd;
+  --link: #1b50e2;
+  --link-hover: #1642bd;
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, .12);
+  --aviso: #ea580c;
+  --aviso-soft: rgba(234, 88, 12, .12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, .1);
+  --neutro: #94a3b8;
+  --neutro-soft: #f1f5f9;
+  --info: #334155;
+  --info-soft: #f1f5f9;
+  --erro-fundo: #fef2f2;
+  --erro-borda: #fecaca;
+  --nota-fundo: #fff7ed;
+  --nota-borda: #fed7aa;
+  /* Os avisos do motor, com fundo cheio e ícone: o erro em vermelho com a tinta branca, o aviso em
+     amarelo com a tinta escura. Iguais nos dois temas; dentro deles o texto, o apoio, o rótulo e o
+     botão de contorno usam a tinta do aviso. */
+  --alerta-erro: #d92020;
+  --alerta-erro-tinta: #ffffff;
+  --alerta-erro-apoio: #ffffff;
+  --alerta-erro-hover: #c01b1b;
+  --alerta-aviso: #fac515;
+  --alerta-aviso-tinta: #1c1917;
+  --alerta-aviso-apoio: #44403c;
+  --alerta-aviso-hover: #eab308;
+  --alerta-erro-botao-hover: #fee2e2;
+  --alerta-aviso-botao-hover: #292524;
+  --codigo-fundo: #0f172a;
+  --codigo-texto: #f1f5f9;
+  --esqueleto: #e2e8f0;
+  --esqueleto-brilho: #f1f5f9;
+  --divisor-marca: #e2e8f0;
+  /* o rosa da BIUD (o do logo) no ícone da aba ativa do menu, pelo token do próprio DS */
+  --rosa-biud: #c7154b;
+  /* o ouro da coroa do pódio */
+  --ouro: #eab308;
+  --biud-menu-accent: var(--rosa-biud);
+  --shadow: 0 4px 12px rgba(2, 6, 23, .08);
+  --radius: 24px;
+  --radius-linha: 16px;
+  --radius-botao: 9999px;
   /* cor de estado usada como TEXTO sobre o fundo suave dela */
-  --ok-texto: #11683a;
-  --aviso-texto: #7a4b00;
-  --danger-texto: #a3212b;
-  --neutro-texto: #3c4048;
-  --info-texto: #3c4048;
+  --ok-texto: #166534;
+  --aviso-texto: #9a3412;
+  --danger-texto: #b91c1c;
+  --neutro-texto: #334155;
+  --info-texto: #1642bd;
+  /* O botão principal e o destrutivo, como os do DS 1.0: no claro, azul e vermelho com texto
+     branco; no escuro, o principal fica branco com texto escuro (decisão do DS de 15/11/2026). */
+  --botao-principal: #1b50e2;
+  --botao-principal-texto: #ffffff;
+  --botao-perigo: #dc2626;
+  --botao-perigo-texto: #ffffff;
+  /* o botão de contorno (o outline do DS): no claro, branco com borda clara; no escuro, um degrau
+     acima do cartão com borda visível */
+  --botao-contorno: #ffffff;
+  --botao-contorno-borda: #788699;
+  --botao-contorno-hover: #f1f5f9;
+  /* O botão comum: cheio e sem borda. Azul da marca no claro, branco no escuro. */
+  --botao: #1b50e2;
+  --botao-texto: #ffffff;
+  --botao-hover: #1641b8;
   /* anel de foco: 3:1 contra o fundo */
-  --foco: #c7154b;
+  --foco: #1b50e2;
   /* contorno de campo de formulário: 3:1 contra a superfície */
-  --borda-campo: #7d838c;
+  --borda-campo: #64748b;
   /* contorno de botão sem preenchimento */
-  --borda-botao: #7d838c;
-  --fonte: var(--fonte-mulish), "Mulish", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --borda-botao: #64748b;
+  --fonte: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* A escala única de espaçamento, base 4 px (20/11/2026). Todo margin, padding e gap dos CSS
      modules sai daqui; --esp-meio é o respiro mínimo entre rótulo e valor. Não varia com o tema. */
@@ -72,58 +106,111 @@
   --esp-7: 32px;
   --esp-8: 48px;
   --esp-9: 64px;
+  /* A escala de texto do DS 1.0 (src/styles/design-tokens.css do @biudtech/ui), com os mesmos nomes
+     e valores. O CSS compilado do DS não expõe essas variáveis (o Tailwind embute os valores nas
+     classes biud:text-*), então elas são repetidas aqui; se o DS passar a expô-las, os nomes já
+     batem. Todo font-size dos CSS Modules sai daqui, sempre com o line-height do par. */
+  --text-footnote: 0.75rem;
+  --text-footnote--line-height: 1rem;
+  --text-subhead: 0.875rem;
+  --text-subhead--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  /* o título das linhas das listas: entre o Body e o Title 3, como o Headline do iOS */
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.75rem;
+  --text-title-3: 1.25rem;
+  --text-title-3--line-height: 1.75rem;
+  --text-title-2: 1.5rem;
+  --text-title-2--line-height: 2rem;
+  --text-title-1: 1.75rem;
+  --text-title-1--line-height: 2.25rem;
+  --text-large-title: 2rem;
+  --text-large-title--line-height: 2.5rem;
+
+  /* Movimento: os tokens do próprio DS 1.0 (@biudtech/ui/styles), com o valor dele de reserva.
+     A tela entra em cascata (as seções e, dentro delas, as linhas, uma após a outra) e cada peça
+     responde ao ponteiro: o botão encolhe ao apertar com a mola do DS, o cartão solto sobe 2 px
+     no hover, como o ExpandableCard, e os ícones de ir e de abrir fora andam um pouco. */
+  --dur-press: var(--biud-duration-100, 100ms);
+  --dur-rapida: var(--biud-duration-150, 150ms);
+  --dur-entrada: var(--biud-duration-250, 250ms);
+  --dur-cascata: var(--biud-duration-350, 350ms);
+  --dur-barra: var(--biud-duration-500, 500ms);
+  --dur-saida: var(--biud-duration-150, 150ms);
+  --curva-entrada: var(--biud-ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  --curva-saida: var(--biud-ease-exit, cubic-bezier(0.4, 0, 1, 1));
+  --curva-mola: var(--biud-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  /* o passo da cascata: cada peça entra 40 ms depois da anterior, até a décima */
+  --passo-cascata: 40ms;
+  /* a sombra do cartão que sobe no hover: a elev-2 do DS */
+  --sombra-elevada: var(--biud-shadow-elev-2, 0 4px 12px rgb(2 6 23 / .08));
+
   /* os quatro espaços que precisam ser iguais em todas as telas */
-  --esp-secoes: var(--esp-6);
+  --esp-secoes: var(--esp-7);
   --esp-cartoes: var(--esp-3);
-  --esp-cartao: var(--esp-5);
+  --esp-cartao: var(--esp-6);
   --esp-cabecalho: var(--esp-6);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #121316;
-  --surface: #1b1d21;
-  --surface-2: #24272c;
-  --hover: #212429;
-  --border: #2e3238;
-  --borda-suave: #262a2f;
-  --text: #eceef2;
-  --muted: #b1b6be;
-  --apagado: #969ca6;
-  --accent: #f0628f;
-  --accent-soft: rgba(240, 98, 143, .16);
-  --accent-ink: #1a0610;
-  --accent-texto: #f7a1bd;
-  --link: #f7a1bd;
-  --link-hover: #fbc4d6;
-  --ok: #4cc38a;
-  --ok-soft: rgba(76, 195, 138, .14);
-  --aviso: #e8b030;
-  --aviso-soft: rgba(232, 176, 48, .14);
-  --danger: #f2707a;
-  --danger-soft: rgba(242, 112, 122, .14);
-  --neutro: #8f95a0;
-  --neutro-soft: rgba(143, 149, 160, .16);
-  --info: #c9cdd4;
-  --info-soft: rgba(143, 149, 160, .16);
-  --erro-fundo: #2a1c1e;
-  --erro-borda: #5a2c32;
-  --nota-fundo: #2a2416;
-  --nota-borda: #5a4a22;
-  --codigo-fundo: #0d0e10;
-  --codigo-texto: #eceef2;
-  --esqueleto: #24272c;
-  --esqueleto-brilho: #2c3036;
-  --divisor-marca: #3a3f46;
-  --shadow: 0 12px 32px rgba(0, 0, 0, .45);
-  --ok-texto: #6fdaa6;
-  --aviso-texto: #f2c766;
-  --danger-texto: #f8959c;
-  --neutro-texto: #d3d6dc;
-  --info-texto: #d3d6dc;
-  --foco: #f0628f;
-  --borda-campo: #77808c;
-  --borda-botao: #3a3f46;
+  --bg: #1c1e22;
+  --surface: #27292d;
+  --surface-2: #313439;
+  --hover: #313439;
+  --border: rgba(255, 255, 255, .1);
+  --borda-suave: rgba(255, 255, 255, .06);
+  --text: #eff0f3;
+  --muted: #c3c6cd;
+  --apagado: #adb1b9;
+  --botao-principal: #ffffff;
+  --botao-principal-texto: #020617;
+  --botao-perigo: #f87171;
+  --botao-perigo-texto: #020617;
+  --botao-contorno: #313439;
+  --botao-contorno-borda: #7a7f88;
+  --botao-contorno-hover: #3d4046;
+  --botao: #ffffff;
+  --botao-texto: #020617;
+  --botao-hover: #e2e8f0;
+  --accent: #589cff;
+  --accent-soft: rgba(88, 156, 255, .16);
+  --accent-ink: #020617;
+  --accent-texto: #93b2ff;
+  --link: #589cff;
+  --link-hover: #93b2ff;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, .16);
+  --aviso: #f97316;
+  --aviso-soft: rgba(249, 115, 22, .16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, .16);
+  --neutro: #82868f;
+  --neutro-soft: rgba(255, 255, 255, .08);
+  --info: #adb1b9;
+  --info-soft: rgba(255, 255, 255, .08);
+  --erro-fundo: #3a2426;
+  --erro-borda: #6b3236;
+  --nota-fundo: #3a2c1e;
+  --nota-borda: #6b4a26;
+  --codigo-fundo: #14161a;
+  --codigo-texto: #eff0f3;
+  --esqueleto: #313439;
+  --esqueleto-brilho: #3d4046;
+  --divisor-marca: #3d4046;
+  --rosa-biud: #f0507e;
+  --ouro: #facc15;
+  --biud-menu-accent: var(--rosa-biud);
+  --shadow: 0 4px 12px rgba(0, 0, 0, .5);
+  --ok-texto: #86efac;
+  --aviso-texto: #fdba74;
+  --danger-texto: #fca5a5;
+  --neutro-texto: #d4d6db;
+  --info-texto: #93b2ff;
+  --foco: #589cff;
+  --borda-campo: #82868f;
+  --borda-botao: #4f5359;
   color-scheme: dark;
 }
 
@@ -134,7 +221,8 @@ html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--fonte);
+  /* o texto de painel: Subhead do DS (14/20); quem precisa de outro tamanho declara o token */
+  font: var(--text-subhead)/var(--text-subhead--line-height) var(--fonte);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -155,17 +243,44 @@ a:hover { color: var(--link-hover); }
 button, input, select, textarea { font: inherit; }
 h1, h2, h3, p { margin: 0; }
 
+/* O anel de foco acompanha o formato de cada peça (cápsula, campo de 16, cartão): a regra não
+   muda o raio do elemento. */
 :focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 ::selection { background: var(--accent-soft); }
+
+/* A entrada comum: o bloco sobe 8 px enquanto aparece, como o conteúdo do ExpandableCard do DS.
+   Só transform e opacity. */
+@keyframes entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* A saída comum: o bloco some e anda 8 px para a direita, mais rápido que a entrada. */
+@keyframes sai {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(8px) scale(.98); }
+}
+@keyframes aparece {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* O Chip de filtro do DS escolhido: no lugar do azul cheio (que competia com o botão principal,
+   e no escuro era o único azul cheio da tela), o azul suave com o texto da marca. O check que
+   cresce ao entrar continua. */
+:root [data-slot="chip"][data-state="on"],
+:root [data-slot="chip"][data-state="on"]:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-texto);
 }

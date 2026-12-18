@@ -26,7 +26,7 @@ describe('avisos do motor', () => {
   });
 
   it('checagem que falhou mostra a mensagem do motor; erro antigo com o ciclo em ordem não', () => {
-    expect(avisosDoMotor({ status: 'error', error: 'gh: timeout' })[0]?.texto).toMatch(/A última checagem falhou: gh: timeout\./);
+    expect(avisosDoMotor({ status: 'error', error: 'gh: timeout' })[0]).toMatchObject({ texto: 'A última checagem falhou. O motor tenta de novo no próximo ciclo.', detalhe: 'gh: timeout' });
     // só a checagem que falhou leva o Checar agora junto
     expect(avisosDoMotor({ status: 'error', error: 'gh: timeout' })[0]?.checar).toBe(true);
     expect(avisosDoMotor({ status: 'idle', account: { user: '', tokenOk: false } })[0]?.checar).toBeUndefined();

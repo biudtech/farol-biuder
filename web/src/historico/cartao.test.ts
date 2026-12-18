@@ -1,7 +1,7 @@
 // O que o cartão de uma revisão do Histórico diz, sem React.
 import { describe, expect, it } from 'vitest';
 import type { Revisao } from '@/contratos/historico';
-import { contextoDoCartao, instanteDoCartao, rodapeDoCartao, temTextoDoReview, textoDaSessao, tomDoCartao } from './cartao';
+import { contextoDoCartao, instanteDoCartao, pedacosDoCartao, rodapeDoCartao, temTextoDoReview, textoDaSessao, tomDoCartao } from './cartao';
 
 const SP = 'America/Sao_Paulo';
 // 14:32 em Brasília
@@ -26,6 +26,13 @@ describe('cartão de revisão do Histórico', () => {
     const doPr = { itens: [{ id: 'd0', rodada: 1, publicado: 'comment' }, { id: 'd1', rodada: 2, publicado: 'approve' }] };
     expect(contextoDoCartao(revisao({ rounds: { ordinal: 2 }, rodadasDoPr: doPr }), SP)).toBe('14:32 · rodada 2 de 2');
     expect(contextoDoCartao(revisao({ resolvedAt: undefined }), SP)).toBe('');
+  });
+
+  it('os pedaços da meta levam o tipo de cada um, para a tela pôr o ícone', () => {
+    expect(pedacosDoCartao(revisao({ card: 'BT-9', rounds: { ordinal: 2 } }), SP)).toEqual([
+      { tipo: 'hora', texto: '14:32' }, { tipo: 'rodada', texto: '2ª rodada' }, { tipo: 'card', texto: 'card BT-9' },
+    ]);
+    expect(pedacosDoCartao(revisao({ resolvedAt: undefined }), SP)).toEqual([]);
   });
 
   it('o instante do cartão é a resolução e, sem ela, a criação: o grupo do dia e a hora do contexto usam o mesmo', () => {

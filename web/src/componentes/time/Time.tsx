@@ -1,7 +1,7 @@
 'use client';
 
-// A tela Time: quem o motor conhece, com o que ele guarda sobre cada pessoa, numa grade de
-// cartões (ListaDoTime.tsx, redesenho de 19/11/2026). A lista vem
+// A tela Time: quem o motor conhece, com o que ele guarda sobre cada pessoa, numa lista de
+// linhas no padrão do Radar (ListaDoTime.tsx, redesenho de 16/12/2026). A lista vem
 // inteira de GET /api/team, na ordem do motor; o papel e a competência vêm de `config.people`
 // do snapshot, e as contestações, de `pushbacks`. A tela fatia e formata, e a busca por nome
 // é feita aqui porque a rota não pagina nem filtra.
@@ -12,12 +12,14 @@
 // A lista não se refaz a cada evento do fluxo: quando o motor resolve revisão nova aparece um
 // aviso com o botão Atualizar. Depois de uma remoção aceita, o dossiê fecha, a tela pede a
 // lista de novo e, até a carga nova chegar, quem foi removido não aparece.
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, Input } from '@biudtech/ui';
+import { OctagonAlert, RefreshCw, Users, Search } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PessoasCruas, Time as Lista } from '@/contratos/time';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
 import { marcaDasResolvidas, mensagemDaFalha } from '@/historico/consulta';
-import { CAMINHO_DO_ESTADO, chaveDaPessoa, contestacoesDoAutor, filtrarPorNome, lerPessoasDoEstado, perfilDe, quantasPessoas, soComPerfil, textoDoResultado, type RelerPessoas } from '@/time/time';
+import { CAMINHO_DO_ESTADO, chaveDaPessoa, contestacoesDoAutor, filtrarPorNome, lerPessoasDoEstado, perfilDe, soComPerfil, textoDoResultado, type RelerPessoas } from '@/time/time';
 import { AnuncioDaTela } from '../radar/AnuncioDaTela';
 import { useAcoes, type ControleDeAcoes } from '../radar/useAcoes';
 import { BarraDeCarga, Botao, Esqueleto, Pagina, ui } from '../ui';
@@ -26,6 +28,7 @@ import { Dossie, type LeituraDoDossie } from './Dossie';
 import { ListaDoTime, idDoBotao } from './ListaDoTime';
 import { useEnderecoDoTime, useTime } from './useTime';
 import estilos from './Time.module.css';
+import { Podio } from './Podio';
 
 // o teto do campo de busca: um nome não passa disto
 const TETO_DA_BUSCA = 100;
@@ -177,14 +180,16 @@ export function Time({ app = appDoNavegador }: Props) {
   const avisos = (
     <>
       {falha ? (
-        <div className={ui.erro} role="alert">
-          <span><strong>Erro:</strong> {mensagemDaFalha(falha) || 'A carga do Time foi interrompida.'}{time ? ' O que está na tela é da última carga que deu certo.' : ''}</span>
-          <Botao onClick={aoRecarregar}>Tentar de novo</Botao>
+        <div className={`${ui.alerta} ${estilos.aviso}`} data-tom="erro" role="alert">
+          <OctagonAlert aria-hidden="true" />
+          <span className={estilos.textoDoAviso}><strong>Erro:</strong> {mensagemDaFalha(falha) || 'A carga do Time foi interrompida.'}{time ? ' O que está na tela é da última carga que deu certo.' : ''}</span>
+          <Botao pequeno onClick={aoRecarregar}>Tentar de novo</Botao>
         </div>
       ) : null}
       {haNovas ? (
-        <div className={`${ui.nota} ${estilos.novas}`} role="status">
-          <span>O motor resolveu revisão depois da última carga do Time: a memória de alguém pode ter mudado.</span>
+        <div className={estilos.novas} role="status">
+          <RefreshCw aria-hidden="true" className={estilos.iconeDasNovas} />
+          <span className={estilos.textoDoAviso}>Há revisão nova desde a última carga: a memória de alguém pode ter mudado.</span>
           <Botao pequeno onClick={aoRecarregar}>Atualizar</Botao>
         </div>
       ) : null}
@@ -197,8 +202,9 @@ export function Time({ app = appDoNavegador }: Props) {
         <Pagina
           titulo="Time"
           idDoTitulo={idDoTitulo}
-          sub={time ? quantasPessoas(total) : undefined}
-          acoes={adicionando ? undefined : <Botao primario onClick={() => setAdicionando(true)}>Adicionar pessoa</Botao>}
+          // sem subtítulo: a contagem repetia o que a grade mostra (o leitor de tela ouve no anúncio)
+          // O botão não some com o formulário aberto: fica desabilitado atrás do popup.
+          acoes={<Botao primario disabled={adicionando} onClick={() => setAdicionando(true)}>Adicionar pessoa</Botao>}
         >
           {aberto === null ? avisos : null}
 
@@ -216,17 +222,20 @@ export function Time({ app = appDoNavegador }: Props) {
 
           <div className={estilos.busca} role="search" aria-label="Busca no Time">
             <label className={ui.soLeitor} htmlFor={idDaBusca}>Buscar por nome ou login</label>
-            <input
+            <Search aria-hidden="true" className={estilos.lupa} />
+            <Input
               id={idDaBusca}
-              className={ui.campo}
+              className={estilos.campoDaBusca}
               type="search"
-              placeholder="Buscar pessoa"
+              placeholder="Buscar por nome ou login"
               value={busca}
               maxLength={TETO_DA_BUSCA}
               autoComplete="off"
               spellCheck={false}
               aria-describedby={idDaDica}
               onChange={(evento) => setBusca(evento.target.value)}
+              onClear={busca ? () => setBusca('') : undefined}
+              clearLabel="Apagar o que foi digitado"
             />
             <p id={idDaDica} className={ui.soLeitor}>A busca é feita nesta página, sobre a lista que o motor mandou inteira, e não vai para o endereço.</p>
           </div>
@@ -240,21 +249,25 @@ export function Time({ app = appDoNavegador }: Props) {
               {carregando ? <BarraDeCarga rotulo="Atualizando o Time" /> : null}
               <div className={`${estilos.carga}${carregando ? ` ${ui.apagada}` : ''}`}>
                 {time.descartados ? (
-                  <p className={ui.nota}>
+                  <p className={ui.mini}>
                     Atenção: {time.descartados} pessoa(s) chegaram do motor em formato que esta tela não lê e ficaram de fora.
                   </p>
                 ) : null}
+                {!busca && autoresMostrados.length ? <Podio autores={autoresMostrados} aoAbrir={aoAbrir} /> : null}
                 {mostradas ? <ListaDoTime autores={autoresMostrados} soComPerfil={semDossieMostrados} pessoas={pessoas} aoAbrir={aoAbrir} aoEditar={aoEditar} /> : null}
                 {total === 0 ? (
-                  <div className={`${ui.cartao} ${estilos.vazioDoTime}`}>
-                    <h2 className={estilos.tituloDoVazio}>Ninguém no Time ainda</h2>
-                    <p className={ui.mini}>Uma pessoa aparece aqui quando a primeira revisão de um PR dela é resolvida: é aí que o motor abre o dossiê.</p>
-                  </div>
+                  <Empty className={estilos.vazioDoTime}>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon"><Users aria-hidden="true" /></EmptyMedia>
+                      <h2 className={estilos.tituloDoVazio}>Ninguém no Time ainda</h2>
+                      <EmptyDescription>A pessoa aparece aqui quando a primeira revisão de um PR dela é resolvida, ou quando você a adiciona.</EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 ) : null}
                 {total > 0 && mostradas === 0 ? (
                   <div className={estilos.semResultado}>
-                    <p className={ui.vazio}>Ninguém do Time passa pela busca.</p>
-                    <Botao pequeno onClick={() => setBusca('')}>Limpar a busca</Botao>
+                    <p className={ui.mini}>Ninguém do Time passa pela busca.</p>
+                    <Botao fantasma pequeno onClick={() => setBusca('')}>Limpar a busca</Botao>
                   </div>
                 ) : null}
               </div>

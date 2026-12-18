@@ -19,9 +19,10 @@
 // - a mudança que amplia o que o motor publica sozinho no GitHub pergunta antes;
 // - só se salva com o estado da conexão atual já chegado (`estadoEmDia`).
 // A tela fatia e formata: quem mede, decide e grava é o motor.
+import { BookText, ChevronLeft, Clock, ListFilter, MonitorSmartphone, ShieldCheck, Sparkles, Ticket, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Bolinha, Esqueleto, Pagina, ui } from '@/componentes/ui';
+import { Bolinha, Esqueleto, Pagina, SetaDeIr, ui } from '@/componentes/ui';
 import { lerSessoes, type SessoesPareadas } from '@/contratos/sistema';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
@@ -57,15 +58,15 @@ const EDICOES = {
 type Edicao = keyof typeof EDICOES;
 const SALVA_FORMULARIO: readonly string[] = Object.keys(EDICOES);
 
-// A frase curta de cada assunto, abaixo do título dele.
-const DESCRICAO: Record<IdDoAssunto, string> = {
-  conta: 'É por ela que o Farol publica no GitHub: o que ela revisa sozinha, onde e o que faz em cada desfecho.',
-  regras: 'Exceções à conta: quem é revisado sozinho e quem só no clique.',
-  padroes: 'O que o Farol confere em todo PR além das regras do repositório.',
-  claude: 'Os perfis que rodam as revisões, na ordem de uso, e como cada sessão roda.',
-  jira: 'De onde o Farol lê o card de cada PR, por organização do GitHub.',
-  ritmo: 'Com que frequência ele olha o GitHub e como lida com o que muda no meio.',
-  acesso: 'Os navegadores com acesso a esta tela.',
+// O ícone de cada assunto no menu (lucide, contorno, na cor de apoio).
+const ICONE: Record<IdDoAssunto, ReactNode> = {
+  conta: <ShieldCheck aria-hidden="true" focusable="false" />,
+  regras: <ListFilter aria-hidden="true" focusable="false" />,
+  padroes: <BookText aria-hidden="true" focusable="false" />,
+  claude: <Sparkles aria-hidden="true" focusable="false" />,
+  jira: <Ticket aria-hidden="true" focusable="false" />,
+  ritmo: <Clock aria-hidden="true" focusable="false" />,
+  acesso: <MonitorSmartphone aria-hidden="true" focusable="false" />,
 };
 
 // A largura em que o menu vira a lista (a mesma do @media de Sistema.module.css). No celular,
@@ -91,8 +92,8 @@ function useCelular(): boolean {
 function ModeloESessoes({ children }: { children: ReactNode }) {
   const id = useId();
   return (
-    <section className={estilos.subbloco} aria-labelledby={id}>
-      <h3 id={id} className={estilos.subtitulo}>Modelo e sessões</h3>
+    <section className={estilos.grupo} aria-labelledby={id}>
+      <h3 id={id} className={estilos.tituloDoGrupo}><Sparkles aria-hidden="true" focusable="false" />Modelo e sessões</h3>
       {children}
     </section>
   );
@@ -109,10 +110,7 @@ interface PropsDoAssunto {
 function Assunto({ id, aberto, idDoTitulo, children }: PropsDoAssunto) {
   return (
     <section className={estilos.assunto} aria-labelledby={idDoTitulo} hidden={!aberto}>
-      <div className={estilos.cabecaDoAssunto}>
-        <h2 id={idDoTitulo} tabIndex={-1} className={estilos.tituloDoAssunto}>{nomeDoAssunto(id)}</h2>
-        <p className={ui.mini}>{DESCRICAO[id]}</p>
-      </div>
+      <h2 id={idDoTitulo} tabIndex={-1} className={estilos.tituloDoAssunto}>{nomeDoAssunto(id)}</h2>
       {children}
     </section>
   );
@@ -226,10 +224,11 @@ export function Sistema({ app = appDoNavegador, caminho = ROTA_DO_SISTEMA }: Pro
   const nomesPorSalvar = porSalvar.map((e) => EDICOES[e].nome);
 
   return (
-    <Pagina titulo="Sistema" sub={temEstado ? 'Cada ajuste do Farol, por assunto. Escolha um no menu e abra o que quiser detalhar.' : 'Esperando o estado do motor'}>
+    <Pagina titulo="Sistema" sub={temEstado ? undefined : 'Esperando o estado do motor'}>
       {haPorSalvar ? (
         <p className={ui.nota} role="status">
-          Aviso: há edição por salvar nesta tela ({nomesPorSalvar.join(', ')}). Trocar de assunto não a perde; trocar de aba do Farol a descarta sem perguntar.
+          <TriangleAlert aria-hidden="true" focusable="false" />
+          Edição por salvar em {nomesPorSalvar.join(', ')}. Trocar de aba do Farol a descarta.
         </p>
       ) : null}
 
@@ -245,10 +244,10 @@ export function Sistema({ app = appDoNavegador, caminho = ROTA_DO_SISTEMA }: Pro
                 return (
                   <li key={id}>
                     <Link href={rotaDoAssunto(id)} className={estilos.itemDoMenu} aria-current={atual ? 'page' : undefined} data-tom={estado.tom}>
-                      <span className={estilos.nomeDoMenu}>
-                        <Bolinha tom={estado.tom} rotulo={`${ROTULO_DO_TOM[estado.tom]}:`} />
-                        <span>{nome}</span>
-                      </span>
+                      <span className={estilos.iconeDoMenu}>{ICONE[id]}</span>
+                      <span className={estilos.estadoDoMenu}><Bolinha tom={estado.tom} rotulo={`${ROTULO_DO_TOM[estado.tom]}:`} /></span>
+                      <span className={estilos.nomeDoMenu}>{nome}</span>
+                      <span className={estilos.irDoMenu}><SetaDeIr /></span>
                       <span className={estilos.resumoDoMenu}>{assuntosPorSalvar.has(id) ? `${estado.resumo}, alteração por salvar` : estado.resumo}</span>
                     </Link>
                   </li>
@@ -258,7 +257,7 @@ export function Sistema({ app = appDoNavegador, caminho = ROTA_DO_SISTEMA }: Pro
           </nav>
 
           <div className={estilos.paineis}>
-            <Link href={ROTA_DO_SISTEMA} className={estilos.voltar}>Voltar aos assuntos</Link>
+            <Link href={ROTA_DO_SISTEMA} className={estilos.voltar}><ChevronLeft aria-hidden="true" focusable="false" />Voltar aos assuntos</Link>
             <Assunto id="conta" aberto={aberto.id === 'conta'} idDoTitulo={idDoTitulo('conta')}>
               <ContaEPolitica conta={conta} controle={controle} impedimento={impedimento} aoMudar={aoMudarConta} ultimo={salvos.conta ?? null} />
             </Assunto>

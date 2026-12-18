@@ -3,15 +3,17 @@
 // O detalhe do período (redesenho, lote 5): as notas que pesam na leitura dos números, à vista, e
 // numa linha que abre o resto das somas do motor, a modalidade e os avisos menores. Nenhum número
 // daqui é somado na tela.
-import { memo } from 'react';
+import { Activity, Coins, Info } from 'lucide-react';
+import { memo, useId } from 'react';
 import type { Relatorio, Soma } from '@/contratos/consumo';
 import { diaPorExtenso, dolar, inteiro, tokens } from '@/consumo/formato';
 import { Linha, ui } from '../ui';
 import estilos from './Consumo.module.css';
+import { Titulo } from './Titulo';
 
 function Par({ nome, children }: { nome: string; children: string }) {
   return (
-    <div className={estilos.par}>
+    <div className={estilos.parDoGrupo}>
       <dt>{nome}</dt>
       <dd>{children}</dd>
     </div>
@@ -73,9 +75,13 @@ export function avisosDoPeriodo(relatorio: Relatorio): string[] {
   return avisos;
 }
 
-// O detalhe do período: o resto das somas do motor e os avisos menores.
+// O detalhe do período, como os Ajustes do iOS: dois grupos (as execuções e os tokens), cada um
+// uma lista com o rótulo à esquerda e o valor à direita; as explicações longas viram a dica do (i)
+// de cada grupo, e os avisos do motor ficam embaixo, em notas curtas com ícone.
 export const DetalhesDoPeriodo = memo(function DetalhesDoPeriodo({ relatorio }: { relatorio: Relatorio }) {
   const { totals, completed } = relatorio;
+  const idDasExecucoes = useId();
+  const idDosTokens = useId();
   const avisos = avisosDoPeriodo(relatorio);
   const partes = [completed ? `${inteiro(completed.reviews)} ${completed.reviews === 1 ? 'revisão concluída' : 'revisões concluídas'}` : 'tokens e retentativas'];
   if (avisos.length) partes.push(`${inteiro(avisos.length)} ${avisos.length === 1 ? 'aviso' : 'avisos'}`);
@@ -87,23 +93,40 @@ export const DetalhesDoPeriodo = memo(function DetalhesDoPeriodo({ relatorio }: 
   );
   return (
     <Linha resumo={resumo}>
-      <dl className={estilos.pares}>
-        <Par nome="Execuções de IA">{inteiro(totals.attempts)}</Par>
-        {relatorio.retries !== undefined ? <Par nome="Retentativas, já contadas nas execuções">{inteiro(relatorio.retries)}</Par> : null}
-        {completed ? <Par nome="Revisões concluídas">{inteiro(completed.reviews)}</Par> : null}
-        {completed ? <Par nome="PRs com revisão concluída">{inteiro(completed.prs)}</Par> : null}
-        <Par nome="Entrada">{tokens(totals.inputTokens)}</Par>
-        <Par nome="Saída">{tokens(totals.outputTokens)}</Par>
-        <Par nome="Pensamento">{tokens(totals.thinkingTokens)}</Par>
-        <Par nome="Cache lido">{tokens(totals.cacheReadTokens)}</Par>
-        <Par nome="Cache criado">{tokens(totals.cacheCreationTokens)}</Par>
-      </dl>
-      {modalidades(totals).map((linha) => <p key={linha} className={ui.texto}>{linha}</p>)}
-      {avisos.map((aviso) => <p key={aviso} className={ui.texto}>{aviso}</p>)}
-      <p className={ui.mini}>
-        De onde vem o custo: é o valor em dólar que a sessão do Claude Code informa ao terminar. Em perfil de assinatura ninguém cobra esse valor por sessão: ele é uma estimativa, que serve para comparar dias.
-      </p>
-      {completed ? <p className={ui.mini}>Revisão concluída é a operação cuja última execução terminou bem no período. Não quer dizer que o review foi publicado.</p> : null}
+      <div className={estilos.gruposDoPeriodo}>
+        <section className={estilos.grupoDoPeriodo} aria-labelledby={idDasExecucoes}>
+          <Titulo id={idDasExecucoes} nivel={3} icone={<Activity />} dica={completed ? 'Revisão concluída é a operação cuja última execução terminou bem no período. Não quer dizer que o review foi publicado.' : undefined}>
+            Execuções
+          </Titulo>
+          <dl className={estilos.listaDoGrupo}>
+            <Par nome="Execuções de IA">{inteiro(totals.attempts)}</Par>
+            {relatorio.retries !== undefined ? <Par nome="Retentativas (já nas execuções)">{inteiro(relatorio.retries)}</Par> : null}
+            {completed ? <Par nome="Revisões concluídas">{inteiro(completed.reviews)}</Par> : null}
+            {completed ? <Par nome="PRs com revisão concluída">{inteiro(completed.prs)}</Par> : null}
+          </dl>
+        </section>
+        <section className={estilos.grupoDoPeriodo} aria-labelledby={idDosTokens}>
+          <Titulo id={idDosTokens} nivel={3} icone={<Coins />} dica="De onde vem o custo: é o valor em dólar que a sessão do Claude Code informa ao terminar. Em perfil de assinatura ninguém cobra esse valor por sessão: ele é uma estimativa, que serve para comparar dias.">
+            Tokens
+          </Titulo>
+          <dl className={estilos.listaDoGrupo}>
+            <Par nome="Entrada">{tokens(totals.inputTokens)}</Par>
+            <Par nome="Saída">{tokens(totals.outputTokens)}</Par>
+            <Par nome="Pensamento">{tokens(totals.thinkingTokens)}</Par>
+            <Par nome="Cache lido">{tokens(totals.cacheReadTokens)}</Par>
+            <Par nome="Cache criado">{tokens(totals.cacheCreationTokens)}</Par>
+          </dl>
+        </section>
+      </div>
+      {modalidades(totals).length + avisos.length ? (
+        // os avisos do motor numa nota só: um ícone, e cada aviso uma linha da lista
+        <div className={`${ui.nota} ${estilos.notaDoPeriodo}`}>
+          <Info aria-hidden="true" />
+          <ul className={estilos.avisosDoPeriodo}>
+            {[...modalidades(totals), ...avisos].map((linha) => <li key={linha}>{linha}</li>)}
+          </ul>
+        </div>
+      ) : null}
     </Linha>
   );
 });

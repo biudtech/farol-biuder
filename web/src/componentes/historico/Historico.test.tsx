@@ -84,7 +84,7 @@ describe('Histórico: a lista', () => {
     expect(titulosDosItens()).toEqual(['Título do PR 12', 'Título do PR 7']);
   });
 
-  it('agrupa por dia, no fuso de Brasília: Hoje e Ontem com a data, depois o dia da semana, cada um com a contagem', async () => {
+  it('agrupa por dia, no fuso de Brasília: Hoje e Ontem, depois o dia da semana curto, sem contagem', async () => {
     // só o Date é de mentira: as promessas e os relógios do teste seguem de verdade
     vi.useFakeTimers({ toFake: ['Date'] });
     // 17/11, 15:00 em Brasília
@@ -100,11 +100,13 @@ describe('Histórico: a lista', () => {
     });
     await assentar();
     const grupos = within(revisoes()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(grupos).toEqual(['Hoje, 17 de novembro · 1 revisão', 'Ontem, 16 de novembro · 2 revisões', 'sábado, 14 de novembro · 1 revisão']);
-    const ontem = within(revisoes()).getByRole('region', { name: 'Ontem, 16 de novembro' });
+    expect(grupos).toEqual(['Hoje', 'Ontem', 'Sábado, 14 de novembro']);
+    const ontem = within(revisoes()).getByRole('region', { name: 'Ontem' });
     expect([...ontem.querySelectorAll('article')].map((c) => tituloDa(c as HTMLElement))).toEqual(['Título do PR 2', 'Título do PR 3']);
     // a hora em Brasília abre a linha de contexto do cartão
-    expect(within(ontem).getByText('22:30 · card BT-2')).toBeTruthy();
+    // a meta vem em pedaços, cada um com o seu ícone
+    expect(within(ontem).getByText('22:30')).toBeTruthy();
+    expect(within(ontem).getByText('card BT-2')).toBeTruthy();
   });
 
   it('sem a hora da resolução, o dia do grupo e a hora do cartão saem do mesmo instante, o da criação', async () => {
@@ -114,14 +116,16 @@ describe('Histórico: a lista', () => {
     montar({ responder: () => corpo(paginaDoMotor([revisaoDoMotor(1, { resolvedAt: undefined, createdAt: Date.UTC(2026, 10, 17, 14, 0) })])) });
     await assentar();
     const grupos = within(revisoes()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(grupos).toEqual(['Hoje, 17 de novembro · 1 revisão']);
-    expect(within(revisoes()).getByText('11:00 · card BT-1')).toBeTruthy();
+    expect(grupos).toEqual(['Hoje']);
+    expect(within(revisoes()).getByText('11:00')).toBeTruthy();
+    expect(within(revisoes()).getByText('card BT-1')).toBeTruthy();
   });
 
-  it('com mais de uma página, a contagem do dia diz que é desta página', async () => {
+  it('com mais de uma página, o título do dia não leva contagem: o total fica no pé da lista', async () => {
     montar({ responder: () => corpo(paginaDoMotor([revisaoDoMotor(1)], { pages: 2, total: 31 })) });
     await assentar();
-    expect(within(revisoes()).getAllByRole('heading', { level: 3 })[0]?.textContent).toMatch(/· 1 revisão nesta página$/);
+    expect(within(revisoes()).getAllByRole('heading', { level: 3 })[0]?.textContent).not.toMatch(/revis/);
+    expect(within(screen.getByRole('navigation', { name: 'Páginas do histórico' })).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Página 1 de 2 · 31 revisões')).toBeTruthy();
   });
 
   it('o cartão fechado: autor, chave, hora, título e o selo do que foi publicado; a seta abre o detalhe nele', async () => {
@@ -158,9 +162,11 @@ describe('Histórico: a lista', () => {
     expect(linhas().map((c) => c.getAttribute('aria-label'))).toEqual(['dono/repo#1: Aprovado', 'dono/repo#2: Comentado', 'dono/repo#3: Pediu mudanças', 'dono/repo#4: Nada postado']);
   });
 
-  it('revisão que não publicou nada oferece Revisar de novo no cartão fechado', async () => {
+  it('revisão que não publicou nada oferece Revisar de novo na gaveta, como as outras, e não na linha fechada', async () => {
     const t = montar({ responder: () => corpo(paginaDoMotor([revisaoDoMotor(3, { action: 'skip', status: 'superseded' })])) });
     await assentar();
+    expect(screen.queryByRole('button', { name: /Revisar de novo/ })).toBeNull();
+    await abrirLinha(linhas()[0]);
     await clicar('Revisar de novo PR #3 de dono/repo');
     expect(t.post.mock.calls[0]?.slice(0, 2)).toEqual(['/api/review', { urls: ['https://github.com/dono/repo/pull/3'] }]);
   });
@@ -369,7 +375,7 @@ describe('Histórico: paginação e estados', () => {
     montar({ responder: tresPaginas });
     await assentar();
     const nav = screen.getByRole('navigation', { name: 'Páginas do histórico' });
-    expect(within(nav).getByText('Página 1 de 3 · 61 revisões')).toBeTruthy();
+    expect(within(nav).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Página 1 de 3 · 61 revisões')).toBeTruthy();
     expect((within(nav).getByRole('button', { name: 'Página anterior' }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(nav).getByRole('button', { name: 'Próxima página' }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -539,6 +545,7 @@ describe('Histórico: pendências da mesa', () => {
     expect(within(segunda as HTMLElement).getByText(/O motor não postou nada ainda\. A publicação falhou e o motor desistiu de tentar sozinho depois de 3 tentativa\(s\)\./)).toBeTruthy();
     // nada de mesa: só abrir e revisar de novo
     expect(within(g).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Sobre as revisões sem nada postado',
       'Abrir a revisão de PR #40 de dono/repo, sem nada postado', 'Revisar de novo PR #40 de dono/repo',
       'Abrir a revisão de PR #41 de dono/repo, sem nada postado', 'Revisar de novo PR #41 de dono/repo',
     ]);
@@ -635,12 +642,14 @@ describe('Histórico: detalhe da revisão', () => {
     await abrir();
     await assentar();
     const c = cartao();
-    expect(within(c).getByText(/^\d{2}:\d{2} · 2ª rodada · card BT-12$/)).toBeTruthy();
+    expect(within(c).getByText(/^\d{2}:\d{2}$/)).toBeTruthy();
+    expect(within(c).getByText('2ª rodada')).toBeTruthy();
+    expect(within(c).getByText('card BT-12')).toBeTruthy();
     // o selo do desfecho e o parecer na pílula
     expect(within(c).getAllByText('Pediu mudanças')).toHaveLength(2);
     const pilulas = within(c).getByRole('list', { name: 'Resumo' });
     expect(within(pilulas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '\u2013Checks obrigatóriosSem leitura gravada', '\u2013CardBT-12: critérios não declarados', '✕ParecerPediu mudanças',
+      'Checks obrigatóriosCI sem registro', 'CardCard sem critérios', 'ParecerPediu mudanças',
     ]);
     const github = within(c).getByRole('link', { name: 'Abrir no GitHub: dono/repo#12 (abre em nova aba)' });
     expect(github.getAttribute('href')).toBe('https://github.com/dono/repo/pull/12');
@@ -649,11 +658,13 @@ describe('Histórico: detalhe da revisão', () => {
     expect(within(detalhe()).getAllByText('Critérios técnicos comprovados.').map((e) => e.tagName)).toEqual(['P', 'DD']);
   });
 
-  it('o rodapé do cartão aberto: a hora e o tempo das etapas quando o diário não mandou a rodada', async () => {
+  it('o rodapé do cartão aberto não repete a hora, o tempo nem o custo: só o link do GitHub e o Revisar de novo', async () => {
     montar({ responder: comRica });
     await assentar();
     await abrir();
-    expect(within(cartao()).getByText(/^\d{2}:\d{2} · 2 min 5 s$/)).toBeTruthy();
+    expect(within(cartao()).queryByText(/^\d{2}:\d{2} · 2 min 5 s$/)).toBeNull();
+    expect(within(cartao()).queryByRole('button', { name: /^Ver o (review postado|texto da revisão)/ })).toBeNull();
+    expect(within(detalhe()).getByRole('button', { name: `Revisar de novo ${NOME}` })).toBeTruthy();
   });
 
   it('os achados: o bloqueio aberto, motivos e pontos de atenção fechados, uma linha cada', async () => {
@@ -680,11 +691,11 @@ describe('Histórico: detalhe da revisão', () => {
     await assentar();
     await abrir();
     const mais = screen.getByRole('region', { name: 'Mais detalhes' });
-    const linhasDe = [...mais.querySelectorAll(':scope > details')] as HTMLDetailsElement[];
-    expect(linhasDe.map((l) => [l.getAttribute('aria-label'), l.open, l.querySelector('summary')?.children[1]?.textContent])).toEqual([
+    const linhasDe = [...mais.querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
+    expect(linhasDe.map((l) => [l.getAttribute('aria-label'), l.open, l.querySelector('summary')?.firstElementChild?.children[1]?.textContent])).toEqual([
       ['Execução', false, 'Pedido de mudanças'],
       ['Rodadas', false, 'rodada 2 · 3 pendência(s)'],
-      ['Etapas da sessão', false, '2 min 5 s'],
+      ['Etapas da sessão', false, '1 etapa'],
       ['Review completo', false, 'texto gravado'],
     ]);
     const todos = campos(mais);
@@ -771,8 +782,6 @@ describe('Histórico: detalhe da revisão', () => {
     expect(revisar.className).toMatch(/primario/);
     // aberto, o Revisar de novo fica só no rodapé
     expect(within(cartao()).getAllByRole('button', { name: /Revisar de novo/ })).toHaveLength(1);
-    // sem nada postado o botão do texto diz isso
-    expect(within(detalhe()).getByRole('button', { name: `Ver o texto da revisão de ${NOME}` })).toBeTruthy();
   });
 
   it('Escape fecha, o endereço perde a revisão e o foco volta à seta do cartão', async () => {
@@ -800,24 +809,6 @@ describe('Histórico: detalhe da revisão', () => {
     expect(titulosDosItens()).toHaveLength(2);
     await act(async () => { voltarPara('/historico?id=d12&pr=dono%2Frepo%2312'); });
     expect(cartao().contains(detalhe())).toBe(true);
-  });
-
-  it('Ver o review postado abre a linha do review completo e leva o foco a ela', async () => {
-    montar({ responder: comRica });
-    await assentar();
-    await abrir();
-    const review = screen.getByRole('group', { name: 'Review completo' }) as HTMLDetailsElement;
-    expect(review.open).toBe(false);
-    const ver = screen.getByRole('button', { name: `Ver o review postado de ${NOME}` });
-    expect(ver.getAttribute('aria-controls')).toBe(review.id);
-    await act(async () => { fireEvent.click(ver); });
-    expect(review.open).toBe(true);
-    expect(document.activeElement).toBe(review.querySelector('summary'));
-    // revisão sem texto gravado não tem o botão
-    cleanup();
-    montar({ url: '/historico?id=d12', responder: () => corpo(paginaDoMotor([revisaoDoMotor(12, { reportMarkdown: '' })])) });
-    await assentar();
-    expect(screen.queryByRole('button', { name: /^Ver o (review postado|texto da revisão)/ })).toBeNull();
   });
 
   it('endereço com a revisão que está na página abre direto no cartão, e pede ao motor só o complemento', async () => {
@@ -969,7 +960,7 @@ describe('Histórico: ações do detalhe', () => {
     await clicar(`Gravar o desfecho da contestação de ${NOME}`);
     // gravar muda o prompt de revisões futuras: pergunta antes, com o que acontece
     expect(t.post).not.toHaveBeenCalled();
-    const pergunta = screen.getByRole('group', { name: `Gravar o desfecho da contestação de ${NOME}?` });
+    const pergunta = screen.getByRole('alertdialog', { name: `Gravar o desfecho da contestação de ${NOME}?` });
     expect(pergunta.textContent).toContain('também no das revisões de PRs de outros autores neste repositório');
     expect(pergunta.textContent).toContain('o motor deixa de procurar contestação neste PR sozinho');
     expect(pergunta.textContent).toContain('Nada é publicado no GitHub.');
@@ -990,11 +981,11 @@ describe('Histórico: ações do detalhe', () => {
     fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: '' } });
     await clicar(`Apagar a contestação de ${NOME}`);
     expect(t.post).not.toHaveBeenCalled();
-    const pergunta = screen.getByRole('group', { name: `Apagar a contestação de ${NOME}?` });
+    const pergunta = screen.getByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` });
     expect(pergunta.textContent).toContain('Nada é publicado no GitHub.');
-    await act(async () => { fireEvent.keyDown(within(pergunta).getByRole('button', { name: 'Voltar sem enviar' }), { key: 'Escape' }); });
+    await act(async () => { fireEvent.keyDown(within(pergunta).getByRole('button', { name: 'Voltar' }), { key: 'Escape' }); });
     // a pergunta fechou, e o detalhe continua aberto
-    expect(screen.queryByRole('group', { name: `Apagar a contestação de ${NOME}?` })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: `Apagar a contestação de ${NOME}?` })).toBeNull();
     expect(screen.getByRole('region', { name: `Revisão de ${NOME}` })).toBeTruthy();
     expect(window.location.search).toBe('?id=d12&pr=dono%2Frepo%2312');
     await clicar(`Apagar a contestação de ${NOME}`);
@@ -1006,7 +997,7 @@ describe('Histórico: ações do detalhe', () => {
     const t = await abrir({ decisions: resolvidas('d12'), pushbacks: { 'dono/repo#12': { author: 'ana', outcome: 'mixed', status: 'confirmed' } } });
     const secao = screen.getByRole('region', { name: 'Contestação do autor' });
     await clicar(`Gravar o desfecho da contestação de ${NOME}`);
-    expect(screen.getByRole('group', { name: `Gravar o desfecho da contestação de ${NOME}?` })).toBeTruthy();
+    expect(screen.getByRole('alertdialog', { name: `Gravar o desfecho da contestação de ${NOME}?` })).toBeTruthy();
     await act(async () => { fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: '' } }); });
     expect(screen.queryByRole('group', { name: /contestação de .*\?$/ })).toBeNull();
     expect(screen.queryByText(/o motor mudou este item/)).toBeNull();
@@ -1043,11 +1034,12 @@ describe('Histórico: ações do detalhe', () => {
 });
 
 describe('Histórico: topo com os 7 dias e Exportar CSV', () => {
-  it('o topo diz quantas revisões o motor contou nos últimos 7 dias, ao lado do resultado', async () => {
+  it('o topo diz quantas revisões o motor contou nos últimos 7 dias; o resultado é anunciado, não repetido', async () => {
     montar({ responder: () => corpo(paginaDoMotor([revisaoDoMotor(1)], { recentes7Dias: 146 })) });
     await assentar();
     const sub = screen.getByRole('heading', { level: 1, name: 'Histórico' }).parentElement?.querySelector('p')?.textContent;
-    expect(sub).toBe('146 revisões nos últimos 7 dias · 1 revisão, página 1 de 1');
+    expect(sub?.startsWith('146 revisões nos últimos 7 dias')).toBe(true);
+    expect(screen.getByRole('status', { name: 'Resultado da consulta' }).className).toMatch(/soLeitor/);
     expect(anuncio()).toBe('1 revisão, página 1 de 1');
   });
 
@@ -1122,8 +1114,8 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
   };
   const responder = (decisao: unknown): Responder => (caminho) => (caminho.startsWith('/api/decisions') ? corpo(paginaDoMotor([daPagina])) : corpo({ found: true, decision: decisao }));
   const pedirAberta = `/historico?id=d12&pr=${encodeURIComponent('dono/repo#12')}`;
-  const linhasDe = () => [...screen.getByRole('region', { name: 'Mais detalhes' }).querySelectorAll(':scope > details')] as HTMLDetailsElement[];
-  const resumos = () => linhasDe().map((l) => [l.getAttribute('aria-label'), l.querySelector('summary')?.children[1]?.textContent]);
+  const linhasDe = () => [...screen.getByRole('region', { name: 'Mais detalhes' }).querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
+  const resumos = () => linhasDe().map((l) => [l.getAttribute('aria-label'), l.querySelector('summary')?.firstElementChild?.children[1]?.textContent]);
   const campos = (nome: string) => [...(linhasDe().find((l) => l.getAttribute('aria-label') === nome)?.querySelectorAll('dl > div') ?? [])]
     .map((par) => `${par.querySelector('dt')?.textContent}: ${par.querySelector('dd')?.textContent}`);
 
@@ -1139,7 +1131,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     expect(screen.queryByText(/pode faltar tentativa do começo/)).toBeNull();
   });
 
-  it('a execução diz os perfis do Claude e cada sessão da rodada, e o rodapé do cartão junta o que o diário mandou', async () => {
+  it('a execução diz os perfis do Claude e cada sessão da rodada, sem repetir no rodapé', async () => {
     const execucao = {
       ...complemento.execucao,
       perfis: ['perfil-b'],
@@ -1159,7 +1151,8 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
       '14:02 · primeira revisão · Opus 4.1 · Assinatura B · 1 min · US$ 0,50 · terminou com erro',
       '14:30 · rodada extra no mesmo commit · Opus 4.1 · Assinatura B · 6 min · US$ 2,34 · retomou a conversa anterior',
     ]);
-    expect(screen.getByText(/^\d{2}:\d{2} · 7 min · 2 sessões · US\$ 2,84 · perfil Assinatura B$/)).toBeTruthy();
+    // o rodapé não repete: o tempo e o custo ficam no resumo da linha Execução
+    expect(screen.queryByText(/^\d{2}:\d{2} · 7 min · 2 sessões/)).toBeNull();
   });
 
   it('as pílulas do cartão aberto dizem Carregando até o complemento chegar', async () => {
@@ -1167,10 +1160,10 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     montar({ url: pedirAberta, responder: (caminho) => (caminho.startsWith('/api/decisions') ? corpo(paginaDoMotor([daPagina])) : new Promise<Resposta>((r) => { soltar = r; })) });
     await assentar();
     const pilulas = () => within(screen.getByRole('list', { name: 'Resumo' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(pilulas()[0]).toBe('\u2013Checks obrigatóriosCarregando');
+    expect(pilulas()[0]).toBe('Checks obrigatóriosLendo o CI');
     expect(screen.getByText('Carregando os achados, os critérios e a execução desta revisão.')).toBeTruthy();
     await act(async () => { soltar(corpo({ found: true, decision: complemento })); await Promise.resolve(); await Promise.resolve(); });
-    expect(pilulas()[0]).toBe('✓Checks obrigatóriosVerdes · osv herdado da base');
+    expect(pilulas()[0]).toBe('Checks obrigatóriosCI verde · 1 herdado');
     expect(screen.queryByText(/Carregando os achados/)).toBeNull();
   });
 
@@ -1240,7 +1233,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     await assentar();
     await assentar();
     const regiao = screen.getByRole('region', { name: 'Achados' });
-    const linhas = [...regiao.querySelectorAll(':scope > details')] as HTMLDetailsElement[];
+    const linhas = [...regiao.querySelectorAll(':scope > div > details')] as HTMLDetailsElement[];
     expect(linhas.map((l) => [l.getAttribute('aria-label'), l.open])).toEqual([
       ['Bloqueia: Editar falha sempre com o histórico vazio', true],
       ['Sugestão: Contador não volta', false],
@@ -1267,7 +1260,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     montar({ url: pedirAberta, responder: responder({ ...complemento, rodadasDoPr }) });
     await assentar();
     await assentar();
-    expect(resumos().find((r) => r[0] === 'Rodadas')).toEqual(['Rodadas', '3']);
+    expect(resumos().find((r) => r[0] === 'Rodadas')).toEqual(['Rodadas', '3 rodadas']);
     const lista = screen.getByRole('list', { name: 'Rodadas deste PR, a mais nova primeiro' });
     const itens = [...lista.querySelectorAll('li')].map((li) => li.textContent);
     expect(itens).toHaveLength(3);
@@ -1278,7 +1271,7 @@ describe('Histórico: critérios do card, checks do head e execução', () => {
     montar({ url: pedirAberta, responder: responder({ ...complemento, rodadasDoPr: { ...rodadasDoPr, inicioIncerto: true } }) });
     await assentar();
     await assentar();
-    expect(resumos().find((r) => r[0] === 'Rodadas')).toEqual(['Rodadas', '3 guardadas']);
+    expect(resumos().find((r) => r[0] === 'Rodadas')).toEqual(['Rodadas', '3 rodadas guardadas']);
     expect(screen.getByText(/as primeiras rodadas deste PR podem ter sido descartadas/)).toBeTruthy();
   });
 

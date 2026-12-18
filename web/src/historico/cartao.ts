@@ -26,15 +26,28 @@ export function instanteDoCartao(r: Pick<Revisao, 'resolvedAt' | 'createdAt'>): 
   return r.resolvedAt ?? r.createdAt;
 }
 
-// "14:32 · rodada 2 de 2 · card BT-9": a rodada vem das rodadas do PR quando o detalhe chegou, e
-// da comparação entre rodadas (a ordem desta) sem ele.
-export function contextoDoCartao(r: Revisao, fuso: string = FUSO_DO_HISTORICO): string {
+// Os pedaços da meta da linha, cada um com o tipo (a tela põe o ícone): a hora, a rodada e o card.
+// A rodada vem das rodadas do PR quando o detalhe chegou, e da comparação entre rodadas (a ordem
+// desta) sem ele.
+export interface PedacoDoCartao {
+  tipo: 'hora' | 'rodada' | 'card';
+  texto: string;
+}
+
+export function pedacosDoCartao(r: Revisao, fuso: string = FUSO_DO_HISTORICO): PedacoDoCartao[] {
+  const pedacos: PedacoDoCartao[] = [];
   const hora = horaCurta(instanteDoCartao(r), fuso);
+  if (hora) pedacos.push({ tipo: 'hora', texto: hora });
   const desta = r.rodadasDoPr?.itens.find((item) => item.id === r.id);
-  let rodada = '';
-  if (desta && r.rodadasDoPr) rodada = `rodada ${desta.rodada} de ${r.rodadasDoPr.itens.length}`;
-  else if (r.rounds?.ordinal !== undefined && Number.isInteger(r.rounds.ordinal) && r.rounds.ordinal > 0) rodada = `${r.rounds.ordinal}ª rodada`;
-  return juntar(hora, rodada, r.card ? `card ${r.card}` : '');
+  if (desta && r.rodadasDoPr) pedacos.push({ tipo: 'rodada', texto: `rodada ${desta.rodada} de ${r.rodadasDoPr.itens.length}` });
+  else if (r.rounds?.ordinal !== undefined && Number.isInteger(r.rounds.ordinal) && r.rounds.ordinal > 0) pedacos.push({ tipo: 'rodada', texto: `${r.rounds.ordinal}ª rodada` });
+  if (r.card) pedacos.push({ tipo: 'card', texto: `card ${r.card}` });
+  return pedacos;
+}
+
+// "14:32 · rodada 2 de 2 · card BT-9": os mesmos pedaços, em texto corrido.
+export function contextoDoCartao(r: Revisao, fuso: string = FUSO_DO_HISTORICO): string {
+  return juntar(...pedacosDoCartao(r, fuso).map((p) => p.texto));
 }
 
 function nomesDosPerfis(ids: readonly string[] | undefined, perfis: Perfis): string {

@@ -10,6 +10,7 @@
 //
 // As pendências da mesa (`decisions.pending` do snapshot) aparecem antes da lista, como "nada
 // postado": o front não tem mais mesa, e elas não podem sumir em silêncio (Lista.tsx).
+import { History, OctagonAlert, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Revisao } from '@/contratos/historico';
@@ -141,11 +142,11 @@ export function Historico({ app = appDoNavegador }: Props) {
           titulo="Histórico"
           sub={(
             <>
-              {recentes !== undefined ? <span>{textoDosRecentes(recentes)}{anuncio ? ' · ' : ''}</span> : null}
-              <span role="status" aria-live="polite" aria-label="Resultado da consulta">{anuncio}</span>
+              {recentes !== undefined ? <span>{textoDosRecentes(recentes)}</span> : null}
+              {/* o resultado de cada carga é anunciado, não mostrado: o total e a página já estão no pé da lista */}
+              <span className={ui.soLeitor} role="status" aria-live="polite" aria-label="Resultado da consulta">{anuncio}</span>
             </>
           )}
-          acoes={<ExportarCsv cliente={app.cliente} consulta={consulta} />}
         >
           <Filtros consulta={consulta} repos={repos} aoBuscar={aoBuscar} aoFiltrar={aoFiltrar} />
 
@@ -164,12 +165,13 @@ export function Historico({ app = appDoNavegador }: Props) {
             {esperando && mostrada ? <BarraDeCarga rotulo="Carregando as revisões pedidas" /> : null}
 
             {falha ? (
-              <div className={ui.erro} role="alert">
+              <div className={`${ui.alerta} ${estilos.alertaDaLista}`} data-tom="erro" role="alert">
+                <OctagonAlert aria-hidden="true" />
                 <span><strong>Erro:</strong> {textoDoErro}</span>
                 {ehRecusaDeParametro(falha) ? (
-                  <Botao onClick={aoLimpar}>Limpar busca e filtros</Botao>
+                  <Botao pequeno onClick={aoLimpar}>Limpar busca e filtros</Botao>
                 ) : (
-                  <Botao onClick={() => setRecarga((n) => n + 1)}>Tentar de novo</Botao>
+                  <Botao pequeno onClick={() => setRecarga((n) => n + 1)}>Tentar de novo</Botao>
                 )}
               </div>
             ) : null}
@@ -187,7 +189,6 @@ export function Historico({ app = appDoNavegador }: Props) {
                   <Lista
                     itens={mostrada.items}
                     agora={lidaEm}
-                    variasPaginas={mostrada.pages > 1}
                     abertoId={noCartao ? detalhe.id : null}
                     leitura={noCartao ? leitura : null}
                     contestacoes={contestacoes}
@@ -197,20 +198,27 @@ export function Historico({ app = appDoNavegador }: Props) {
                   />
                 ) : null}
                 {mostrada.total === 0 && !temFiltro(consulta) ? (
-                  <div className={ui.cartao}>
+                  <div className={estilos.vazio}>
+                    <History aria-hidden="true" />
                     <h3 className={estilos.tituloDoVazio}>Nenhuma revisão ainda</h3>
-                    <p className={ui.mini}>{textoDoVazio(consulta)}</p>
+                    <p>{textoDoVazio(consulta)}</p>
                     <Link className={ui.link} href={ABA_INICIAL}>Ir para o Radar</Link>
                   </div>
                 ) : null}
                 {mostrada.total === 0 && temFiltro(consulta) ? (
-                  <>
-                    <p className={ui.vazio}>{textoDoVazio(consulta)}</p>
-                    <div className={ui.fila}><Botao onClick={aoLimpar}>Limpar busca e filtros</Botao></div>
-                  </>
+                  <div className={estilos.vazio}>
+                    <SearchX aria-hidden="true" />
+                    <h3 className={estilos.tituloDoVazio}>Nada encontrado</h3>
+                    <p>{textoDoVazio(consulta)}</p>
+                    <Botao pequeno onClick={aoLimpar}>Limpar busca e filtros</Botao>
+                  </div>
                 ) : null}
                 {mostrada.total > 0 ? (
-                  <Paginacao pagina={mostrada.page} paginas={mostrada.pages} total={mostrada.total} ocupado={esperando} aoIr={aoIrParaPagina} />
+                  <div className={estilos.peDaLista}>
+                    <Paginacao pagina={mostrada.page} paginas={mostrada.pages} total={mostrada.total} ocupado={esperando} aoIr={aoIrParaPagina} />
+                    {/* exportar é de vez em quando: fica no fim da lista, com o recorte que ela mostra */}
+                    <ExportarCsv cliente={app.cliente} consulta={consulta} />
+                  </div>
                 ) : null}
               </div>
             ) : null}

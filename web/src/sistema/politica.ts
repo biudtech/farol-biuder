@@ -47,9 +47,9 @@ export const REGRAS_FIXAS: readonly { titulo: string; efeito: string }[] = [
 ];
 
 export const ROTULO_DO_DESFECHO: Record<Desfecho, string> = {
-  onClean: 'Quando a revisão sai limpa (aprovável sem ressalvas)',
-  onCaveats: 'Quando a revisão sai com ressalvas (aprovável, com pontos de atenção)',
-  onReject: 'Quando a revisão reprova',
+  onClean: 'Revisão limpa',
+  onCaveats: 'Com ressalvas',
+  onReject: 'Reprovada',
 };
 
 // O que o motor faz com cada valor, numa linha. O que é limpo, ressalva e reprovação quem
@@ -65,7 +65,7 @@ export function efeitoDoDesfecho(campo: Desfecho, valor: string | undefined): st
 
 export function rotuloDoValor(campo: Desfecho, valor: string): string {
   if (valor === 'wait') return 'Esperar (definido no motor)';
-  if (valor === PUBLICA[campo]) return campo === 'onReject' ? 'Publicar o pedido de mudanças sozinho' : 'Publicar a aprovação sozinho';
+  if (valor === PUBLICA[campo]) return campo === 'onReject' ? 'Pedir mudanças sozinho' : 'Aprovar sozinho';
   return `${valor} (valor que esta tela não conhece)`;
 }
 
@@ -202,7 +202,7 @@ export function textosDosConflitos(conflitos: readonly string[], conta: ContaRev
 export function notaDasRessalvasTravadas(rascunho: RascunhoDaConta): string {
   const base = 'Esperar (definido no motor): com a revisão limpa em espera, o motor põe esta em espera também (o com ressalvas nunca é mais permissivo que o limpo). Troque a limpa para publicar para liberar este campo.';
   if (rascunho.onCaveats !== 'approve') return base;
-  return `${base} Este campo está em "publicar a aprovação sozinho" no formulário e é mostrado em espera enquanto a limpa esperar.`;
+  return `${base} Este campo está em "aprovar sozinho" no formulário e é mostrado em espera enquanto a limpa esperar.`;
 }
 
 // O resumo da política na linha fechada: o que o motor faz sozinho hoje.
@@ -280,8 +280,8 @@ export function nomeDoCampoDaConta(campo: string): string {
 
 // O que a tela diz do token do GitHub: só a presença, que é o que o motor manda.
 export function textoDoToken(tokenOk: boolean | undefined): string {
-  if (tokenOk === true) return 'Presente: o motor tem token do gh para esta conta.';
-  if (tokenOk === false) return 'Ausente: o motor não tem token do gh para esta conta. Sem ele as buscas são puladas e nada é publicado.';
+  if (tokenOk === true) return 'Presente';
+  if (tokenOk === false) return 'Ausente: sem buscas e sem publicação';
   return 'O motor não informou.';
 }
 
