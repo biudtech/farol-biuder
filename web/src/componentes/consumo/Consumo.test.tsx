@@ -8,6 +8,7 @@ import type { Resultado } from '@/transporte/cliente';
 import { voltarPara } from '../historico/apoio-de-teste';
 import { lerRespostaDoConsumo, type Relatorio } from '@/contratos/consumo';
 import { Consumo } from './Consumo';
+import { dataComAno } from '@/radar/formato';
 import { numerosDoPeriodo } from './Numeros';
 import { ESPERA_DA_BUSCA_MS } from './Filtros';
 import { SESSOES_A_VISTA } from './SessoesRecentes';
@@ -519,9 +520,13 @@ describe('Consumo: cada sessão', () => {
     });
     await assentar();
     const linhas = sessoes();
+    // a hora sai no fuso de quem olha a tela: o esperado se calcula no mesmo fuso, para o teste não
+    // depender do relógio da máquina que o roda
+    const quando = dataComAno(Date.UTC(2026, 10, 15, 14, 30));
+    expect(quando).toMatch(/^1[56]\/11\/2026, \d{2}:30$/);
     expect(linhas.map(metaDa)).toEqual([
-      ['Primeira revisão', 'dono/repo#12 (abre em nova aba)', '15/11/2026, 11:30', 'Sonnet 5', '4 min 50 s'],
-      ['Contestação do autor', 'dono/repo#7 (abre em nova aba)', '15/11/2026, 11:30', 'Opus 5', 'sem dado'],
+      ['Primeira revisão', 'dono/repo#12 (abre em nova aba)', quando, 'Sonnet 5', '4 min 50 s'],
+      ['Contestação do autor', 'dono/repo#7 (abre em nova aba)', quando, 'Opus 5', 'sem dado'],
     ]);
     // à direita, o custo, os tokens da linha e o desfecho
     expect(linhas.map((l) => l.querySelector('[class*="resumo"]')?.textContent)).toEqual(['US$ 1,5094,1 mil tokens', 'Desconhecido94,1 mil tokensErro']);
