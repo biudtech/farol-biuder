@@ -999,13 +999,13 @@ describe('Histórico: ações do detalhe', () => {
     await clicar(`Gravar o desfecho da contestação de ${NOME}`);
     expect(screen.getByRole('alertdialog', { name: `Gravar o desfecho da contestação de ${NOME}?` })).toBeTruthy();
     await act(async () => { fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: '' } }); });
-    expect(screen.queryByRole('group', { name: /contestação de .*\?$/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /contestação de .*\?$/ })).toBeNull();
     expect(screen.queryByText(/o motor mudou este item/)).toBeNull();
     expect(screen.getByRole('button', { name: `Apagar a contestação de ${NOME}` })).toBeTruthy();
     // e a pergunta de apagar, aberta, fecha do mesmo jeito ao voltar para um desfecho
     await clicar(`Apagar a contestação de ${NOME}`);
     await act(async () => { fireEvent.change(within(secao).getByLabelText('Desfecho'), { target: { value: 'we_right' } }); });
-    expect(screen.queryByRole('group', { name: /contestação de .*\?$/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /contestação de .*\?$/ })).toBeNull();
     expect(screen.queryByText(/o motor mudou este item/)).toBeNull();
     expect(t.post).not.toHaveBeenCalled();
   });

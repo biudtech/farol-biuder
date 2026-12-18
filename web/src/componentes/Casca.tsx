@@ -11,7 +11,7 @@ import { MenuDesktop, MenuMobile } from '@biudtech/ui';
 import { ChartColumn, History, LogOut, Moon, Radar, Settings, Sun, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { marcarCarga } from '@/movimento/carga';
 import type { App } from '@/estado/app';
 import { app as appDoNavegador, useApp } from '@/estado/instancia';
@@ -73,7 +73,11 @@ export function Casca({ children, app = appDoNavegador }: Props) {
 
   // A troca de aba e o estado inteiro que chega do motor são cargas: o que nasce nelas não anima.
   const estadoEmDia = useApp((e) => e.estadoEmDia, app);
-  useEffect(() => { marcarCarga(); }, [caminho, estadoEmDia]);
+  // Marcada no desenho, e não num efeito: o cartão pergunta se é novo ao nascer, antes de qualquer
+  // efeito da casca rodar.
+  const chaveDaCarga = `${caminho}|${String(estadoEmDia)}`;
+  const [cargaVista, setCargaVista] = useState(() => { marcarCarga(); return chaveDaCarga; });
+  if (cargaVista !== chaveDaCarga) { setCargaVista(chaveDaCarga); marcarCarga(); }
 
   function sair() {
     if (!saindo) void app.sair();

@@ -95,6 +95,10 @@ describe('o cartão do Radar, sem React', () => {
     const checks = { conferidoNoHead: true, semExigencia: false, naoVerdes: [], herdados: [] };
     expect(pilulaDosChecks(checks, '')).toMatchObject({ tom: 'ok', icone: '✓', texto: 'CI verde' });
     expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }] }, '')).toMatchObject({ tom: 'falha', icone: '✕', texto: '1 check falhou' });
+    // o check que ainda roda e o que não começou não são falha
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'aviso', icone: '!', texto: '1 fora do verde' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'ausente' }, { nome: 'web', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'aviso', texto: '2 fora do verde' });
+    expect(pilulaDosChecks({ ...checks, naoVerdes: [{ nome: 'ci', estado: 'vermelho' }, { nome: 'web', estado: 'rodando' }] }, '')).toMatchObject({ tom: 'falha', texto: '1 check falhou' });
     expect(pilulaDosChecks({ ...checks, conferidoNoHead: false }, '').tom).toBe('neutro');
     expect(pilulaDosChecks({ ...checks, semExigencia: true }, '').texto).toBe('Sem CI exigido');
     const tres = [{ nome: 'a', estado: '' }, { nome: 'b', estado: '' }, { nome: 'c', estado: '' }];

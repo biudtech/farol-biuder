@@ -361,7 +361,7 @@ export function criarMotorDeMentira(cenario: Cenario, agora: () => number = Date
     const c = s.config as unknown as Record<string, unknown>;
     for (const [chave, valor] of Object.entries(corpo)) {
       if (!PREFERENCIAS.includes(chave)) continue;
-      if (chave === 'intervalSeconds' && typeof valor === 'number') c[chave] = Math.min(3600, Math.max(60, Math.round(valor)));
+      if (chave === 'intervalSeconds' && typeof valor === 'number') c[chave] = Math.min(3600, Math.max(180, Math.round(valor)));
       else if (chave === 'claudeProfiles' && Array.isArray(valor)) {
         // o motor repõe a chave e a pasta que já guardava (patchDaTela): aqui, o temChave
         c[chave] = valor.map((p: Record<string, unknown>) => ({ ...s.config.claudeProfiles.find((v) => v.id === p.id), ...p }));
@@ -447,7 +447,7 @@ export function criarMotorDeMentira(cenario: Cenario, agora: () => number = Date
         });
       }
       case '/api/claude/login-web/start': return json({ ok: true, loginId: `login-${agora()}`, url: 'https://claude.ai/oauth/authorize?exemplo=mock' });
-      case '/api/claude/login-web/code': return String(corpo.code ?? '').length >= 6 ? json({ ok: true }) : json({ ok: false, code: 'codigo_invalido', motivo: 'O código colado não foi aceito.' });
+      case '/api/claude/login-web/code': return String(corpo.code ?? '').length >= 6 ? json({ ok: true }) : json({ ok: false, code: 'codigo-invalido', motivo: 'O código colado não foi aceito.' });
       case '/api/claude/login-web/cancel': return json({ ok: true });
       case '/api/jira/test': return json({ ok: true, quem: 'Revisor Exemplo' });
       case '/api/jira/credential': return json({ ok: true });

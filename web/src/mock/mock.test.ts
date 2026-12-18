@@ -201,7 +201,7 @@ describe('rotas', () => {
     await ok('/api/cancel', { id: m.motor.snapshot().activeSessions.at(-1)!.id });
     await ok('/api/pushback', { key: fila[0]!.key, author: 'ana-ficticia', outcome: 'we_right', note: 'ok' });
     const settings = await ok('/api/settings', { parallelReviews: 3, intervalSeconds: 10 });
-    expect(settings.ok && settings.dados.ok && settings.dados.sistema).toMatchObject({ parallelReviews: 3, intervalSeconds: 60 });
+    expect(settings.ok && settings.dados.ok && settings.dados.sistema).toMatchObject({ parallelReviews: 3, intervalSeconds: 180 });
     const pessoas = await ok('/api/settings', { people: { 'nova-pessoa': {} } });
     expect(pessoas.ok && pessoas.dados.ok && pessoas.dados.pessoas).toEqual({ 'nova-pessoa': {} });
     await ok('/api/accounts/edit', { tipo: 'editar', user: 'farol-revisor-exemplo', campos: { autoReview: false } });

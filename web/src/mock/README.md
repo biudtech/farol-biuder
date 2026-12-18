@@ -32,7 +32,7 @@ pareamento, como deve.
 
 Escolha com `?cenario=` na URL (por exemplo `http://localhost:3100/radar?cenario=erro`). O
 cenário é lido uma vez e fica na `sessionStorage` da aba, para sobreviver à troca de aba. Com a
-casca na tela há também um seletor discreto no canto inferior esquerdo (troca e recarrega).
+casca na tela há também um seletor discreto no canto superior direito (troca e recarrega).
 
 | Cenário | O que mostra |
 |---|---|
@@ -40,7 +40,7 @@ casca na tela há também um seletor discreto no canto inferior esquerdo (troca 
 | `vazio` | Primeiro uso: nada na fila, nada em análise, histórico, Time e consumo vazios. "Revisar um PR" com uma URL do GitHub ainda põe uma revisão para andar |
 | `erro` | Motor com `status: error` e a mensagem do `gh`, primeira checagem sem terminar (`lastCheckAt: null`), buscas pausadas pelo limite do GitHub e o perfil principal no limite do plano. Histórico, Time e consumo continuam com dados |
 | `sem-motor` | Os dados do `cheio`, mas o fluxo cai a cada 12 s e o motor fica 12 s fora (a reconexão falha com erro de rede), para ver a faixa "Sem motor" e o "Tentar agora" |
-| `pareamento` | A tela do código. A tela confere a forma antes de mandar (10 caracteres, A a Z e 2 a 7, por exemplo `ABCDEFGH23`); o mock aceita qualquer código de 6 ou mais. Depois de parear, os dados do `cheio`. O seletor não aparece aqui (não há casca): troque pela URL |
+| `pareamento` | A tela do código. A tela confere a forma antes de mandar (10 caracteres, A a Z e 2 a 7, por exemplo `ABCDEFGH23`); o mock aceita qualquer código de 6 ou mais. Depois de parear, os dados do `cheio`. O seletor aparece aqui também, já com um código de teste |
 
 Para pular o pareamento, a primeira sondagem de `/api/auth/status` sem token grava um token
 falso (`mock_farol_xxx…`) no `localStorage` da aba, e a sessão do front o encontra logo depois e

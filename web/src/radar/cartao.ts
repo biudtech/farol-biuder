@@ -252,7 +252,10 @@ export function pilulaDosChecks(c: ChecksDoHead | undefined, semDado: string): P
   if (!c) return pilula('Checks obrigatórios', 'neutro', semDado);
   if (!c.conferidoNoHead) return pilula('Checks obrigatórios', 'neutro', 'CI a conferir');
   if (c.semExigencia) return pilula('Checks obrigatórios', 'neutro', 'Sem CI exigido');
-  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'falha', `${c.naoVerdes.length} ${c.naoVerdes.length === 1 ? 'check falhou' : 'checks falharam'}${herdados(c)}`);
+  // naoVerdes traz também o check que ainda roda e o que não começou: só o vermelho é falha
+  const falhas = c.naoVerdes.filter((check) => check.estado === 'vermelho').length;
+  if (falhas) return pilula('Checks obrigatórios', 'falha', `${falhas} ${falhas === 1 ? 'check falhou' : 'checks falharam'}${herdados(c)}`);
+  if (c.naoVerdes.length) return pilula('Checks obrigatórios', 'aviso', `${c.naoVerdes.length} fora do verde${herdados(c)}`);
   return pilula('Checks obrigatórios', 'ok', `CI verde${herdados(c)}`);
 }
 

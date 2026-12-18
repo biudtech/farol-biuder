@@ -737,8 +737,8 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
     headlessWaitingPrs: comFila ? [espera, vaga].map((p) => ({ key: p.key, url: p.url, title: p.title, author: p.author })) : [],
     headlessWaitingDetails: comFila
       ? {
-        [espera.key]: { posicao: 1, total: 2, motivo: 'todas as vagas de revisão estão ocupadas', ocupadas: 2, limite: 2 },
-        [vaga.key]: { posicao: 2, total: 2, motivo: 'todas as vagas de revisão estão ocupadas', ocupadas: 2, limite: 2 },
+        [espera.key]: { posicao: 1, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 },
+        [vaga.key]: { posicao: 2, total: 2, motivo: 'limite-global', ocupadas: 2, limite: 2 },
       }
       : {},
     filaJusta: null,

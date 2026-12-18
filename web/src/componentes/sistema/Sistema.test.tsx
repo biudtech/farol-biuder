@@ -592,7 +592,7 @@ describe('Sistema: conta revisora e política', () => {
     mudar(campo('Reprovada'), 'request_changes');
     // nesse meio outra pessoa liga a revisão automática e acrescenta uma organização
     t.trocar({ ...BRUTO, accounts: [{ ...CONTA, autoReview: true, owners: ['biudtech', 'outra'] }] });
-    expect(na(CONTA_E_POLITICA).getByText(/a conta e a política mudou no motor enquanto você editava.*o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito/)).toBeTruthy();
+    expect(na(CONTA_E_POLITICA).getByText(/a conta e a política mudou no motor enquanto você editava.*O salvar leva só o que você alterou, e o que a outra pessoa mudou não é desfeito/)).toBeTruthy();
     // os campos que ela não tocou mostram o que o motor tem agora
     expect(na(CONTA_E_POLITICA).getByLabelText('Revisão automática').getAttribute('aria-checked')).toBe('true');
     expect(within(na(CONTA_E_POLITICA).getByRole('list', { name: 'Organizações monitoradas' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['biudtechTirar', 'outraTirar']);

@@ -9,9 +9,9 @@
 // está em "Em análise", e o de De fora da fila, é fatiarFila (src/radar/fatias.ts), antes de a
 // lista chegar.
 //
-// Um botão cheio só: o "Revisar agora" do 1º da fila, quando nada o segura. Nos outros, e no PR
-// que está seguro (conflito, limite do plano, parada), ele vira texto, ao lado do Ignorar. O que
-// segura o PR vai numa frase com o ícone do tipo (nunca só a cor).
+// "Revisar agora" é o botão cheio em toda linha da Fila, e o Ignorar fica em texto ao lado. O que
+// segura o PR (conflito, limite do plano, parada) vai numa frase com o ícone do tipo (nunca só a
+// cor).
 //
 // Ao clicar em Revisar agora o cartão vira "Iniciando a revisão." na hora, antes do motor; e o
 // PR cuja última sessão sumiu sem resultado mostra a falha no próprio cartão, com Tentar de novo;
@@ -134,7 +134,6 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
   const texto = textoDaFila(posicao, espera);
   // Revisar agora é o botão cheio em toda linha da Fila (decisão do dono); Ignorar fica em texto
   const seguro = Boolean(espera.parada || espera.conflito || espera.retentativa);
-  const destaque = true;
   // Uma linha só: a posição, o PR e as ações à direita. O rodapé aparece só quando há algo
   // segurando o PR (seguir na vez dele é o normal, e a posição já diz isso).
   return (
@@ -147,7 +146,7 @@ function CartaoDaFila({ pr, posicao, parada, conflito, manual, retentativa, falh
           {github}
           <AcoesDoItem
             pequeno
-            botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url }, fantasma: !destaque }]}
+            botoes={[{ acao: { ...base, tipo: 'ignorar', chave: pr.key }, fantasma: true }, { acao: { ...base, tipo: 'revisar', url: pr.url }, fantasma: false }]}
             controle={controle}
           />
         </>

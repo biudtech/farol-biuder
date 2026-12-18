@@ -110,6 +110,9 @@ export function Consumo({ app = appDoNavegador }: Props) {
   const esperando = carregando || foraDoFim || (consulta.dia !== '' && doPeriodo.carregando);
   // só o zero que o motor mandou é "sem execução"
   const semExecucao = relatorio?.totals.attempts === 0;
+  // o dia clicado pode não ter execução e o período ter: o gráfico e a tabela por dia ficam, para a
+  // barra clicada, o foco e o caminho de volta não sumirem
+  const diaVazioNoPeriodo = semExecucao && consulta.dia !== '' && (relatorioDoPeriodo?.totals.attempts ?? 0) > 0;
   // a página sem nada ainda: o esqueleto fala por ela, e a região viva espera o resultado
   const primeiraCarga = esperando && !relatorio && !falha && !motivo;
   const anuncio = relatorio && !esperando ? textoDoResultado(relatorio) : '';
@@ -204,6 +207,12 @@ export function Consumo({ app = appDoNavegador }: Props) {
 
       {relatorio ? (
         <div className={`${ui.lista} ${esperando ? ui.apagada : ''}`} aria-busy={esperando}>
+          {diaVazioNoPeriodo && relatorioDoPeriodo ? (
+            <>
+              <CustoPorDia relatorio={relatorioDoPeriodo} dia={consulta.dia} aoEscolher={aoEscolherDia} />
+              <TabelaPorDia relatorio={relatorioDoPeriodo} />
+            </>
+          ) : null}
           {semExecucao ? null : (
             <>
               <div className={estilos.grade2}>

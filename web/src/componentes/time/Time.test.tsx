@@ -1122,6 +1122,22 @@ describe('Time: releitura antes de gravar', () => {
     expect(t.post.mock.calls[0]?.[1]).toEqual({ people: { bruno: { papel: 'junior' }, caio: { papel: 'pleno' }, eva: { papel: 'senior' }, 'ana-souza': { papel: 'techlead', dominios: { backend: 'avancado' } } } });
   });
 
+  it('fechado no meio da releitura, o diálogo não grava a pessoa', async () => {
+    const t = montar({ pessoasNoMotor: () => corpo({ config: { people: NO_MOTOR } }) });
+    await assentar();
+    await clicar('Adicionar pessoa');
+    act(() => { fireEvent.change(screen.getByLabelText('Login do GitHub'), { target: { value: 'dani' } }); });
+    // o envio e o Cancelar no mesmo passo: a releitura do motor ainda não respondeu
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao Time' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    });
+    await assentar();
+    expect(t.pedidos()).toContain('/api/state');
+    expect(screen.queryByRole('form', { name: 'Adicionar pessoa ao Time' })).toBeNull();
+    expect(t.post).not.toHaveBeenCalled();
+  });
+
   it('adicionar relê o motor, mescla e recusa quem já entrou por outra aba', async () => {
     const t = montar({ pessoasNoMotor: () => corpo({ config: { people: NO_MOTOR } }), aoPostar: () => corpo({ ok: true, ignoradas: [], config: { intervalSeconds: 300, people: { ...NO_MOTOR, dani: {} } } }) });
     await assentar();

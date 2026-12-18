@@ -57,7 +57,7 @@ export function PeDoFormulario({ oQue, alterado, alteracoes, mudouNoMotor, confl
       {mudouNoMotor ? (
         <div className={ui.nota} role="status">
           <p>
-            Aviso: {oQue} mudou no motor enquanto você editava: o salvar leva só o que você alterou: o que a outra pessoa mudou não é desfeito.
+            Aviso: {oQue} mudou no motor enquanto você editava. O salvar leva só o que você alterou, e o que a outra pessoa mudou não é desfeito.
           </p>
           {conflitos.length ? (
             <ul>

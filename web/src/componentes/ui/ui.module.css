@@ -13,7 +13,9 @@
 .paginaEstreita { max-width: 960px; }
 /* A cascata da tela: o cabeçalho e cada seção entram um após o outro. Só na montagem: o estado que
    chega depois pelo motor não remonta a seção, e nada pisca. */
-.pagina > * { animation: entra var(--dur-cascata) var(--curva-entrada) both; }
+/* backwards, e não both: o estado final é o natural, e manter a animação depois do fim deixaria
+   cada seção com um contexto de empilhamento próprio, com o painel flutuante preso dentro dela */
+.pagina > * { animation: entra var(--dur-cascata) var(--curva-entrada) backwards; }
 .pagina > :nth-child(2) { animation-delay: calc(var(--passo-cascata) * 2); }
 .pagina > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 4); }
 .pagina > :nth-child(4) { animation-delay: calc(var(--passo-cascata) * 6); }

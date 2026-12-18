@@ -12,7 +12,7 @@
 // campos em largura inteira, Cancelar em texto e Adicionar ao Time à direita (no celular, em cima).
 // Esc, o X e Cancelar fecham sem enviar; o foco volta ao botão que abriu.
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldError, FieldLabel, Input, NativeSelect, NativeSelectOption } from '@biudtech/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PessoasCruas } from '@/contratos/time';
 import { idDa, type Acao } from '@/radar/acoes';
 import { PAPEIS } from '@/time/taxonomia';
@@ -53,6 +53,9 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
   const [falhaDoEnvio, setFalhaDoEnvio] = useState('');
   const [papel, setPapel] = useState('');
   const [tentou, setTentou] = useState(false);
+  // fechado no meio da releitura (Esc, X, clique fora ou Cancelar), o envio não segue
+  const fechado = useRef(false);
+  useEffect(() => { fechado.current = false; return () => { fechado.current = true; }; }, []);
 
   const login = loginDigitado(texto);
   const problema = problemaDoLogin(login, cru, conhecidos);
@@ -80,6 +83,7 @@ export function AdicionarPessoa({ cru, conhecidos, conexao, emDia, controle, rel
             setRelendo(true);
             setFalhaDoEnvio('');
             void relerPessoas().then(async (lido) => {
+              if (fechado.current) return;
               setRelendo(false);
               if (!lido.ok) { setFalhaDoEnvio(lido.texto); return; }
               const atuais = comPessoaNova(lido.pessoas, login, papel);

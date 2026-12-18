@@ -395,7 +395,8 @@ a.chave:hover { color: var(--link); text-decoration: underline; text-underline-o
 }
 @media (max-width: 767px) {
   .cartao { padding: var(--esp-4); }
-  .cartao[data-linha="sim"] { padding: var(--esp-3) var(--esp-4); }
+  /* a linha que abre fica de fora: o recuo dela é o do cabeçalho e o da gaveta */
+  .cartao[data-linha="sim"]:not([data-expansivel="sim"]) { padding: var(--esp-3) var(--esp-4); }
 }
 
 /* Ao abrir a gaveta, o que está dentro entra em cascata (o passo a passo, o rodapé, os chips),

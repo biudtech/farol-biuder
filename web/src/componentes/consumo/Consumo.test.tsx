@@ -242,6 +242,30 @@ describe('Consumo: o clique que vira filtro', () => {
   });
 });
 
+describe('Consumo: o dia sem execução', () => {
+  it('clicado, o gráfico e a tabela por dia ficam, com a barra marcada e o caminho de volta', async () => {
+    montar({
+      responder: (caminho) => {
+        const params = new URLSearchParams(caminho.split('?')[1] ?? '');
+        const start = params.get('start') ?? '2026-10-18';
+        return corpo(relatorioDoMotor({ range: { start, end: params.get('end') ?? '2026-11-16' }, ...(start === '2026-11-13' ? { totals: somaDoMotor() } : {}) }));
+      },
+    });
+    await assentar();
+    await clicar('Filtrar pelo dia 13/11/2026: sem execução');
+    expect(window.location.search).toBe('?dia=2026-11-13');
+    await assentar();
+    // o dia não teve execução: o vazio no lugar dos números, e nada das seções do dia
+    expect(screen.queryByRole('heading', { name: 'Por modelo' })).toBeNull();
+    // mas o período teve: o gráfico segue na tela, com a barra do dia marcada
+    expect(within(screen.getByRole('group', { name: 'Custo por dia: cada dia filtra a tela' })).getAllByRole('button')).toHaveLength(30);
+    expect(screen.getByRole('button', { name: 'Tirar o filtro do dia 13/11/2026: sem execução' }).getAttribute('aria-pressed')).toBe('true');
+    expect(tabela('Tabela do consumo por dia')).toBeTruthy();
+    await clicar('Tirar o filtro do dia 13/11/2026: sem execução');
+    expect(window.location.search).toBe('');
+  });
+});
+
 describe('Consumo: o primeiro clique num dia', () => {
   // O período de 7 dias no endereço: com o dia clicado, o pedido do período inteiro é o mesmo
   // caminho do relatório que já está na tela. Da segunda vez em diante, quem responde é `doPeriodo`.
