@@ -18,3 +18,14 @@ describe('o nonce dos estilos do Design System', () => {
     script.remove();
   });
 });
+
+// O repasse só vale se o módulo for carregado pela porta de entrada do front, antes de qualquer
+// diálogo: é o import em Aplicacao.tsx que o põe no bundle.
+describe('a porta de entrada', () => {
+  it('carrega o repasse do nonce', async () => {
+    const { readFileSync } = await import('node:fs');
+    const path = await import('node:path');
+    const aplicacao = readFileSync(path.resolve(__dirname, '../componentes/Aplicacao.tsx'), 'utf8');
+    expect(aplicacao).toMatch(/^import '@\/seguranca\/nonce-dos-estilos';$/m);
+  });
+});

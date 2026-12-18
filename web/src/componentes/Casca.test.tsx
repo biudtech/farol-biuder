@@ -8,6 +8,7 @@ import { criarStore } from '@/estado/store';
 import type { Snapshot } from '@/contratos/snapshot';
 import { Casca } from './Casca';
 import { textoDaQueda } from './FaixaDeQueda';
+import { version as VERSAO } from '../../package.json';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ usePathname: () => '/radar', useRouter: () => ({ push }) }));
@@ -49,6 +50,21 @@ describe('casca', () => {
     expect(push).toHaveBeenCalledWith('/historico');
     fireEvent.click(menu.getByRole('button', { name: 'Sair' }));
     expect(sair).toHaveBeenCalledTimes(1);
+  });
+
+  // A versão à vista é a do front. A do motor vai na dica, e à vista só quando difere: é o sinal de
+  // que um dos dois não foi trocado numa atualização.
+  it('mostra a versão do front, com a do motor na dica; a do motor só vai à vista quando difere', () => {
+    const { app, store } = appFalso(false);
+    render(<Casca app={app}><h1>Radar</h1></Casca>);
+    const versoes = () => screen.getAllByTitle(/^Versão do front/);
+    expect(versoes().map((v) => v.textContent)).toEqual([`v${VERSAO}`, `v${VERSAO}`]);
+    expect(versoes()[0]?.getAttribute('title')).toBe('Versão do front');
+    act(() => { store.trocar({ snapshot: { app: { version: VERSAO } } as Snapshot }); });
+    expect(versoes()[0]?.textContent).toBe(`v${VERSAO}`);
+    expect(versoes()[0]?.getAttribute('title')).toBe(`Versão do front. Motor: v${VERSAO}`);
+    act(() => { store.trocar({ snapshot: { app: { version: '0.0.1' } } as Snapshot }); });
+    expect(versoes()[0]?.textContent).toBe(`v${VERSAO} · motor v0.0.1`);
   });
 
   it('no celular, a barra de baixo tem as cinco abas e o topo tem o Sair', () => {

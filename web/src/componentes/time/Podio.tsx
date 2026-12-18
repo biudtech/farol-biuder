@@ -23,9 +23,10 @@ const primeiroNome = (nome: string): string => nome.split(/\s+/)[0] || nome;
 export function Podio({ autores, aoAbrir }: { autores: readonly Autor[]; aoAbrir(login: string): void }) {
   const idDoTitulo = useId();
   const podio = podioDoTime(autores);
-  if (!podio.length) return null;
+  // a janela é a do primeiro lugar: todos os números vêm da mesma resposta do motor
+  const dias = podio[0]?.numeros?.janelaDias;
+  if (dias === undefined) return null;
   const empates = empatesDoPodio(podio);
-  const dias = podio[0]?.numeros?.janelaDias ?? 30;
   return (
     <section className={estilos.podio} aria-labelledby={idDoTitulo}>
       <div className={estilos.corpoDoPodio}>

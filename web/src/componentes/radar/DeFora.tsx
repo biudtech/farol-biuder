@@ -162,7 +162,8 @@ export function PainelDeFora({ itens, aberto, aoFechar, controle, resultado }: P
   // guarda a posição do cartão que recebeu o foco; o foco fora dos cartões apaga a posição
   const aoFocar = (evento: FocusEvent<HTMLDivElement>) => {
     const cartao = evento.target instanceof Element ? evento.target.closest('article') : null;
-    const cartoes = [...(lista.current?.querySelectorAll('article') ?? [])];
+    // a mesma conta do destino do foco: sem o cartão inerte que ainda está saindo
+    const cartoes = [...(lista.current?.querySelectorAll('article:not([inert])') ?? [])];
     const posicao = cartao ? cartoes.indexOf(cartao) : -1;
     posicaoDoFoco.current = posicao >= 0 ? posicao : null;
   };

@@ -85,13 +85,18 @@ describe('o CSS das peças comuns', () => {
 describe('Dica', () => {
   const botao = <button type="button" aria-label="Sobre o período">i</button>;
 
-  it('aoToque: o clique no botão que só informa abre a dica, que continua aberta num segundo clique', async () => {
+  it('aoToque: o toque no botão que só informa abre a dica, e um segundo toque não a fecha nem a faz piscar', async () => {
     render(<Dica aoToque rotulo="O período vale para a tela inteira.">{botao}</Dica>);
+    const info = screen.getByRole('button', { name: 'Sobre o período' });
     expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Sobre o período' }));
+    fireEvent.pointerDown(info);
+    fireEvent.click(info);
     expect((await screen.findByRole('tooltip')).textContent).toBe('O período vale para a tela inteira.');
-    fireEvent.click(screen.getByRole('button', { name: 'Sobre o período' }));
-    expect(screen.getByRole('tooltip').textContent).toBe('O período vale para a tela inteira.');
+    // o toque seguinte: o pointerdown vem antes do clique, e é nele que o Tooltip fecharia
+    fireEvent.pointerDown(info);
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.click(info);
+    expect(screen.getByRole('tooltip')).toBeTruthy();
   });
 
   it('sem aoToque (o botão que faz algo), o clique não abre a dica', () => {

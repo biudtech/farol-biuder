@@ -38,9 +38,10 @@ export function SetaDeIr() {
 //
 // `aoToque` é para o botão que só informa (o (i) ao lado de um título): o Tooltip não abre no
 // toque, e sem isto quem está no celular não tem como ler a explicação. Com ele o clique abre a
-// dica, que fecha quando o foco sai, no Esc ou na rolagem. Não serve ao botão que faz algo.
+// dica, que fecha quando o foco sai, no toque fora dela, no Esc ou na rolagem. Não serve ao botão que faz algo.
 export function Dica({ rotulo, aoToque = false, children }: { rotulo: string; aoToque?: boolean; children: ReactElement }) {
   const [aberta, setAberta] = useState(false);
+  const id = useId();
   if (!aoToque) {
     return (
       <TooltipProvider>
@@ -51,12 +52,22 @@ export function Dica({ rotulo, aoToque = false, children }: { rotulo: string; ao
       </TooltipProvider>
     );
   }
+  // O Tooltip fecha no toque sobre o próprio gatilho, por dois caminhos (o pointerdown do gatilho e
+  // o toque "fora" do balão). Os dois ficam seguros aqui: senão o segundo toque fecharia e reabriria
+  // a dica, piscando.
+  const doGatilho = (alvo: EventTarget | null): boolean => alvo instanceof Element && alvo.closest('[data-dica]')?.getAttribute('data-dica') === id;
   return (
     <TooltipProvider>
       <Tooltip open={aberta} onOpenChange={setAberta}>
-        {/* o preventDefault segura o fechar que o Tooltip faz no clique do gatilho */}
-        <TooltipTrigger asChild onClick={(evento) => { evento.preventDefault(); setAberta(true); }}>{children}</TooltipTrigger>
-        <TooltipContent>{rotulo}</TooltipContent>
+        <TooltipTrigger
+          asChild
+          data-dica={id}
+          onPointerDown={(evento) => { evento.preventDefault(); }}
+          onClick={(evento) => { evento.preventDefault(); setAberta(true); }}
+        >
+          {children}
+        </TooltipTrigger>
+        <TooltipContent onPointerDownOutside={(evento) => { if (doGatilho(evento.target)) evento.preventDefault(); }}>{rotulo}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

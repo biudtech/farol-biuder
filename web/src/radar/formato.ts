@@ -107,7 +107,7 @@ const MOTIVO_DA_ESPERA: Record<string, string> = {
 };
 
 // O motivo e, quando o motor mandou, as vagas em uso e a posição na espera: o chip que levava a
-// posição saiu da linha, e sem isto a tela não diria mais quem começa primeiro.
+// posição saiu da linha, e sem isto a tela não mostraria mais a posição na espera.
 export function textoDaEspera(detalhe: DetalheDaEspera | undefined): string {
   const motivo = (detalhe && proprio(MOTIVO_DA_ESPERA, detalhe.motivo)) ?? 'Esperando uma vaga para começar';
   if (!detalhe) return `${motivo}.`;
