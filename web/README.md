@@ -32,7 +32,7 @@ sistema com Node 24.
 
    ```sh
    cd web
-   npm ci
+   NODE_AUTH_TOKEN=$(gh auth token) npm ci
    cp .env.example .env.local
    npm run dev
    ```
@@ -57,6 +57,21 @@ alcança.
 
 Fora o mock, é a única. Nenhuma variável deste pacote guarda segredo, e nenhuma deve guardar: o que tem
 prefixo `NEXT_PUBLIC_` vai para o navegador.
+
+## O Design System e o registro privado
+
+A tela usa o Design System 1.0 da BIUD (`@biudtech/ui`), que vem do GitHub Packages
+(`.npmrc`), e os ícones do `lucide-react`. O GitHub Packages só entrega pacote a quem se
+identifica, então o `npm ci` completo precisa de um token com leitura de pacotes da organização
+na variável `NODE_AUTH_TOKEN` (com o `gh` logado e o escopo `read:packages`:
+`NODE_AUTH_TOKEN=$(gh auth token) npm ci`). O `.npmrc` não guarda token: só lê a variável. No CI
+o token é o do próprio run, só de leitura (`packages: read` nos jobs `web` e `pacote-do-front`).
+
+Os dois pacotes ficam em `devDependencies` de propósito: o Next os compila para dentro do
+`.next` no build, e servir o build não precisa deles. Assim o `npm ci --omit=dev` do servidor
+instala só `next`, `react` e `react-dom`, do registro público, sem token nenhum
+(`src/teste/dependencias-de-producao.test.ts` trava isso). Quem só serve o build pronto não
+precisa de acesso ao registro privado; quem roda `npm run dev`, os testes ou o build, precisa.
 
 ## Scripts
 

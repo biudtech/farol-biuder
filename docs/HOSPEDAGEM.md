@@ -869,6 +869,11 @@ NEXT_PUBLIC_FAROL_API=https://farol.exemplo.invalid npm run build
 FAROL_WEB_SOCKET=<base>/run/web.sock npm run start:socket
 ```
 
+O build precisa do Design System da BIUD, que vem do GitHub Packages: o `npm ci` completo pede
+`NODE_AUTH_TOKEN` com leitura de pacotes
+([`web/README.md`](../web/README.md#o-design-system-e-o-registro-privado)). Servir um build
+pronto não precisa: `npm ci --omit=dev` instala só do registro público, sem token.
+
 `npm run start:socket` (`web/servidor.mjs`) sobe o mesmo handler do `next start`, então a CSP
 por nonce de `web/src/proxy.ts` continua saindo, com `connect-src 'self'
 https://farol.exemplo.invalid`. O socket segue as regras do motor (600, órfão removido, vivo

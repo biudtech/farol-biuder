@@ -57,10 +57,13 @@ chegar depois.
 
    ```sh
    cd web
-   npm ci
+   NODE_AUTH_TOKEN=$(gh auth token) npm ci
    cp .env.example .env.local
    npm run dev
    ```
+
+   O `npm ci` baixa o Design System da BIUD do GitHub Packages e por isso pede um token com
+   leitura de pacotes ([`web/README.md`](web/README.md#o-design-system-e-o-registro-privado)).
 
 3. **Parear.** Abra `http://localhost:3100`. A tela pede um código: gere-o no servidor do
    motor, com o mesmo `FAROL_HOME` dele, e digite. O código vale dez minutos e uma vez só.
