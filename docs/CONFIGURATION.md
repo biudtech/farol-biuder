@@ -527,8 +527,13 @@ Cada perfil de assinatura mostra no cartão quanto de cada janela do plano já f
 renovar sozinho (`lib/engine/uso-do-plano.js`, teste em `test/uso-do-plano.test.js`). Perfil
 de chave de API não entra.
 
-- A fonte é `claude -p "/usage" --output-format json`, que não chama modelo. O motor lê com
-  cache de cinco minutos, uma leitura por vez, contra a cópia efêmera da configuração.
+- A validade vem de `claude -p "/usage" --output-format json`, que não chama modelo. O motor lê
+  com cache de cinco minutos, uma leitura por vez, contra a cópia efêmera da configuração.
+- As janelas vinham do mesmo `/usage` (medido até o Claude Code 2.1.325). No 2.1.353 (medido em
+  21/12/2026) o `/usage` não as traz mais, e o motor usa o `rate_limit_event` que toda chamada ao
+  modelo devolve: o de cada revisão atualiza o perfil que a atendeu na hora, e sem evento dos
+  últimos cinco minutos a leitura faz uma chamada mínima ao Haiku, sem ferramentas, só para
+  recebê-lo. O evento traz a janela de cinco horas (Sessão) e a de sete dias (Semana).
 - A validade vem do campo `credential_expires_at`. Renovar o token de acesso não a estende:
   a data mostrada é a de refazer o login.
 - Toast quando faltam três dias e de novo no último dia, uma vez por faixa; login vencido

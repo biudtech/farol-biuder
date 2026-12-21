@@ -463,3 +463,29 @@ test('label: o modelo que só pensa recebe a label pelo prazo de 15 s, sem conte
   child.stdout.end();
   await p;
 });
+
+// 21/12/2026: o uso do plano chega no `rate_limit_event` de cada chamada ao modelo (Claude Code
+// 2.1.353), e a sessão o entrega ao perfil que a atendeu, sem abrir o CLI só para ler o uso.
+test('runClaudeStream: o rate_limit_event da sessão vira o uso do plano do perfil que a atendeu', async () => {
+  const child = filhoStream();
+  const engine = engineFalso();
+  const dir = path.join(FAROL_HOME, 'claude', 'assinatura');
+  // login de mentira: a sessão de assinatura sem credencial nem abre
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, '.credentials.json'), '{}');
+  engine.config = { claudeProfiles: [{ id: 'assinatura', kind: 'dir', dir }] };
+  engine.resolveClaudeAuth = () => ({ kind: 'dir', id: 'assinatura', dir });
+  spawnImpl = () => child;
+  const p = runClaudeStream(engine, 'prompt', { id: 'uso' });
+  spawnImpl = null;
+  const info = { unifiedWindows: { five_hour: { utilization: 0.4, resetsAt: 1797894000, status: 'allowed' } } };
+  child.stdout.write(JSON.stringify({ type: 'system', subtype: 'init', session_id: 's-uso' }) + '\n');
+  child.stdout.write(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: info, session_id: 's-uso' }) + '\n');
+  child.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: '{}' }) + '\n');
+  child.stdout.once('end', () => child.emit('close', 0));
+  child.stdout.end();
+  await p.catch(() => { /* o desfecho da sessão não é o assunto */ });
+  const evento = engine.eventosDoPlano?.get('assinatura');
+  assert.ok(evento, 'o evento ficou guardado para o perfil');
+  assert.deepEqual(evento.janelas.map((j) => [j.id, j.usado]), [['sessao', 0.4]]);
+});
