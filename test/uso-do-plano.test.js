@@ -292,3 +292,99 @@ test('perfisParaTela: todo perfil de assinatura leva o uso; o de chave de API n�
   assert.equal(tela.uso.p2.janelas.length, 3);
   assert.equal(JSON.stringify(tela).includes(process.env.FAROL_HOME), false, 'a pasta não vai para a tela');
 });
+
+// O Claude Code 2.1.353 (medido em 21/12/2026) devolve o `/usage` sem janelas e manda o uso no
+// `rate_limit_event` de toda chamada ao modelo. Este é o evento real, com os ids trocados.
+const NOVO = 'You are currently using your subscription to power your Claude Code usage';
+const EVENTO = {
+  status: 'allowed', resetsAt: 1797894000, rateLimitType: 'five_hour', overageStatus: 'rejected', isUsingOverage: false,
+  unifiedWindows: {
+    five_hour: { utilization: 0.12, resetsAt: 1797894000, status: 'allowed' },
+    seven_day: { utilization: 0.17, resetsAt: 1798099200, status: 'allowed' },
+  },
+  usageScopes: { others: { abc: { utilization: 0, resets_at: 1798099200, at_limit: false } } },
+};
+const streamCom = (info) => ({
+  ok: true, code: 0, stderr: '',
+  stdout: [{ type: 'system', subtype: 'init' }, { type: 'assistant', message: { content: [] } }, { type: 'rate_limit_event', rate_limit_info: info }, { type: 'result' }]
+    .map((e) => JSON.stringify(e)).join('\n'),
+});
+
+test('janelasDoEvento: as duas janelas do evento real, com o reset em ms e o texto para a tela', () => {
+  const janelas = uso.janelasDoEvento(EVENTO);
+  assert.deepEqual(janelas.map((j) => [j.id, j.nome, j.usado, j.reset]), [['sessao', 'Sessão', 0.12, 1797894000000], ['semana', 'Semana', 0.17, 1798099200000]]);
+  assert.ok(janelas.every((j) => j.resetTexto.length > 0));
+});
+
+test('janelasDoEvento: recusada vale cheia, semana de um modelo tem id próprio, forma estranha não vira número', () => {
+  const janelas = uso.janelasDoEvento({ unifiedWindows: {
+    five_hour: { utilization: 0.97, resetsAt: 10, status: 'rejected' },
+    seven_day_opus: { utilization: 1.4, resetsAt: 20 },
+    overage: { utilization: 0.5 },
+    seven_day: { utilization: 'muito' },
+  } });
+  assert.deepEqual(janelas.map((j) => [j.id, j.nome, j.usado]), [['sessao', 'Sessão', 1], ['semana:opus', 'Semana Opus', 1]]);
+  assert.deepEqual(uso.janelasDoEvento(null), []);
+  assert.deepEqual(uso.janelasDoEvento({ unifiedWindows: 'x' }), []);
+  assert.deepEqual(uso.janelasDoEvento({ unifiedWindows: { five_hour: { utilization: -1 } } }), []);
+});
+
+test('eventoDaSaida: o último evento de limite do stream; sem ele, null', () => {
+  assert.deepEqual(uso.eventoDaSaida(streamCom(EVENTO).stdout), EVENTO);
+  assert.equal(uso.eventoDaSaida('{"type":"result"}\nnão é json'), null);
+  assert.equal(uso.eventoDaSaida(null), null);
+});
+
+test('lerUso com o CLI novo: a validade vem do /usage e as janelas, da sonda', async () => {
+  const engine = engineCom();
+  const comandos = [];
+  const rodar = async (dir, comando) => {
+    comandos.push(comando);
+    return comando === uso.SONDA ? streamCom(EVENTO) : saida(NOVO, { credential_expires_at: VENCE });
+  };
+  const l = await uso.lerUso(engine, PERFIL, { rodar });
+  assert.deepEqual(comandos, [uso.COMANDO, uso.SONDA]);
+  assert.match(uso.SONDA, /--model haiku/);
+  assert.match(uso.SONDA, /--tools ""/);
+  assert.deepEqual([l.ok, l.erro, l.venceEm], [true, '', Date.parse(VENCE)]);
+  assert.deepEqual(l.janelas.map((j) => [j.id, j.usado]), [['sessao', 0.12], ['semana', 0.17]]);
+  assert.equal(uso.usoParaTela(engine, PERFIL).janelas.length, 2);
+
+  // dentro do cache a leitura forçada usa o evento que a sonda deixou, sem chamar o modelo de novo
+  await uso.lerUso(engine, PERFIL, { rodar, forcar: true });
+  assert.deepEqual(comandos, [uso.COMANDO, uso.SONDA, uso.COMANDO]);
+});
+
+test('o evento de uma revisão atualiza a tela na hora e dispensa a sonda', async () => {
+  const engine = engineCom();
+  const comandos = [];
+  const rodar = async (dir, comando) => {
+    comandos.push(comando);
+    return comando === uso.SONDA ? streamCom(EVENTO) : saida(NOVO, { credential_expires_at: VENCE });
+  };
+  assert.equal(uso.registrarEvento(engine, PERFIL.id, EVENTO), true);
+  const l = await uso.lerUso(engine, PERFIL, { rodar });
+  assert.deepEqual(comandos, [uso.COMANDO], 'evento recente: a sonda não roda');
+  assert.equal(l.janelas[1].usado, 0.17);
+
+  const cheia = { unifiedWindows: { ...EVENTO.unifiedWindows, five_hour: { utilization: 1, resetsAt: 1797894000, status: 'rejected' } } };
+  uso.registrarEvento(engine, PERFIL.id, cheia);
+  assert.equal(uso.usoParaTela(engine, PERFIL).janelas[0].usado, 1, 'a leitura guardada ganha as janelas novas');
+
+  assert.equal(uso.registrarEvento(engine, 'nao-existe', EVENTO), false);
+  assert.equal(uso.registrarEvento(engine, PERFIL.id, { semJanelas: true }), false);
+});
+
+test('lerUso com o CLI novo: sonda sem evento diz o motivo, e login vencido não chama o modelo', async () => {
+  const engine = engineCom();
+  const semEvento = await uso.lerUso(engine, PERFIL, {
+    rodar: async (dir, comando) => (comando === uso.SONDA ? { ok: true, code: 0, stdout: '{"type":"result"}', stderr: '' } : saida(NOVO, { credential_expires_at: VENCE })),
+  });
+  assert.deepEqual([semEvento.ok, semEvento.erro], [false, 'o Claude Code não informou o uso do plano']);
+
+  const outro = engineCom();
+  const comandos = [];
+  const vencido = await uso.lerUso(outro, PERFIL, { rodar: async (dir, comando) => { comandos.push(comando); return saida(NOVO); } });
+  assert.deepEqual(comandos, [uso.COMANDO]);
+  assert.equal(vencido.semLogin, true);
+});
