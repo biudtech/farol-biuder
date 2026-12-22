@@ -208,6 +208,43 @@ Prova antiga, em dois lugares que fazem coisas diferentes:
 - na espera da prova (`lib/engine/espera-prova.js`), a pendência armada com regras anteriores a
   `VERSAO_DAS_REGRAS` é relançada.
 
+**Análise incompleta: rodada nova na hora, aproveitando o que já foi confirmado** (pedido do dono de
+22/12/2026). A rodada que termina e volta com lacuna ainda exigida que não é defeito do PR (análise
+incompleta, texto incoerente, avaliação técnica que falhou) arma a espera da prova
+(`lib/engine/espera-prova.js`) e é relançada no mesmo commit:
+
+- **sem recuo.** O relançamento sai no ciclo seguinte, em toda tentativa, até o teto de
+  `MAX_TENTATIVAS_POR_HEAD` (6) rodadas complementares por commit
+  (`lib/engine/busca-da-prova.js`). Antes só as duas primeiras eram imediatas, e as seguintes
+  esperavam de 15 minutos a seis horas, com o PR sem parecer nesse meio tempo. O teto não subiu:
+  é ele que impede girar em falso, e nele a análise incompleta vira ressalva e o parecer sai, como
+  antes (o resto segue o desfecho sem mesa, com o teto conjunto de sessões extras por head);
+- **o recuo ficou só para o ambiente** (`intervaloDaProva`, `lib/engine/recuperacao-prova.js`): a
+  execução que não concluiu (sessão que caiu, rodada estacionada por falha passageira, rodada
+  órfã) conta em `interrupcoes` e espera 15 minutos, dobrando até seis horas; login, ferramenta
+  e declaração fora seguem como pausa. A rodada que conclui depois de uma interrupção relança na hora;
+- **a rodada complementar fecha só o que faltou.** Ela herda, no mesmo commit, a leitura provada
+  por arquivo com o alcance (`lib/engine/analysis-source.js`), o checkpoint de verificação e a
+  memória das rodadas (os bloqueios anteriores, que a sessão responde um a um), e desde 22/12/2026 também as avaliações técnicas que o audit já
+  aceitou (`lib/technical-review/avaliacoes-aceitas.js`): o motor as guarda ao fechar a rodada, as
+  reapresenta ao audit na seguinte e a sessão entrega só as que faltam. Uma avaliação só é
+  reaproveitada quando confere tudo o que o motor mede: PR, repositório, base, head, declaração,
+  catálogo e versão da ferramenta, e, por item, regra, versão da regra e identidade do material
+  (`materialFingerprint`). O que não confere fica de fora e a sessão refaz; a que ficou sem
+  veredito no audit (`not-run`) nunca é guardada; a que a sessão refaz substitui a guardada. A
+  sessão é nova, salvo com `reReviewResume` ligado, que retoma a conversa da rodada anterior (a
+  retomada sem opção é só a da sessão que caiu). O clique (fora do Revisar tudo) não aproveita
+  nada: é pedido de leitura nova;
+- **nada deixa de ser revisado.** A reapresentada passa pelo audit de novo, que só a casa com o
+  material que ela avaliou, e o relatório, as lacunas, a admissibilidade e os portões de postagem
+  são os mesmos. Violação confirmada, achado não resolvido e parte do card continuam pedindo
+  mudanças, e lacuna dura não vira ressalva antes do teto;
+- **o prompt** (`blocoDaTentativa`, e o bloco técnico de `lib/technical-review/prompt.js`) separa
+  o que já está confirmado (não refazer) do que falta (fechar), como dado gerado pelo app.
+
+Travado em `test/espera-prova.test.js`, `test/busca-da-prova.test.js` e
+`test/avaliacoes-aceitas.test.js`.
+
 ## A decisão sem mesa
 
 Regra do dono de 18/10/2026: a conta configurada para aprovar sozinha aprova sozinha, e a

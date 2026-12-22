@@ -190,7 +190,7 @@ test('veredito incoerente por falha interna não publica pedido de mudanças nem
   assert.deepEqual(envios, [], 'falha interna não é defeito do PR');
   const primeira = pendente(e, 150);
   assert.ok(primeira.esperaProva, 'a análise inconsistente é recuperada pelo agendador existente');
-  primeira.esperaProva.tentativas = esperaProva.MAX_TENTATIVAS;
+  primeira.esperaProva.tentativas = 2;
   await e.runHeadlessReview(PR(150));
   assert.deepEqual(envios, [], 'esgotar tentativas não autoriza publicar a contradição nem aprovar');
   assert.ok(pendente(e, 150).approvalEvidence.some(g => /coer|incompat|contrad/.test(g)));
@@ -537,16 +537,18 @@ test('análise incompleta com a revisão mandada pelo dono: recuperação autom�
   assert.equal(pendente(e, 40).blockedHead, HEAD);
 });
 
-test('aprovação em branco (sem texto) também é resultado incompleto: segue na recuperação depois das duas tentativas, com recuo', async () => {
+// Desde 22/12/2026 a rodada concluída relança na hora em toda tentativa (o recuo ficou só para a interrupção).
+test('aprovação em branco (sem texto) também é resultado incompleto: segue na recuperação depois de duas tentativas, sem recuo', async () => {
   const e = motor();
   const branco = { payloads: { approve: { event: 'APPROVE', body: ' ' } } };
   await revisar(e, 41, { extra: branco });
   assert.ok(pendente(e, 41).esperaProva);
-  pendente(e, 41).esperaProva.tentativas = esperaProva.MAX_TENTATIVAS;
+  pendente(e, 41).esperaProva.tentativas = 2;
   await revisar(e, 41, { extra: branco });
   const d = pendente(e, 41);
   assert.ok(d.esperaProva, 'resultado incompleto não vira ressalva: a recuperação continua');
-  assert.ok(d.esperaProva.proximaEm > Date.now(), 'com recuo depois das duas tentativas rápidas');
+  assert.equal(d.esperaProva.tentativas, 3);
+  assert.ok(d.esperaProva.proximaEm <= Date.now(), 'a terceira rodada concluída também relança no ciclo seguinte');
   semMesa(e);
 });
 
