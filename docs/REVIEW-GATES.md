@@ -229,9 +229,14 @@ incompleta, texto incoerente, avaliação técnica que falhou) arma a espera da 
   aceitou (`lib/technical-review/avaliacoes-aceitas.js`): o motor as guarda ao fechar a rodada, as
   reapresenta ao audit na seguinte e a sessão entrega só as que faltam. Uma avaliação só é
   reaproveitada quando confere tudo o que o motor mede: PR, repositório, base, head, declaração,
-  catálogo e versão da ferramenta, e, por item, regra, versão da regra e identidade do material
-  (`materialFingerprint`). O que não confere fica de fora e a sessão refaz; a que ficou sem
-  veredito no audit (`not-run`) nunca é guardada; a que a sessão refaz substitui a guardada. A
+  catálogo, versão da ferramenta e objeções de pessoa lidas (objeção nova faz a sessão refazer
+  todas diante dela), e, por item, regra, versão da regra e identidade do material
+  (`materialFingerprint`). O que não confere fica de fora e a sessão refaz. Só é guardada a que
+  o audit deu como atendida (`pass`): a sem veredito (`not-run`) e a de violação (`fail`) voltam
+  como pergunta, a de violação porque a sessão precisa da regra para escrever o pedido de
+  mudanças. A regra que a sessão entrega numa rodada sai do guardado, aceita ou não, e a
+  reapresentada que o audit não aceita também: a resposta mais nova é a que vale. O arquivo por
+  PR (`state/avaliacoes-aceitas/`) é podado por idade no boot, com a prova por arquivo. A
   sessão é nova, salvo com `reReviewResume` ligado, que retoma a conversa da rodada anterior (a
   retomada sem opção é só a da sessão que caiu). O clique (fora do Revisar tudo) não aproveita
   nada: é pedido de leitura nova;
