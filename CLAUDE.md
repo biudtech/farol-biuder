@@ -213,6 +213,10 @@ inventário e rodada fechados, resultado coerente, texto público presente, orig
 lacuna de prova exigida) e só depois consultam a política da conta. As lacunas que impedem APPROVE
 saem de `lib/technical-review/evidence.js`; o que separa limpo de com ressalvas é só
 `lib/engine/ressalvas.js`. O que é ressalva e o que é lacuna quem decide é o motor, nunca o modelo.
+A regra que a ferramenta da avaliação técnica não executou por falta de declaração do repositório
+(`not-run` com causa `sem-declaracao`; `naoExecutadaPorFaltaDeDeclaracao`,
+`lib/technical-review/verdict.js`) não é pendência, lacuna nem ressalva, e a sessão não a recebe
+como regra a avaliar (22/12/2026, `test/regra-sem-declaracao.test.js`).
 No PR de sincronização entre branches contínuas sem defeito (`lib/engine/pr-de-sincronizacao.js`,
 critério do app), a falta de card e os itens de processo não são ressalva e o resultado é limpo.
 

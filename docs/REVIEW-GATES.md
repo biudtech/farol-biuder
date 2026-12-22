@@ -170,6 +170,32 @@ Duas listas diferentes, e é o motor que decide em qual cada coisa cai, nunca o 
   encontrou. Lacuna exigida impede APPROVE, também no clique: a conferência se repete na publicação
   (`lib/technical-review/publication.js`).
 
+**Regra não executada por falta de declaração** (22/12/2026). A ferramenta da avaliação técnica
+devolve como não executada (`not-run`, causa `sem-declaracao`) a regra que depende de algo que o
+repositório não declarou (`schemaDirs`, por exemplo). Ninguém pode avaliá-la enquanto a declaração
+não existir, então ela não é pendência: é o caso do repositório sem declaração técnica na
+granularidade de uma regra. A pergunta "esta regra não foi executada por falta de declaração" tem
+uma função só (`naoExecutadaPorFaltaDeDeclaracao`, `lib/technical-review/verdict.js`), e dela saem:
+
+- o prompt técnico (`lib/technical-review/prompt.js`) não a entrega como regra a avaliar e diz que
+  ela não pede `technicalAssessments`, não torna a análise incompleta e não é motivo de ressalva
+  nem de bloqueio; a rodada de recuperação (`lib/engine/recuperacao-resultado.js`) não a devolve
+  como avaliação pendente;
+- `technicalGap` não responde "avaliação técnica inconclusiva" só por causa dela: se, tirando
+  essas regras, o relatório seria aceito, não há lacuna nem ressalva, e a publicação do APPROVE não
+  recusa. Regra que não rodou por outra causa, ou sem causa, segue inconclusiva; violação
+  confirmada, achado não resolvido e as demais lacunas não mudam;
+- o veredito geral `not-run` que vem só delas não conta como falha da avaliação na espera da prova
+  (`lib/engine/espera-prova.js`) nem abre sessão no sync sem sessão
+  (`lib/engine/sync-sem-sessao.js`);
+- a informação não some: o resumo técnico da decisão diz quantas regras não rodaram por falta de
+  declaração.
+
+O contrato da identidade do material não mudou (identidade vazia continua recusada), e a análise
+incompleta continua lacuna dura. Antes, a sessão recebia essas regras como pendentes, não conseguia
+registrá-las, devolvia a análise como incompleta e o motor relançava a revisão no mesmo commit até
+o teto de rodadas. Travado em `test/regra-sem-declaracao.test.js`.
+
 Prova antiga, em dois lugares que fazem coisas diferentes:
 
 - na publicação, `legacyEvidenceGap` (`lib/technical-review/verdict.js`) recusa o APPROVE cuja
