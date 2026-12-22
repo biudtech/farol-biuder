@@ -93,14 +93,14 @@ async function lancar(e, pr, extras) {
   return e.launchReview([pr.url], 'auto', 'clique', extras);
 }
 
-test('Revisar tudo respeita o head decidido: o PR segurado não abre sessão', async () => {
+// Regra de 22/12/2026 (decisão do dono): a aprovação de outra pessoa no head não segura o lote.
+test('Revisar tudo revisa o PR com head decidido por outra pessoa', async () => {
   gh.alheios = DECIDIDO;
   const e = motor();
   const r = await lancar(e, PR(1), { lote: true });
-  await new Promise((r2) => setTimeout(r2, 50));
-  assert.equal(sessoes, 0);
-  assert.equal(r.ok, false, 'segurado já no lançamento: nem entra na fila de sessões');
-  assert.equal(e.seen.has('acme/app#1'), false, 'continua na fila visível, sem virar visto');
+  for (let i = 0; i < 40 && !sessoes; i++) await new Promise((r2) => setTimeout(r2, 25));
+  assert.equal(r.ok, true);
+  assert.equal(sessoes, 1);
 });
 
 test('Revisar tudo respeita o pedido removido', async () => {
@@ -146,14 +146,20 @@ test('depois que a revisão termina, o PR pode ser revisado de novo', async () =
   assert.equal(e.enqueueHeadless({ ...pr }).ok, true);
 });
 
-test('Revisar tudo não desestaciona nem desfaz a saída de cena', async () => {
+test('Revisar tudo não desestaciona', async () => {
   const e = motor();
   e.autoReviewParked.add('acme/app#7');
-  e.skipComentado['acme/app#8'] = { head: HEAD, quem: ['bia'] };
   await lancar(e, PR(7), { lote: true });
-  await lancar(e, PR(8), { lote: true });
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(e.sessoesDesteMotor, 0);
   assert.equal(e.autoReviewParked.has('acme/app#7'), true);
-  assert.ok(e.skipComentado['acme/app#8']);
+});
+
+// A saída de cena saiu em 22/12/2026: a âncora que uma versão anterior deixou não segura o lote.
+test('Revisar tudo revisa o PR com âncora antiga de saída de cena e label de outra conta', async () => {
+  const e = motor();
+  e.skipComentado = { 'acme/app#8': { head: HEAD, quem: ['bia'] } };
+  await lancar(e, { ...PR(8), labels: ['bia:revisando'] }, { lote: true });
+  for (let i = 0; i < 40 && !e.sessoesDesteMotor; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.equal(e.sessoesDesteMotor, 1);
 });

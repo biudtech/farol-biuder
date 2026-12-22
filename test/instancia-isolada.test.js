@@ -112,10 +112,10 @@ const HEAD_REV = 'a'.repeat(40);
 const recusada = (evento) => ({ text: `falha ao postar o ${evento}: instância isolada (FAROL_HOME fora de ~/.farol) não posta review no GitHub; para permitir, grave "instanciaIsoladaPosta": true no config.json`, kind: 'infra' });
 const pendente = (evento, extra = {}) => ({ id: `d-${evento}`, key: 'o/r#1', headSha: HEAD_REV, pr: { url: 'u' }, verdict: 'approve', reasons: [recusada(evento)],
   payloads: { approve: { event: 'APPROVE', body: 'a' }, request_changes: { event: 'REQUEST_CHANGES', body: 'r' }, comment: { event: 'COMMENT', body: 'c' } }, ...extra });
-function comPendentes(pending, { config = {}, aprova = 'approve', reprova = 'request_changes', hist = { head: HEAD_REV, decidido: false } } = {}) {
+function comPendentes(pending, { config = {}, aprova = 'approve', reprova = 'request_changes', head = HEAD_REV } = {}) {
   const e = { config, decisions: { pending }, gravou: 0, historico: [], eventos: [],
     saveDecisions() { this.gravou += 1; }, accountForPr: () => 'eu', approvePolicyFor: () => aprova, rejectPolicyFor: () => reprova,
-    bloqueadoPorHistorico: async () => hist, resolveIntoHistory(x) { this.historico.push(x); }, emit() { } };
+    headSha: async () => head, resolveIntoHistory(x) { this.historico.push(x); }, emit() { } };
   return e;
 }
 test('a postagem recusada volta ao reenvio pelo evento que foi recusado, não pelo veredito', async () => {
@@ -148,19 +148,25 @@ test('a conta que passou a esperar você segura o que ficou preso', async () => 
   assert.equal(await rearmarPostagensRecusadas(comPendentes([pendente('REQUEST_CHANGES')], { reprova: 'wait' }), { isolada: false }), 0);
 });
 test('sem confirmar o commit, o próximo ciclo decide', async () => {
-  for (const hist of [null, { head: 'b'.repeat(40), decidido: false }]) {
-    const e = comPendentes([pendente('APPROVE')], { hist });
+  for (const head of ['', 'b'.repeat(40)]) {
+    const e = comPendentes([pendente('APPROVE')], { head });
     assert.equal(await rearmarPostagensRecusadas(e, { isolada: false }), 0);
     assert.equal(e.decisions.pending.length, 1);
+    assert.equal(e.decisions.pending[0].postRetry, undefined);
   }
+  const caiu = comPendentes([pendente('APPROVE')]);
+  caiu.headSha = async () => { throw new Error('rede'); };
+  assert.equal(await rearmarPostagensRecusadas(caiu, { isolada: false }), 0);
+  assert.equal(caiu.decisions.pending[0].postRetry, undefined);
 });
-test('gente decidiu o mesmo commit: dispensa sem postar e sai da mesa', async () => {
-  const e = comPendentes([pendente('APPROVE')], { hist: { head: HEAD_REV, decidido: true, quem: ['ana'] } });
-  assert.equal(await rearmarPostagensRecusadas(e, { isolada: false }), 0);
-  assert.equal(e.decisions.pending.length, 0);
-  assert.equal(e.historico[0].status, 'approval_not_needed');
-  assert.match(e.historico[0].reasons[0].text, /@ana/);
-  assert.equal(e.historico[0].reasons.some((r) => r.kind === 'infra'), false);
+// Até 22/12/2026 a decisão de gente no mesmo commit dispensava a postagem presa. Decisão do dono
+// daquele dia: a revisão de terceiros não entra na conta, e o rearme nem a lê.
+test('o rearme não lê a revisão de terceiros: com o commit confirmado, a postagem volta ao reenvio', async () => {
+  const e = comPendentes([pendente('APPROVE')]);
+  e.bloqueadoPorHistorico = async () => { throw new Error('o rearme não consulta decisão de terceiros'); };
+  assert.equal(await rearmarPostagensRecusadas(e, { isolada: false }), 1);
+  assert.deepEqual(e.decisions.pending[0].postRetry, { event: 'approve', attempts: 0 });
+  assert.deepEqual(e.historico, []);
 });
 
 function portaLivre() {

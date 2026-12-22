@@ -74,7 +74,6 @@ test('conta só na fila com uma organização Automático revisa sozinha só ela
 test('disparo inicial com a conta só na fila lança a organização Automático e mais nada', async () => {
   const e = engine(SO_OUTRA, false);
   e.queue = [pr(), OUTRA()];
-  e._registraPulo = () => false;
   let lancados;
   e.launchReview = async urls => { lancados = urls; };
   await e._dispararAutomacoes(e.queue);
@@ -259,7 +258,6 @@ test('novas rodadas por push e por pendência respeitam o autor e não queimam �
 test('disparo inicial seleciona apenas organização e autor permitidos', async () => {
   const e = engine({ acme: { mode: 'manual', authors: { joao: 'auto' } }, externa: { mode: 'manual' } });
   e.queue = [pr(), { ...pr('maria'), key: 'acme/app#2', url: 'https://github.com/acme/app/pull/2' }, pr('joao', 'externa')];
-  e._registraPulo = () => false;
   let lancados;
   e.launchReview = async urls => { lancados = urls; };
   await e._dispararAutomacoes(e.queue);

@@ -105,7 +105,7 @@ function engineDoRound(extra = {}) {
     headlessQueue: [], activeReviews: new Map(), enq: [],
     accountForPr: () => 'eu', autoReviewFor: () => true, tokenFor: () => 'tok', outrosRevisando: () => [],
     saveReReviewLaunched() { }, saveDecisions() { }, emit() { }, enqueueHeadless(p) { this.enq.push(p); return { ok: true }; },
-    bloqueiaAutomatico: async () => false, bloqueadoPorHistorico: async () => false,
+    bloqueiaAutomatico: async () => false,
     ...extra,
   };
 }

@@ -15,6 +15,7 @@ import { iniciarManutencaoDoEngine } from './lib/technical-review/material-sessi
 import { snapshotDecisions, snapshotReviewActions } from './lib/engine/snapshot-decisions.js';
 import { snapshotUsage } from './lib/engine/snapshot-usage.js';
 import { deForaParaTela, emRetentativaParaTela } from './lib/engine/de-fora.js';
+import { podarSegurados } from './lib/engine/segurado-por-gente.js';
 import { iniciarChecagem, buscarOrganizacao, checagemParaTela } from './lib/engine/checagem-em-curso.js';
 
 // Camada base: versão, plataforma e caminhos (compartilhada com os módulos de lib/).
@@ -201,13 +202,13 @@ class Engine extends EventEmitter {
     // Relógio LOCAL das labels `<login>:revisando` de outras pessoas: { key do PR:
     // { login minúsculo: epochMs da primeira vez que ESTE Farol viu } }. Existe
     // porque a label não carrega hora nenhuma e uma sessão que morreu deixa a
-    // label presa pra sempre, calando a frota naquele PR (ver marcarLabelsVistas).
+    // label presa pra sempre. Desde 22/12/2026 a label alheia não segura revisão: o
+    // relógio serve só à lista de quem mais revisa, na tela (ver marcarLabelsVistas).
     this.labelVistaDesde = readJson(path.join(STATE_DIR, 'label-vista.json'), {}, warn);
     this.labelVistaObservadaEm = readJson(path.join(STATE_DIR, 'label-vista-observada.json'), 0, warn);
     // { key: epoch do sinal } do destrave por estado novo (lib/engine/destrava.js): o mesmo
     // commit ou pedido de revisão nunca destrava duas vezes, nem depois de reinício
     this.destravados = destravaMod.loadDestravados(warn);
-    this.skipComentado = skipMod.loadSkipComentado(warn); // { key: { at, quem } } âncora da saída de cena silenciosa ("outra pessoa já está revisando"; desde 28/08/2026 nada é comentado no PR, o aviso é toast)
     this.activity = new Map();       // id de sessão -> feed de eventos ao vivo
     this.running = new Map();        // id de sessão -> { child, cancelled } (só headless)
     this.retryAfterNet = new Map();  // key do PR -> { tries, pr } da re-revisão pós-falha transitória
@@ -607,12 +608,9 @@ class Engine extends EventEmitter {
       // relançava a sessão fadada à mesma falha, que estacionava de novo: loop pago
       // de 30 em 30 segundos, o próprio G15 reaberto (revisão final da onda 3).
       this._podarEstacionamento(panorama, ownersOk, monitoredOwners);
-      // âncora da saída de cena: some junto com o PR. Mesmo compromisso do
-      // reReviewLaunched, e por isso a mesma fonte (o panorama deste ciclo). A
-      // memória de aviso do gate de consciência segue a mesma poda.
-      const chavesDoPanorama = new Set(panorama.map(p => p.key));
-      this.podarSkipComentado(chavesDoPanorama);
-      this.podarHistoricoAvisado(chavesDoPanorama);
+      // o registro do pedido retirado (a tela De fora) some junto com o PR. Mesmo
+      // compromisso do reReviewLaunched, e por isso a mesma fonte (o panorama deste ciclo).
+      podarSegurados(this, new Set(panorama.map(p => p.key)));
 
       // estado novo destrava o que esperava clique (v2.59.3): commit novo ou pedido de
       // revisão depois de uma revisão estacionada, pulada ou presa em head velho devolve
@@ -754,7 +752,7 @@ class Engine extends EventEmitter {
       const fresh = queue.filter(p => !prevQueue.has(p.key));
 
       this.panorama = panorama;
-      // sinais de outras pessoas revisando, ANTES de qualquer gate síncrono ler (skip-review.js)
+      // quem mais está revisando cada PR, só para a tela (skip-review.js; nenhum gate lê)
       skipMod.lerSinaisDoCiclo(this, panorama, queue);
       this.queue = queue;
       this.lastCheckAt = Date.now();
@@ -812,12 +810,9 @@ class Engine extends EventEmitter {
         ...(this.headlessIniciando || []),
         ...[...this.activeReviews.values()].flatMap(s => s.keys || [])
       ]);
-      // UM Farol por PR: quem já saiu de cena naquele head fica fora, e quem vê o sinal de
-      // outra pessoa sai agora. Os dois são coletados aqui e resolvidos depois do filtro,
-      // porque consultar review é IO e este filtro é síncrono. Ferramenta não conta como
-      // pessoa, e clique manual nunca passa por aqui (lib/engine/skip-review.js).
-      const pulados = [];
-      const foraDeCena = [];
+      // Desde 22/12/2026 (decisão do dono) a label de outra conta e a saída de cena antiga não
+      // tiram PR deste filtro: a conta marcada revisa de forma independente. O pedido de
+      // revisão retirado é pego adiante, em launchReview (bloqueiaAutomatico, skip-review.js).
       const toReview = this.queue.filter(p => {
         const acct = this.accountForPr(p);
         if (!this.tokenFor(acct)) return false;
@@ -830,8 +825,6 @@ class Engine extends EventEmitter {
         // assinatura do Claude no limite do plano: nem entra na fila até o reset, senão
         // cada PR abria sessão, punha a label e morria em segundos (21/09/2026)
         if (this.limiteDoPlanoAte(acct)) return false;
-        if (this.skipComentado[p.key]) { foraDeCena.push(p); return false; }
-        if (this._registraPulo(p, pulados)) return false;
         return true;
       });
       if (fresh.length > 0) {
@@ -839,11 +832,6 @@ class Engine extends EventEmitter {
         this.emit('new-prs', { items: fresh, total: this.queue.length, auto: fresh.some(p => toReview.some(t => t.key === p.key)) });
       }
       if (toReview.length) this.launchReview(toReview.map(p => p.url), 'auto');
-      // fire-and-forget, no padrão do scanPushbacks: sair de cena é cortesia com quem
-      // já pegou o PR, nunca pré-requisito do ciclo de polling.
-      if (pulados.length || foraDeCena.length) {
-        this.resolvePulos(pulados, foraDeCena).catch(err => this.log('WARN', `saída de cena: ${err.message}`));
-      }
 
       // a checagem funcionou = a rede voltou: relança revisões que caíram por algo
       // transitório. Vale pra QUALQUER revisão que caiu (clique no panorama e conta
@@ -928,7 +916,6 @@ class Engine extends EventEmitter {
   saveAutoReviewParked() { return reviewMod.saveAutoReviewParked(this); }
   // projeção do estacionamento pra tela (at, motivo curto, tipo), só das keys estacionadas
   parkedParaUi() { return reviewMod.parkedParaUi(this); }
-  saveSkipComentado() { return skipMod.saveSkipComentado(this); }
   saveLabelVistaDesde() {
     try { writeJsonAtomic(path.join(STATE_DIR, 'label-vista.json'), this.labelVistaDesde); }
     catch { /* best-effort: perder o relógio só reinicia a contagem de validade da label */ }
@@ -937,44 +924,14 @@ class Engine extends EventEmitter {
     try { writeJsonAtomic(path.join(STATE_DIR, 'label-vista-observada.json'), this.labelVistaObservadaEm); }
     catch { /* best-effort: sem o instante, o carimbo antigo segue valendo como antes */ }
   }
-  // UM Farol por PR (lib/engine/skip-review.js): sair de cena
+  // quem mais está revisando o PR, pela label (lib/engine/skip-review.js): só informação
+  // para a tela desde 22/12/2026, nenhum gate lê
   outrosRevisando(pr) { return skipMod.outrosRevisando(this, pr); }
-  saiDeCena(pr, outros, head) { return skipMod.saiDeCena(this, pr, outros, head); }
-  seguirForaDeCena(pr, registro, head) { return skipMod.seguirForaDeCena(this, pr, registro, head); }
-  podarSkipComentado(abertos) { return skipMod.podarSkipComentado(this, abertos); }
-  // gate de consciência do review automático (28/08/2026 à tarde): head ativo com
-  // review decisivo de outra pessoa deixa o caminho automático aguardando você
-  bloqueadoPorHistorico(pr) { return skipMod.bloqueadoPorHistorico(this, pr); }
   // 100% dos checks obrigatórios verdes antes de gastar sessão (31/08/2026). Fachada,
-  // e não chamada direta do bloqueiaAutomatico, pelo mesmo motivo do gate acima: é
-  // aqui que a suíte substitui a ida ao gh.
+  // e não chamada direta do bloqueiaAutomatico: é aqui que a suíte substitui a ida ao gh.
   bloqueadoPorChecks(pr, opcoes) { return checksMod.bloqueadoPorChecks(this, pr, opcoes); }
   bloqueiaAutomatico(pr) { return skipMod.bloqueiaAutomatico(this, pr); }
-  podarHistoricoAvisado(abertos) { return skipMod.podarHistoricoAvisado(this, abertos); }
 
-  /* Resolve, num ciclo, os dois lados do "um Farol por PR". Assíncrono e
-     best-effort: nada aqui é pré-requisito do polling.
-     - `pulados`: acabei de ver o sinal de outra pessoa (a label).
-       Saio de cena AGORA, de forma durável naquele head, e o aviso é um toast
-       no app (desde 28/08/2026 nada é comentado no PR: o comentário era template
-       detectável e denunciava a automação).
-     - `foraDeCena`: já estava fora. Aqui é onde a saída pode CADUCAR (a sessão do
-       colega morreu sem deixar review).
-     O head vem de `headSha`, e falha ali degrada pra head vazio: sem head, a
-     âncora vale pro PR inteiro, que é o lado seguro de "um Farol por PR". */
-  async resolvePulos(pulados, foraDeCena) {
-    for (const { pr, outros } of pulados || []) {
-      // regra PLANA (28/08/2026 à tarde): ver alguém revisando SEMPRE segura o automático
-      await this.saiDeCena(pr, outros, await this._headSeguro(pr));
-    }
-    for (const pr of foraDeCena || []) {
-      await this.seguirForaDeCena(pr, this.skipComentado[pr.key] || {}, await this._headSeguro(pr));
-    }
-  }
-
-  async _headSeguro(pr) {
-    try { return await this.headSha(pr); } catch { return ''; }
-  }
   // `agora` com default nos DOIS lados de propósito: a fachada repassa o parâmetro
   // (nada é engolido) e o Function.length segue casando com o da implementação, que
   // é o que test/facades.test.js confere lendo este fonte.
@@ -1242,10 +1199,6 @@ class Engine extends EventEmitter {
       paths: { home: HOME, workspace: WORKSPACE }
     };
   }
-
-  // Outra PESSOA já revisando este PR? Registra no acumulador do ciclo e devolve
-  // true pro filtro do toReview cortar (registraPulo, lib/engine/skip-review.js).
-  _registraPulo(pr, pulados) { return skipMod.registraPulo(this, pr, pulados); }
 
   // Consumo de tokens: colaborador lib/engine/usage.js (registro permanente, sem custo);
   // ref é a referência amigável (PR/chat/ferramenta) que alimenta a tabela de sessões.

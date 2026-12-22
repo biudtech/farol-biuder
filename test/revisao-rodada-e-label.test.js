@@ -59,7 +59,6 @@ function motor({ resposta, policy = 'approve' } = {}) {
   e.headSha = async () => HEAD;
   e.fetchPrFiles = async () => [];
   e.bloqueadoPorChecks = async () => ({ faltando: [] });
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.approvePolicyFor = () => policy;
   e.rejectPolicyFor = () => 'wait';
   e.scopeLabel = () => 'Conta';
@@ -109,7 +108,7 @@ test('launchReReviews carimba rodadaAutomatica no PR enfileirado', async () => {
     reReviewLaunched: {}, decisions: { pending: [], resolved: [] },
     autoReviewParked: new Set(), retryAfterNet: new Map(), headlessQueue: [], activeReviews: new Map(),
     accountForPr: () => 'eu', autoReviewFor: () => true, tokenFor: () => 'tok',
-    outrosRevisando: () => [], skipComentado: {},
+    outrosRevisando: () => [],
     saveReReviewLaunched() { }, emit() { }, enqueueHeadless(p) { enq.push(p); },
     bloqueiaAutomatico: async () => false, fetchPrFiles: async () => null,
   };

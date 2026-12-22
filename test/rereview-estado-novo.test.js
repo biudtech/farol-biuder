@@ -39,7 +39,6 @@ function engineBase() {
   e.autoReviewParked = new Set();
   e.parkedMotivos = {};
   e.retryAfterNet = new Map();
-  e.skipComentado = {};
   e.headlessQueue = [];
   e.activeReviews = new Map();
   e.queue = [];
@@ -99,7 +98,6 @@ test('cada trava que segura o round vira um motivo nomeado, nunca silêncio', ()
     ['auto_desligado', (e) => { e.autoReviewFor = () => false; }],
     ['sem_token', (e) => { e.tokenFor = () => ''; }],
     ['rascunho', (e) => { e.panorama[0].isDraft = true; }],
-    ['saiu_de_cena', (e) => { e.skipComentado[KEY] = { at: 1, quem: 'ana' }; }],
     ['ancora', (e) => { e.reReviewLaunched[KEY] = { head: H2, dia: '2026-09-09', rodadas: 1 }; }],
   ];
   for (const [motivo, prepara] of casos) {
@@ -113,11 +111,16 @@ test('cada trava que segura o round vira um motivo nomeado, nunca silêncio', ()
   }
 });
 
-test('outra pessoa revisando carrega quem, e estacionamento carrega o tipo', () => {
+// Regra de 22/12/2026 (decisão do dono): a label de outra conta e a âncora antiga de saída de
+// cena não seguram a rodada de commit novo.
+test('outra pessoa revisando e saída de cena antiga não seguram o round; estacionamento carrega o tipo', () => {
   const e = engineBase();
   e.decisions.pending.push(pendStale({ createdAt: AGORA - 20 * MIN }));
   e.outrosRevisando = () => ['ana'];
-  assert.deepEqual([explica(e).motivo, explica(e).detalhe], ['outros_revisando', 'ana']);
+  e.panorama[0].labels = ['ana:revisando'];
+  e.skipComentado = { [KEY]: { at: 1, head: H2, quem: ['ana'] } };
+  assert.equal(explica(e).estado, 'relanca');
+  assert.equal(reviewMod.classificaReRound(e, { ...e.panorama[0] }, new Set(), AGORA), 'relanca');
   const f = engineBase();
   f.decisions.pending.push(pendStale({ createdAt: AGORA - 20 * MIN }));
   f.autoReviewParked.add(KEY);

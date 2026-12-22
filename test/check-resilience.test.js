@@ -39,9 +39,6 @@ function checkEngine() {
   e.launchReview = () => { throw new Error('launchReview não deveria rodar neste teste'); };
   e.schedule = () => {};
   e.saveSeen = () => {}; // seen em memória basta pro cenário
-  // gate de consciência sempre livre (é rede; a suíte dele é
-  // test/consciencia-historico.test.js)
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   // idem pro gate de checks obrigatorios: sem o stub, o prototype real iria ao gh
   e.bloqueadoPorChecks = async () => ({ bloqueado: false, faltando: [] });
   e.scenario = { panorama: [], mine: [], reviewed: [] };

@@ -101,7 +101,6 @@ test('check de status legado (context em vez de name) é entendido', () => {
 
 /* ---------- o gate de entrada pelo CI saiu (17/11/2026) ---------- */
 
-const LIVRE = { bloqueado: false, head: 'sha', quem: [], decisivos: [] };
 const PR = { key: 'o/r#1', repo: 'o/r', number: 1, url: 'https://github.com/o/r/pull/1' };
 
 function engineFalso(extra = {}) {
@@ -109,7 +108,6 @@ function engineFalso(extra = {}) {
     config: {},
     toasts: [],
     emit(_, p) { this.toasts.push(p); },
-    bloqueadoPorHistorico: async () => LIVRE,
     bloqueadoPorChecks: async () => { throw new Error('o lançamento automático não consulta os checks'); },
     ...extra,
   };
@@ -131,16 +129,22 @@ test('a preferência de esperar o CI para revisar saiu da tabela', async () => {
 
 test('clique manual atravessa sem consultar nada', async () => {
   const e = engineFalso({
-    bloqueadoPorHistorico: async () => { throw new Error('clique não podia consultar histórico'); },
+    accountForPr: () => { throw new Error('clique não podia consultar nada'); },
   });
   assert.equal(await skip.bloqueiaAutomatico(e, { ...PR, manual: true }), false);
 });
 
-test('histórico decisivo continua segurando o automático', async () => {
-  const e = engineFalso({
-    bloqueadoPorHistorico: async () => ({ bloqueado: true, head: 'sha', quem: ['ana'], decisivos: [{ quem: 'ana', state: 'APPROVED' }] }),
-  });
+// Até 22/12/2026 o histórico decisivo de outra pessoa no head segurava o automático. A decisão
+// do dono daquele dia tirou a regra; o que segura é o pedido de revisão retirado.
+test('o pedido de revisão retirado continua segurando o automático', async (t) => {
+  const io = (await import('../lib/io.js')).default;
+  const original = io.run;
+  t.after(() => { io.run = original; });
+  io.run = async () => ({ ok: true, code: 0, stderr: '', stdout: JSON.stringify({ reviewRequests: [], reviews: [{ author: { login: 'ana' }, state: 'APPROVED' }] }) });
+  const e = engineFalso({ accountForPr: () => 'eu', tokenFor: () => 'tok', ghEnv: () => ({}), log() {} });
   assert.equal(await skip.bloqueiaAutomatico(e, { ...PR }), true);
+  io.run = async () => ({ ok: true, code: 0, stderr: '', stdout: JSON.stringify({ reviewRequests: [{ login: 'eu' }], reviews: [{ author: { login: 'ana' }, state: 'APPROVED' }] }) });
+  assert.equal(await skip.bloqueiaAutomatico(e, { ...PR }), false, 'marcada, com aprovação de outra pessoa: revisa');
 });
 
 /* ---------- veredito de review não é sinal de pipe (16/09/2026) ---------- */

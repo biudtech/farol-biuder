@@ -60,7 +60,6 @@ function engineCom(perfis = [A, B], padrao = 'biud') {
   e.saveConfig = () => { };
   e.accountForPr = () => 'eu';
   e.token = 't1';
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.prState = async () => 'OPEN';
   e.config.conta = { user: 'eu', owners: ['o'] };
   e.config.claudeProfiles = perfis;

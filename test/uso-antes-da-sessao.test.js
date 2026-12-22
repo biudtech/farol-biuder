@@ -56,7 +56,6 @@ function engineBase({ reviewModel = 'opus', perfis = [PERFIS[0]] } = {}) {
   e.token = 't1';
   e.linhas = [];
   e.log = (nivel, texto) => e.linhas.push(`${nivel} ${texto}`);
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.prState = async () => 'OPEN';
   e.sessoesAbertas = 0;
   e.runHeadlessReview = async () => { e.sessoesAbertas += 1; };

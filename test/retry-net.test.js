@@ -25,9 +25,6 @@ function engineBase() {
   e.accountForPr = (pr) => pr.account || 'eu';
   e.token = 'tok-eu';
   e.log = () => { };
-  // gate de consciência sempre livre (é rede; a suíte dele é
-  // test/consciencia-historico.test.js)
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   return e;
 }
 const prDe = (key, extra) => ({ key, url: `https://github.com/${key.replace('#', '/pull/')}`, ...extra });

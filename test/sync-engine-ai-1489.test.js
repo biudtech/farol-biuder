@@ -80,7 +80,6 @@ function motor({ sessao = 'approve', achado } = {}) {
   e.headSha = async () => HEAD;
   e.prState = async () => 'OPEN';
   e.prEstadoELabels = async () => ({ estado: 'OPEN', labels: [] });
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: HEAD, quem: [], decisivos: [] });
   e.bloqueadoPorChecks = async () => ({ faltando: [], herdados: [], verifiedHead: HEAD });
   e.myReviewStates = async () => [];
   e.prompts = [];

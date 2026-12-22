@@ -38,7 +38,6 @@ function engineBase() {
   e.decisions = { pending: [], resolved: [] };
   e.autoReviewParked = new Set();
   e.retryAfterNet = new Map();
-  e.skipComentado = {};
   e.accountForPr = () => 'conta';
   e.autoReviewFor = () => true;
   e.tokenFor = () => 'tok';
@@ -52,10 +51,7 @@ function engineBase() {
   // brief pede exatamente esse stub: 'sem prova' significa que nunca deveria ir
   // ao gh sem prova em disco).
   e.fetchPrFiles = async () => { throw new Error('sem prova'); };
-  // gate de consciência sempre livre (senão o prototype real iria ao gh); a
-  // suíte dele é test/consciencia-historico.test.js
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
-  // idem pro gate de checks obrigatorios: sem o stub, o prototype real iria ao gh
+  // gate de checks obrigatorios: sem o stub, o prototype real iria ao gh
   e.bloqueadoPorChecks = async () => ({ bloqueado: false, faltando: [] });
   return e;
 }
@@ -201,7 +197,7 @@ test('3 rodadas hoje não seguram mais: head novo enfileira sem aviso de teto (v
    29/08/2026). A cadeia: a sessão lê H1, o autor empurra H2 no meio, o gate de
    postagem recusa por head que andou e grava pendência stale_head. O round
    automático existe pra fechar isso sozinho, mas `launchReReviews` gravava a
-   ÂNCORA de todos os alvos ANTES de consultar o gate de consciência; alvo
+   ÂNCORA de todos os alvos ANTES de consultar o gate do automático; alvo
    bloqueado saía pelo `continue` com a âncora já queimada, e o
    `classificaReRound` nunca mais devolvia 'relanca' pra aquele head. Resultado
    visto pelo dono: o PR fica esperando clique, e o clique gera um round
@@ -213,11 +209,10 @@ function engineBloqueavel(bloqueado) {
   e.staleInfo = { 'acme/r#1': { stale: true, head: H2, lastState: 'APPROVED' } };
   e.headQuietoDesde = { 'acme/r#1': { head: H2, at: QUIETO } };
   e.chamadasDoGate = 0;
-  e.bloqueadoPorHistorico = async () => {
+  // desde 22/12/2026 o gate do automático só segura pelo pedido de revisão retirado
+  e.bloqueiaAutomatico = async () => {
     e.chamadasDoGate++;
-    return bloqueado
-      ? { bloqueado: true, head: H2, quem: ['ana'], decisivos: [{ quem: 'ana', state: 'APPROVED' }] }
-      : { bloqueado: false, head: H2, quem: [], decisivos: [] };
+    return bloqueado;
   };
   e.emit = () => {};
   return e;
@@ -235,9 +230,9 @@ test('quando o bloqueio sai, o round relança sozinho, sem clique', async () => 
   const e = engineBloqueavel(true);
   e.enqueueHeadless = () => {};
   await e.launchReReviews();
-  // o bloqueio saiu (a pessoa dispensou o review, ou era ferramenta mal contada)
+  // o bloqueio saiu (o pedido de revisão voltou para a conta)
   const enfileirados = [];
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: H2, quem: [], decisivos: [] });
+  e.bloqueiaAutomatico = async () => false;
   e.enqueueHeadless = (p) => enfileirados.push(p);
   e.bloqueioConsultado = {}; // passou a janela de reconsulta
   await e.launchReReviews();
