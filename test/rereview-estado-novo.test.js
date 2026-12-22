@@ -168,7 +168,7 @@ test('debounce do gatilho B respeita headQuietoDesde da pendência quando é mai
 
 /* ---------- projeção pra tela ---------- */
 
-test('reRoundParaUi projeta só pendências stale_head, e troca relanca por aguardando ou consciência', () => {
+test('reRoundParaUi projeta só pendências stale_head, e troca relanca por aguardando ou pedido retirado', () => {
   const e = engineBase();
   e.nextCheckAt = AGORA + 2 * MIN;
   e.decisions.pending.push(pendStale({ createdAt: AGORA - 6 * MIN }));
@@ -178,7 +178,7 @@ test('reRoundParaUi projeta só pendências stale_head, e troca relanca por agua
   assert.equal(ui[KEY].estado, 'aguardando');
   assert.equal(ui[KEY].aPartirDe, AGORA + 2 * MIN);
   e.bloqueioConsultado = { [KEY]: { head: H2, at: AGORA - MIN } };
-  assert.deepEqual([reviewMod.reRoundParaUi(e, AGORA)[KEY].estado, reviewMod.reRoundParaUi(e, AGORA)[KEY].motivo], ['parado', 'consciencia']);
+  assert.deepEqual([reviewMod.reRoundParaUi(e, AGORA)[KEY].estado, reviewMod.reRoundParaUi(e, AGORA)[KEY].motivo], ['parado', 'pedido_retirado']);
 });
 
 /* ---------- estado novo destrava ---------- */

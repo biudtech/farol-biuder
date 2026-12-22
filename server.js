@@ -840,8 +840,8 @@ class Engine extends EventEmitter {
   }
 
   // Repesca do retry pós-transitório (extraído do _dispararAutomacoes quando o
-  // gate de consciência entrou no caminho, pra manter a profundidade no teto do
-  // gate de qualidade). O comportamento é o de sempre, mais o gate novo no meio.
+  // gate do automático entrou no caminho, pra manter a profundidade no teto do
+  // gate de qualidade). O comportamento é o de sempre, mais o gate do pedido no meio.
   async _repescarRetry(fresh, inflight) { return repescarRetry(this, fresh, inflight); }
 
   setStatus(s) { this.status = s; this.pushState(); }
