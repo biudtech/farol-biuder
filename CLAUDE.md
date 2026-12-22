@@ -122,7 +122,7 @@ Recebem o engine como contexto. Os que decidem postagem estão na seção do inv
 | Gate e postagem | `approval-policy.js`, `decision.js`, `postagem-portao.js`, `credencial-no-texto.js`, `public-review.js`, `public-review-text.js`, `instancia-isolada.js`, `pr-proprio.js`, `espera-pr-proprio.js`, `desfecho-automatico.js`, `desfecho-sem-mesa.js` (o desfecho sem mesa: rodadas extras e o COMMENT neutro), `diff-vazio-de-linhagem.js` (o PR de diff vazio que só alinha a história, decidido sem sessão), `aprovacao-sem-sessao.js` (o fluxo comum da aprovação sem sessão), `sync-sem-sessao.js` (o sync por herança sem nada a ler), `ressalvas.js`, `pr-de-sincronizacao.js`, `procedencia-do-sync.js` (a origem e a foto do sync), `registro-do-sync.js`, `gate-espera.js`, `espera-ci.js`, `postagem-recuo.js`, `postagem-retentativa.js`, `postagem-recusada.js`, `retirada-de-pedido.js`, `review-head-policy.js` (a regra do dedup por head), `comentario-proprio.js`, `chaves-de-postagem.js` |
 | Prova e cobertura | `file-proof.js`, `read-evidence.js`, `pr-scope.js`, `pr-inventory.js`, `alcance.js`, `alcance-contexto.js`, `ambiente-nao-lido.js`, `prova-do-repositorio.js`, `sync-por-heranca.js` (herdados e a ler no sync), `dependencia-do-sync.js` (a regra de dependência do herdado), `repositorio-do-sync.js` (os pacotes, os tsconfig e os textos que ela lê), `regua-de-heranca.js` (a comparação com a foto da origem), `provas-da-decisao.js`, `busca-da-prova.js`, `espera-prova.js`, `recuperacao-prova.js`, `recuperacao-head.js`, `verification-checkpoint.js`, `checkpoint-da-sessao.js` |
 | Achados e rodadas | `review-findings.js`, `review-findings-contract.js`, `review-rounds.js`, `review-round-store.js`, `trecho-do-achado.js` (o trecho do diff de cada achado, lido no desfecho e gravado nas provas), `review-criteria.js`, `review-consistency.js`, `heranca-de-producao.js`, `estado-desmentido.js` |
-| Fila, sinais e labels | `checagem-em-curso.js` (a contagem das organizações do ciclo de monitoramento, a chave `checagem` do snapshot), `gh-queries.js`, `skip-review.js` (saída de cena e decisão de gente no head), `segurado-por-gente.js` (o registro de quem segurou e quando), `de-fora.js` (a projeção `deFora` e `emRetentativa` do snapshot), `pedido-de-revisao.js`, `review-scope.js` (regras por organização e autor), `vigia-sessao.js`, `label-tardia.js`, `labels-a-tirar.js`, `label-propria-orfa.js`, `relogio-da-label.js`, `espera-conflito.js`, `checks-exigidos.js`, `baseline.js`, `vistos-reconciliacao.js` |
+| Fila, sinais e labels | `checagem-em-curso.js` (a contagem das organizações do ciclo de monitoramento, a chave `checagem` do snapshot), `gh-queries.js`, `skip-review.js` (quem mais revisa o PR, só como informação, e o gate do automático, que hoje só pergunta pelo pedido de revisão), `segurado-por-gente.js` (o registro do PR segurado pelo pedido retirado), `de-fora.js` (a projeção `deFora` e `emRetentativa` do snapshot), `pedido-de-revisao.js`, `review-scope.js` (regras por organização e autor), `vigia-sessao.js`, `label-tardia.js`, `labels-a-tirar.js`, `label-propria-orfa.js`, `relogio-da-label.js`, `espera-conflito.js`, `checks-exigidos.js`, `baseline.js`, `vistos-reconciliacao.js` |
 | Re-revisão e retomada | `rereview-stale.js`, `rereview-ancora.js`, `head-novo.js`, `destrava.js`, `pendencia-commit-novo.js`, `review-retry.js`, `retry-da-revisao.js`, `retomada-duravel.js`, `retomada-varredura.js`, `cancelamento-revisao.js` |
 | Conta e Claude | `contas-config.js` (a política da conta e a edição por operação), `perfil-claude.js`, `pasta-do-perfil.js`, `perfil-assinatura.js`, `chave-do-perfil.js`, `login-web.js`, `uso-do-plano.js`, `uso-antes-da-sessao.js` (o `/usage` conferido antes da sessão automática: janela que barra o modelo em 100% registra o limite até o reset), `limite-plano.js` (o limite do plano por perfil e a troca de perfil no limite, `escolherPerfil`), `provedores.js`, `model-router.js`, `versao-claude.js` |
 | Consumo | `usage.js` (fonte única do que a tela de consumo mostra), `usage-diario.js` (o diário de sessões no banco da telemetria, ou no `usage-sessions.json` quando o banco não abriu), `usage-diario-banco.js` (o lado do banco: o cache da atividade e da auditoria e a leitura que não lança), `telemetria-pendentes.js` (a fila do que o banco recusou), `telemetria-do-motor.js` (a leitura no construtor, a abertura e a importação do consumo e do histórico no `start()`, por `iniciarTelemetria`, e o fechamento), `usage-accounting.js` (a conta por modelo e o cursor das retomadas), `uso-parcial.js`, `usage-tentativas.js`, `usage-series.js`, `usage-activity.js`, `consumo-das-sessoes.js` (o autor e a decisão de cada sessão em `GET /api/usage`, e o CSV), `gatilho-da-sessao.js` (por que a sessão rodou), `usage-desfechos.js`, `snapshot-usage.js` (a projeção que vai no snapshot), `falhas.js`, `ocorrencias-da-revisao.js` (desde 24/11/2026, a revisão que terminou sem publicar e sem decisão: o registro durável com o motivo e a origem, uma linha INFO no `farol.log` quando o evento ainda não tinha linha própria, e a leitura que vai em `ocorrencias` de `GET /api/usage`; quem registra são `estado-antes-da-fila.js` (o PR fechado antes da fila), a recusa na boca, a conferência antes de abrir a sessão e o vigia, o `estacionar`, a queda da sessão e a retentativa que não volta). Só mede: não há teto de gasto, e o consumo não barra revisão (decisão de 16/11/2026, `test/sem-teto-de-gasto.test.js`) |
@@ -230,15 +230,14 @@ commit (dois ou mais pais) sai APPROVE de texto fixo ("Este PR não muda nenhum 
 Aprovo."); sem merge commit é PR vazio por engano e sai um COMMENT neutro, sem aprovar nem pedir
 mudanças. Medição que falha, diverge, lê outro head ou acha tree diferente segue o caminho normal, e a lista de commits
 cortada (o GitHub para em 250) só prova o merge commit que achou. Continua valendo: a origem do
-dono, o PR da própria conta, a decisão de gente no head e a label de outra conta (encerram sem
-postar), o head que andou (marca `stale_head`), o dedup por head, a política da conta para o
+dono, o PR da própria conta (encerra sem postar), o head que andou (marca `stale_head`), o dedup por head, a política da conta para o
 parecer limpo, os checks obrigatórios com o tratamento de sempre (não seguram, viram aviso no
 card) e todos os portões de `postReview`. Com `reviewRoundsMode: "enforce"` a revisão segue o
 caminho normal. A avaliação técnica na publicação aceita o APPROVE só pela prova que o motor
 grava na memória (`technicalApprovals`, com `diffVazio` no mesmo commit do payload, a marca de
 origem do motor e sem relatório), e a prova sai da memória quando a postagem não sai e não vai ao
 reenvio. A falha passageira vai ao reenvio: o do APPROVE é o normal, com o aviso da aprovação; o do
-COMMENT neutro, no formato do desfecho sem mesa, confere gente, label, estado e head de novo e
+COMMENT neutro, no formato do desfecho sem mesa, confere cancelamento, estado e head de novo e
 publica como `commented_inconclusive`, sem escrever no dossiê. A decisão
 fica no histórico com `caminho: 'diff_vazio_linhagem'` (projetado para a tela) e `linhagem`
 (`commits` e `mergeCommits`), e uma linha INFO no `farol.log`. Travado em
@@ -275,8 +274,8 @@ prova depois do teto, critérios inconsistentes, bloqueio só de estado) segue o
 (`lib/engine/desfecho-sem-mesa.js`): até 2 rodadas extras no mesmo commit, com recuo (e um teto
 conjunto de 6 sessões extras por head somando a busca da prova), e esgotado um COMMENT neutro,
 montado só pelo motor e passando pelos mesmos portões, dizendo o que foi revisado e o que não deu
-para concluir. Antes de postá-lo o motor relê o PR: mesclado, fechado, ilegível, com a label de
-revisão de outra conta ou com o head andado, não posta. Depois dele, commit novo abre a rodada
+para concluir. Antes de postá-lo o motor relê o PR: mesclado, fechado, ilegível ou com o head
+andado, não posta (a label de revisão de outra conta não conta mais, desde 22/12/2026). Depois dele, commit novo abre a rodada
 automática (`rereview-stale.js`). Cancelamento e label retirada encerram sem postar e sem relançar. Nunca APPROVE nem REQUEST_CHANGES sem admissibilidade. Texto recusado
 (credencial, ou linguagem depois da reconstrução) vira o COMMENT mínimo, sem o texto do modelo. PR
 fechado, PR próprio e instância isolada encerram sem postar; head que andou deixa o PR na fila do
@@ -314,11 +313,18 @@ check obrigatório o APPROVE pode sair com o CI vermelho. O check obrigatório q
 commit atual da base é herdado e não pesa (`separarHerdados`). A espera gravada antes por uma
 versão anterior termina sozinha, sem olhar o CI e com o head conferido (`lib/engine/espera-ci.js`).
 
-**Gente no PR segura o automático.** Aprovação ou reprovação de uma pessoa no head, e a label
-`<conta>:revisando` de outra conta, tiram o PR do caminho automático
-(`lib/engine/skip-review.js`). Não é esperar decisão: é o motor respeitando o time. Esse head não
-é revisado e nenhuma pendência nasce disso; o desfecho sem mesa que encontra gente no head encerra
-sem postar.
+**A revisão de terceiros não entra na conta.** Decisão do dono de 22/12/2026: marcada (com o
+pedido de revisão à conta), a conta revisora faz a revisão dela, independente. A aprovação ou o
+pedido de mudanças de outra pessoa no head e a label `<conta>:revisando` de outra conta não
+seguram a fila automática, a rodada de commit novo, a retentativa nem o Revisar tudo, e não
+encerram o desfecho sem mesa nem o reenvio: os reviews de outras contas nem são lidos, e o
+APPROVE ou o REQUEST_CHANGES da conta sai mesmo em head que outra pessoa já decidiu. Até essa
+data valia o contrário (a saída de cena de 20/08/2026 e o gate de consciência de 28/08/2026); a
+âncora que essa versão gravava (`skip-comentado.json`) não é mais lida. A lista de quem mais
+revisa segue no snapshot, só como informação (`outrosRevisando`, `lib/engine/skip-review.js`).
+O que continua segurando o automático é o pedido de revisão retirado
+(`lib/engine/pedido-de-revisao.js`): conta que não está mais marcada não revisa sozinha, e o
+clique atravessa. Travado em `test/revisao-independente-de-terceiros.test.js`.
 
 **Instância isolada não escreve no GitHub.** Com `FAROL_HOME` fora de `~/.farol`, postagem e label
 são recusadas (`blocked: 'instancia_isolada'`, `lib/engine/instancia-isolada.js`), a menos que o
@@ -420,18 +426,16 @@ do que o motor já decide, sem regra nova de gate, fila ou postagem:
 
 - `deFora`: a lista dos PRs pedidos à conta (a `queue` e os do panorama com `mine`) que o motor
   não vai revisar sozinho, `[{ key, url, title, author, repo, number, motivo, detalhe, desde,
-  head, quem? }]`, montada por `lib/engine/de-fora.js`, pura e sem log. Os motivos, na ordem de
-  precedência: `estacionado` (detalhe `{ tipo, motivo }`), `outra_conta` (a saída de cena ou a
-  label viva de outra pessoa; detalhe `{ fonte }`, com `quem`), `decisao_de_gente` (detalhe
-  `{ decisivos: [{ quem, estado, em }] }`, com `quem`; `em` é o `submitted_at` do review),
-  `pedido_retirado`, `regra_manual` (detalhe `{ source, organization?, author? }` de
+  head }]`, montada por `lib/engine/de-fora.js`, pura e sem log. Os motivos, na ordem de
+  precedência: `estacionado` (detalhe `{ tipo, motivo }`), `pedido_retirado`, `regra_manual` (detalhe `{ source, organization?, author? }` de
   `politicaDeInicio`), `auto_desligado` e `ignorado` (sem data). `desde` é epoch em ms ou `null`.
   Regra e automático desligado só valem para PR da fila. Nunca entra PR que o motor ainda revisa
   sozinho (fila comum, conflito com a base, limite do plano, retentativa automática, em revisão
   ou esperando vaga) nem PR próprio; rascunho não é motivo. A `queue` não muda: tirar estes PRs
-  da Fila e da contagem é da tela. A decisão de gente e o pedido retirado vêm de
+  da Fila e da contagem é da tela. Os motivos `outra_conta` e `decisao_de_gente` saíram em
+  22/12/2026, com a regra: esses PRs o motor revisa sozinho. O pedido retirado vem de
   `engine.seguradoPorGente` (`lib/engine/segurado-por-gente.js`), gravado onde o motor já decide
-  segurar (`bloqueiaAutomatico`, a recusa na boca da sessão, o Revisar tudo e o pedido retirado),
+  segurar (`bloqueiaAutomatico`, a recusa na boca da sessão e a leitura do pedido),
   apagado quando o gate deixa de segurar e quando o PR sai do panorama. O registro guarda o
   `updatedAt` do PR, e a projeção o ignora quando o PR mudou depois dele, mesmo que o gate não
   tenha rodado de novo (limite do plano, conta sem token). O pedido retirado vai sem `head` (o
