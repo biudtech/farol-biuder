@@ -374,10 +374,7 @@ test('PR #248, achado 1: com a prova esgotada, base nova ou objeção nova recus
   // com a identidade da regra que o runtime grava na falha (runtime.js, identidadeDaFalha)
   const semContexto = { schema: 1, verdict: 'not-run', failure: 'assessment', error: 'ferramenta ausente',
     version: report.version, toolCommit: report.toolCommit, profile: report.profile };
-  const comPedido = motor(semContexto, { bloqueadoPorHistorico: async () => ({ bloqueado: false, decisivos: [], pediramMudancas: ['colega'] }) });
-  assert.equal(await approvalRefusal(comPedido, pr, payload), null);
-  const semPedido = motor(semContexto, { bloqueadoPorHistorico: async () => ({ bloqueado: false, decisivos: [] }) });
-  assert.equal(await approvalRefusal(semPedido, pr, payload), null);
+  assert.equal(await approvalRefusal(motor(semContexto), pr, payload), null);
   const semFerramenta = await approvalRefusal(motor({ schema: 1, verdict: 'not-run', error: 'ferramenta ausente' }), pr, payload);
   assert.equal(semFerramenta && semFerramenta.error, 'avaliação técnica atual ausente', 'com declaração, sem avaliação nenhuma não é ressalva');
   assert.equal(semFerramenta.needsReview, true);

@@ -252,8 +252,8 @@ test('precedência quando há dois motivos', () => {
   e.autoReviewParked.add('acme/app#19');
   e.ignorados = new Set(['acme/app#22']);
   e.seguradoPorGente = new Map([
-    ['acme/app#19', { head: '', updatedAt: PR(19).updatedAt, motivo: 'pedido_retirado', desde: 5 }],
-    ['acme/app#21', { head: '', updatedAt: PR(21).updatedAt, motivo: 'pedido_retirado', desde: 5 }],
+    ['acme/app#19', { updatedAt: PR(19).updatedAt, motivo: 'pedido_retirado', desde: 5 }],
+    ['acme/app#21', { updatedAt: PR(21).updatedAt, motivo: 'pedido_retirado', desde: 5 }],
   ]);
   e.config.conta.reviewRules = { acme: { mode: 'manual' } };
   assert.deepEqual(motivos(e).sort(), [
@@ -274,7 +274,7 @@ test('a projeção não escreve no log', () => {
 test('Revisar mesmo assim (POST /api/review) atravessa cada motivo', async () => {
   const casos = {
     estacionado: (e, p) => { e.queue = []; e.autoReviewParked.add(p.key); },
-    pedido_retirado: (e, p) => { gh.pedidos = []; e.seguradoPorGente = new Map([[p.key, { head: '', updatedAt: p.updatedAt, motivo: 'pedido_retirado', desde: 1 }]]); },
+    pedido_retirado: (e, p) => { gh.pedidos = []; e.seguradoPorGente = new Map([[p.key, { updatedAt: p.updatedAt, motivo: 'pedido_retirado', desde: 1 }]]); },
     regra_manual: (e) => { e.config.conta.reviewRules = { acme: { mode: 'manual' } }; },
     auto_desligado: (e) => { e.autoReviewFor = () => false; },
     ignorado: (e, p) => { e.queue = []; e.ignorados = new Set([p.key]); },

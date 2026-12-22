@@ -76,8 +76,8 @@ const ICONE_DO_MOTIVO: Record<PrDeFora['motivo'], LucideIcon> = {
 
 // Uma linha que abre por PR: fechada, o ícone do motivo à esquerda, o motivo em sobretítulo e o
 // título; aberta, o que aconteceu, quando volta e as ações (Abrir no GitHub, Restaurar, Revisar
-// mesmo assim). A cor do motivo é a mesma nos dois temas: vermelho só na parada por falha, verde
-// quando uma pessoa já revisou, e o resto no tom de apoio (o ícone e o texto dizem o motivo).
+// mesmo assim). A cor do motivo é a mesma nos dois temas: vermelho só na parada por falha, e o
+// resto no tom de apoio (o ícone e o texto dizem o motivo).
 const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDeFora; controle: ControleDeAcoes }) {
   const nome = nomeDoPr(item.key);
   const frase = fraseDoMotivo(item);
@@ -86,7 +86,7 @@ const CartaoDeFora = memo(function CartaoDeFora({ item, controle }: { item: PrDe
   const revisar = item.url ? [{ acao: { tipo: 'revisar' as const, url: item.url, mesmoAssim: true as const, alvo: item.key, nome } }] : [];
   const botoes = [...restaurar, ...revisar];
   const Icone = ICONE_DO_MOTIVO[item.motivo];
-  const tom = frase.tom === 'falha' || frase.tom === 'ok' ? frase.tom : undefined;
+  const tom = frase.tom === 'falha' ? frase.tom : undefined;
   return (
     <Cartao
       linha

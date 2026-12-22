@@ -9,8 +9,8 @@ import { MOTIVOS_DE_FORA, type PrDeFora } from '@/contratos/de-fora';
 import { dataHora, fraseDaParada } from './formato';
 
 // A cor do destaque, que repete o título em texto: falha é perigo, o que depende de alguém mexer
-// é aviso, e o resto é neutro (`ok` ficou sem motivo que o use desde 22/12/2026).
-export type TomDoMotivo = 'ok' | 'aviso' | 'falha' | 'neutro';
+// é aviso, e o resto é neutro.
+export type TomDoMotivo = 'aviso' | 'falha' | 'neutro';
 
 export interface FraseDoMotivo {
   tom: TomDoMotivo;
