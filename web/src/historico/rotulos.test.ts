@@ -54,7 +54,7 @@ function acoesDoMotor(): Set<string> {
 
 describe('a varredura do motor', () => {
   it('acha os arquivos que resolvem revisão, inclusive os que a tabela cita', () => {
-    for (const arquivo of ['decision.js', 'desfecho-da-revisao.js', 'espera-ci.js', 'espera-pr-proprio.js', 'espera-prova-decidida.js', 'postagem-recusada.js']) {
+    for (const arquivo of ['decision.js', 'desfecho-da-revisao.js', 'espera-ci.js', 'espera-pr-proprio.js']) {
       expect(QUEM_RESOLVE, arquivo).toContain(`lib/engine/${arquivo}`);
     }
   });
@@ -62,9 +62,13 @@ describe('a varredura do motor', () => {
 
 describe('rótulos de status', () => {
   const ESPERADOS = [
-    'auto_approved', 'auto_rejected', 'commented_own_pr', 'posted', 'already_reviewed', 'approval_not_needed', 'already_merged',
+    'auto_approved', 'auto_rejected', 'commented_own_pr', 'posted', 'already_reviewed', 'already_merged',
     'already_closed', 'skipped', 'superseded',
   ];
+  // Status que o motor não grava mais e que segue no histórico já gravado. `approval_not_needed`
+  // saiu do motor em 22/12/2026 (o Farol desconsidera a revisão de terceiros); o rótulo fica
+  // para as decisões antigas.
+  const SO_DO_HISTORICO = ['approval_not_needed'];
 
   it('a leitura do motor acha todos os status de item resolvido que este front conhece', () => {
     const lidos = statusDoMotor();
@@ -76,10 +80,11 @@ describe('rótulos de status', () => {
     expect(semRotulo).toEqual([]);
   });
 
-  it('a tabela não guarda rótulo de status que o motor não grava', () => {
+  it('a tabela não guarda rótulo de status que o motor não grava, fora os que só o histórico tem', () => {
     const lidos = statusDoMotor();
     lidos.add('pending');
-    expect(Object.keys(ROTULO_DO_STATUS).filter((status) => !lidos.has(status))).toEqual([]);
+    expect(Object.keys(ROTULO_DO_STATUS).filter((status) => !lidos.has(status))).toEqual(SO_DO_HISTORICO);
+    for (const status of SO_DO_HISTORICO) expect(textoDoStatus(status)).toMatch(/^[A-ZÁ-Ú]/);
   });
 
   it('cada rótulo é uma frase, e o desconhecido aparece cru', () => {

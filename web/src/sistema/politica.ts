@@ -40,10 +40,14 @@ export const OPCOES_DA_TELA: Record<Desfecho, readonly string[]> = { onClean: ['
 //   - o check obrigatório que também falha no commit atual da base é herdado e não pesa, com ou
 //     sem a espera do CI (`separarHerdados`, lib/engine/checks-exigidos.js);
 //   - no PR de sincronização entre branches contínuas sem defeito, a falta de card e os itens de
-//     processo não são ressalva, e o resultado é limpo (lib/engine/pr-de-sincronizacao.js).
+//     processo não são ressalva, e o resultado é limpo (lib/engine/pr-de-sincronizacao.js);
+//   - a revisão de terceiros não entra na conta (decisão do dono de 22/12/2026): a aprovação ou o
+//     pedido de mudanças de outra pessoa e a label de revisão de outra conta não seguram a
+//     revisão do PR pedido à conta (lib/engine/skip-review.js).
 export const REGRAS_FIXAS: readonly { titulo: string; efeito: string }[] = [
   { titulo: 'Check que já falha na base não segura', efeito: 'O check obrigatório que também falha no commit atual da base é herdado e não pesa na decisão.' },
   { titulo: 'Merge-back sem commit próprio sai limpo', efeito: 'No PR de sincronização entre branches contínuas, sem defeito, a falta de card e os itens de processo não viram ressalva.' },
+  { titulo: 'A revisão de outra pessoa não segura', efeito: 'O PR pedido à conta é revisado mesmo quando outra pessoa já aprovou ou pediu mudanças no commit, ou quando outra conta está com a label de revisão.' },
 ];
 
 export const ROTULO_DO_DESFECHO: Record<Desfecho, string> = {

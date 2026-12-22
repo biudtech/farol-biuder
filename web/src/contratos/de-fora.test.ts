@@ -10,8 +10,8 @@ function coletor() {
 // O que deForaParaTela (lib/engine/de-fora.js) emite num item.
 const ITEM = {
   key: 'dono/repo#12', url: 'https://github.com/dono/repo/pull/12', title: 'Corrige o cálculo', author: 'ana',
-  repo: 'dono/repo', number: 12, motivo: 'decisao_de_gente', desde: 1700000000000, head: 'abc1234def',
-  detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED', em: '2026-11-19T08:30:00Z' }] }, quem: ['bia'],
+  repo: 'dono/repo', number: 12, motivo: 'estacionado', desde: 1700000000000, head: 'abc1234def',
+  detalhe: { tipo: 'esgotado', motivo: 'sessão caiu' },
 };
 
 describe('deFora: o leitor tipado', () => {
@@ -19,14 +19,22 @@ describe('deFora: o leitor tipado', () => {
     const { registrar, avisos } = coletor();
     expect(LEITORES.deFora([ITEM], registrar)).toEqual([{
       key: 'dono/repo#12', url: 'https://github.com/dono/repo/pull/12', title: 'Corrige o cálculo', author: 'ana',
-      repo: 'dono/repo', number: 12, motivo: 'decisao_de_gente', desde: 1700000000000, head: 'abc1234def',
-      detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED', em: '2026-11-19T08:30:00Z' }] }, quem: ['bia'],
+      repo: 'dono/repo', number: 12, motivo: 'estacionado', desde: 1700000000000, head: 'abc1234def',
+      detalhe: { tipo: 'esgotado', motivo: 'sessão caiu' },
     }]);
     expect(avisos).toEqual([]);
   });
 
-  it('os sete motivos do motor são a lista fechada, na ordem de precedência', () => {
-    expect(MOTIVOS_DE_FORA).toEqual(['estacionado', 'outra_conta', 'decisao_de_gente', 'pedido_retirado', 'regra_manual', 'auto_desligado', 'ignorado']);
+  it('os cinco motivos do motor são a lista fechada, na ordem de precedência', () => {
+    expect(MOTIVOS_DE_FORA).toEqual(['estacionado', 'pedido_retirado', 'regra_manual', 'auto_desligado', 'ignorado']);
+  });
+
+  // 22/12/2026, decisão do dono: o Farol desconsidera a revisão de terceiros. O motor não manda
+  // mais estes dois motivos, e a tela não tem frase que prometa a regra antiga.
+  it('os motivos da regra antiga (outra conta e decisão de gente) não são mais conhecidos', () => {
+    const { registrar, avisos } = coletor();
+    expect(LEITORES.deFora([{ ...ITEM, motivo: 'outra_conta' }, { ...ITEM, motivo: 'decisao_de_gente' }], registrar)).toEqual([]);
+    expect(avisos).toEqual(['snapshot: 2 item(ns) de "deFora" com forma inesperada, descartado(s)']);
   });
 
   it('sem chave ou com motivo que este front não conhece, o item é descartado e registrado; o resto entra', () => {
@@ -42,26 +50,26 @@ describe('deFora: o leitor tipado', () => {
       key: 'dono/repo#12', motivo: 'estacionado', url: 7, title: null, author: ['x'], number: 'doze', desde: 'ontem', head: {},
       detalhe: 'quebrado', quem: [1, 'bia'],
     }], registrar) ?? [];
-    expect(item).toEqual({ key: 'dono/repo#12', motivo: 'estacionado', detalhe: {}, quem: ['bia'] });
+    expect(item).toEqual({ key: 'dono/repo#12', motivo: 'estacionado', detalhe: {} });
   });
 
   it('o detalhe é montado por motivo, sem o que vier a mais', () => {
     const { registrar } = coletor();
     const lidos = LEITORES.deFora([
       { key: 'a#1', motivo: 'estacionado', detalhe: { tipo: 'esgotado', motivo: 'timeout', token: 'ghp_x' } },
-      { key: 'a#2', motivo: 'outra_conta', detalhe: { fonte: 'label', extra: 1 }, quem: ['carla'] },
+      { key: 'a#2', motivo: 'pedido_retirado', detalhe: { fonte: 'label', extra: 1 }, quem: ['carla'] },
       { key: 'a#3', motivo: 'regra_manual', detalhe: { source: 'organizacao', organization: 'acme', author: 7 } },
-      { key: 'a#4', motivo: 'decisao_de_gente', detalhe: { decisivos: [{ quem: 'bia', estado: 'CHANGES_REQUESTED', em: '' }, { estado: 'APPROVED' }, 'x'] } },
+      { key: 'a#4', motivo: 'auto_desligado', detalhe: { decisivos: [{ quem: 'bia', estado: 'CHANGES_REQUESTED', em: '' }] } },
       { key: 'a#5', motivo: 'ignorado', detalhe: { qualquer: true } },
     ], registrar) ?? [];
     expect(lidos.map((i) => i.detalhe)).toEqual([
       { tipo: 'esgotado', motivo: 'timeout' },
-      { fonte: 'label' },
+      {},
       { source: 'organizacao', organization: 'acme' },
-      { decisivos: [{ quem: 'bia', estado: 'CHANGES_REQUESTED' }] },
+      {},
       {},
     ]);
-    expect(lidos[1]?.quem).toEqual(['carla']);
+    expect(lidos[1]).toEqual({ key: 'a#2', motivo: 'pedido_retirado', detalhe: {} });
   });
 
   it('o que não é lista é forma errada da chave: o valor anterior fica', () => {

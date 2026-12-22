@@ -13,7 +13,7 @@
 // das ações (`resultado`, o anúncio discreto do Radar) vai dentro dele enquanto está aberto,
 // para ser visto e anunciado no modal; e quando o cartão com o foco sai (o PR foi para a revisão),
 // o foco vai ao cartão seguinte, ou ao X, e nunca fica solto na página.
-import { CircleX, EyeOff, MousePointerClick, PowerOff, RotateCcw, UserCheck, UserMinus, Users, type LucideIcon } from 'lucide-react';
+import { CircleX, EyeOff, MousePointerClick, PowerOff, RotateCcw, UserMinus, type LucideIcon } from 'lucide-react';
 import { SaindoDaLista, useComSaida } from '@/movimento/saida';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { PrDeFora } from '@/contratos/de-fora';
@@ -65,8 +65,6 @@ export function PilulaDeFora({ n, aoAbrir, aberto }: PropsDoAbrir) {
 
 // O ícone de cada motivo, na coluna da esquerda da linha: o motivo nunca vai só pela cor.
 const ICONE_DO_MOTIVO: Record<PrDeFora['motivo'], LucideIcon> = {
-  decisao_de_gente: UserCheck,
-  outra_conta: Users,
   estacionado: CircleX,
   pedido_retirado: UserMinus,
   regra_manual: MousePointerClick,

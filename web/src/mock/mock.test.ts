@@ -91,7 +91,7 @@ describe('fixtures do snapshot', () => {
   it('o cheio tem o que o briefing pede', () => {
     const { snapshot, historico, time } = mundo('cheio', Date.now());
     expect(snapshot.activeSessions).toHaveLength(2);
-    expect(new Set(snapshot.deFora.map((d) => d.motivo)).size).toBe(7);
+    expect(new Set(snapshot.deFora.map((d) => d.motivo)).size).toBe(5);
     expect(historico.length).toBe(80);
     expect(time.length).toBeGreaterThanOrEqual(7);
     expect(snapshot.decisions.resolved.slice(0, 6).map((r) => r.action)).toEqual(expect.arrayContaining(['approve', 'request_changes', 'comment']));

@@ -5,7 +5,8 @@
 // De onde vem cada valor (arquivos na raiz do repositório):
 // - `status`: quem resolve a revisão grava um destes, em lib/engine/decision.js,
 //   desfecho-da-revisao.js, desfecho-automatico.js (o mapa STATUS), desfecho-sem-mesa.js,
-//   espera-ci.js, espera-pr-proprio.js, espera-prova-decidida.js e postagem-recusada.js. `pending` não é
+//   espera-ci.js e espera-pr-proprio.js. `approval_not_needed` o motor deixou de gravar em
+//   22/12/2026 (o Farol desconsidera a revisão de terceiros); o rótulo fica para o histórico. `pending` não é
 //   de item resolvido: é a pendência da mesa, que só chega aqui pelo detalhe por chave
 //   (GET /api/decision);
 // - `action`: os quatro valores de `VEREDITOS` em lib/engine/historico-paginado.js, que são
@@ -29,7 +30,7 @@ export const ROTULO_DO_STATUS: Record<string, string> = {
   not_posted: 'Encerrado sem publicar: um portão de postagem recusou, ou o PR saiu do automático',
   posted: 'Publicado por você',
   already_reviewed: 'Já havia review seu no PR: nada foi publicado de novo',
-  approval_not_needed: 'Outra pessoa já decidiu o commit: a publicação automática não foi necessária',
+  approval_not_needed: 'Outra pessoa já tinha decidido o commit: a publicação automática não foi feita (regra anterior a 22/12/2026)',
   already_merged: 'PR já mesclado: a revisão pendente foi cancelada',
   already_closed: 'PR fechado sem merge: a revisão pendente foi cancelada',
   skipped: 'Pulado na mesa',
