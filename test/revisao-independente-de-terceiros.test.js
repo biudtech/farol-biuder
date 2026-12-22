@@ -5,7 +5,9 @@
 //   - a aprovação ou o pedido de mudanças de OUTRA pessoa no head, a label `<conta>:revisando` de
 //     OUTRA conta e a âncora de saída de cena que uma versão anterior deixou no disco
 //     (`skip-comentado.json`) não seguram a fila automática, a rodada de commit novo, a
-//     retentativa, o desfecho sem mesa nem o reenvio, e os reviews de outras contas nem são lidos;
+//     retentativa, o desfecho sem mesa nem o reenvio, e nenhum desses caminhos lê os reviews de
+//     outras contas (a conferência de objeções da avaliação técnica na publicação é portão do
+//     postReview, não mudou e tem o teste dela, test/objecoes-novas.test.js);
 //   - o pedido de revisão retirado continua segurando a fila, o commit novo e a retentativa (conta
 //     que não está mais marcada não revisa sozinha);
 //   - no desfecho sem mesa e no reenvio, o cancelamento e o head que andou continuam valendo.

@@ -317,8 +317,14 @@ versão anterior termina sozinha, sem olhar o CI e com o head conferido (`lib/en
 pedido de revisão à conta), a conta revisora faz a revisão dela, independente. A aprovação ou o
 pedido de mudanças de outra pessoa no head e a label `<conta>:revisando` de outra conta não
 seguram a fila automática, a rodada de commit novo, a retentativa nem o Revisar tudo, e não
-encerram o desfecho sem mesa nem o reenvio: os reviews de outras contas nem são lidos, e o
-APPROVE ou o REQUEST_CHANGES da conta sai mesmo em head que outra pessoa já decidiu. Até essa
+encerram o desfecho sem mesa nem o reenvio: nenhum gate de fila lê os reviews de outras contas, e
+o APPROVE ou o REQUEST_CHANGES da conta sai mesmo em head que outra pessoa já decidiu. A exceção
+que ficou é portão do `postReview`, e não gate de fila: no repositório com avaliação técnica, a
+conferência de objeções na publicação (`lib/technical-review/publication.js`, `contextoMudou`) lê
+os reviews e os comentários do PR, e o pedido de mudanças ou o comentário com texto que uma pessoa
+publica depois da leitura da sessão recusa o APPROVE com "histórico de objeções mudou depois da
+revisão" e pede análise nova, que lê a objeção e decide sozinha
+(`test/objecoes-novas.test.js`). Esses mesmos reviews entram no prompt da avaliação técnica. Até essa
 data valia o contrário (a saída de cena de 20/08/2026 e o gate de consciência de 28/08/2026); a
 âncora que essa versão gravava (`skip-comentado.json`) não é mais lida. A lista de quem mais
 revisa segue no snapshot, só como informação (`outrosRevisando`, `lib/engine/skip-review.js`).

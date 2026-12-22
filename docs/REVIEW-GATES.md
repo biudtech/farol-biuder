@@ -656,10 +656,21 @@ gravava (`skip-comentado.json`) não é mais carregada: o arquivo que sobrou no 
 
 **A decisão de outra pessoa no head não segura.** Até 22/12/2026 valia o gate de consciência (de
 28/08/2026, `bloqueadoPorHistorico`): aprovação ou pedido de mudanças de uma pessoa no head ativo
-segurava a rodada automática e dispensava a aprovação. Hoje os reviews de outras contas nem são
-lidos: a fila automática, a rodada de commit novo, a retentativa e o Revisar tudo revisam o PR, o
-desfecho sem mesa e o reenvio postam, e o APPROVE ou o REQUEST_CHANGES da conta sai mesmo em head
-que outra pessoa já decidiu.
+segurava a rodada automática e dispensava a aprovação. Hoje nenhum gate de fila lê os reviews de
+outras contas: a fila automática, a rodada de commit novo, a retentativa e o Revisar tudo revisam o
+PR, o desfecho sem mesa e o reenvio postam, e o APPROVE ou o REQUEST_CHANGES da conta sai mesmo em
+head que outra pessoa já decidiu.
+
+**A exceção que ficou: a conferência de objeções da avaliação técnica.** É portão do `postReview`,
+e não gate de fila. No repositório com avaliação técnica e relatório com `humanReviewFingerprint`,
+a publicação (`lib/technical-review/publication.js`, `contextoMudou`) lê os reviews e os
+comentários do PR (`readReviewSnapshot`, `lib/technical-review/reviews.js`) e compara com o que a
+sessão leu. O pedido de mudanças, o review comentado com texto ou o comentário de linha que uma
+pessoa publica depois dessa leitura recusa o APPROVE (`blocked: 'technical_review'`, "histórico
+de objeções mudou depois da revisão") e pede análise nova, que lê a objeção e decide sozinha em
+seguida. Ferramenta, aprovação e review dispensado não contam como objeção. Os mesmos reviews
+entram no prompt da avaliação técnica (`lib/technical-review/runtime.js`). Travado em
+`test/objecoes-novas.test.js`.
 
 **O que continua segurando o automático** é o pedido de revisão retirado
 (`lib/engine/pedido-de-revisao.js`, na `bloqueiaAutomatico` e na boca da sessão): conta que não
