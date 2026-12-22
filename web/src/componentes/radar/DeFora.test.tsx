@@ -14,11 +14,11 @@ afterEach(cleanup);
 
 const ITENS: PrDeFora[] = [
   {
-    key: 'dono/repo#12', url: 'https://github.com/dono/repo/pull/12', title: 'Corrige o cálculo', author: 'ana', motivo: 'decisao_de_gente',
-    head: '30438ba4c0ffee', quem: ['bia'], detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED' }] },
+    key: 'dono/repo#12', url: 'https://github.com/dono/repo/pull/12', title: 'Corrige o cálculo', author: 'ana', motivo: 'regra_manual',
+    detalhe: { source: 'organizacao', organization: 'dono' },
   },
-  { key: 'dono/repo#13', url: 'https://github.com/dono/repo/pull/13', title: 'Nova tela', author: 'caio', motivo: 'outra_conta', quem: ['davi'], detalhe: { fonte: 'label' } },
-  { key: 'dono/repo#14', url: 'https://github.com/dono/repo/pull/14', title: 'Ajuste', author: 'ana', motivo: 'decisao_de_gente', detalhe: {} },
+  { key: 'dono/repo#13', url: 'https://github.com/dono/repo/pull/13', title: 'Nova tela', author: 'caio', motivo: 'pedido_retirado', detalhe: {} },
+  { key: 'dono/repo#14', url: 'https://github.com/dono/repo/pull/14', title: 'Ajuste', author: 'ana', motivo: 'regra_manual', detalhe: {} },
 ];
 
 function Tela({ itens, controle }: { itens: readonly PrDeFora[]; controle: ControleDeAcoes }) {
@@ -105,13 +105,13 @@ describe('De fora da fila: o painel', () => {
   it('cada cartão abre com o motivo em destaque, o que aconteceu e quando volta', () => {
     montar();
     fireEvent.click(pilula());
-    // agrupado por motivo: "Outra conta revisando" vem antes de "Revisado por gente"
+    // agrupado por motivo: "Pedido de revisão retirado" vem antes de "Regra: só no clique"
     const [segundo, primeiro] = within(painel()).getAllByRole('article');
-    expect(within(primeiro as HTMLElement).getByText('bia aprovou este commit')).toBeTruthy();
-    expect(within(primeiro as HTMLElement).getByText('bia aprovou o head 30438ba. O Farol não revisa por cima.')).toBeTruthy();
-    expect(within(primeiro as HTMLElement).getByText('Volta à fila no próximo commit.')).toBeTruthy();
+    expect(within(primeiro as HTMLElement).getByText('Regra: só no clique')).toBeTruthy();
+    expect(within(primeiro as HTMLElement).getByText('A regra da organização dono manda revisar só no clique.')).toBeTruthy();
+    expect(within(primeiro as HTMLElement).getByText('Não volta sozinho: a regra muda no Sistema.')).toBeTruthy();
     expect(within(primeiro as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Corrige o cálculo');
-    expect(within(segundo as HTMLElement).getByText('Outra conta está revisando')).toBeTruthy();
+    expect(within(segundo as HTMLElement).getByText('Pedido de revisão retirado')).toBeTruthy();
   });
 
   it('sem filtro: a lista inteira, com os PRs do mesmo motivo juntos, na ordem de precedência do motor', () => {

@@ -1,9 +1,9 @@
-// Outra pessoa revisando: o aviso na fila e o gate que ela segura (02/10/2026).
+// Outra pessoa revisando: o aviso na fila (02/10/2026).
 //
 // Pedido do dono: "Se caso tiver alguém já com a label de revisando no GitHub, precisamos
-// indicar pra quem vê a fila que já tem alguém revisando". Vale o "um Farol por PR" de
-// sempre: quem está revisando segura o automático. (A chave que mandava revisar junto
-// mesmo assim, e com ela a co-assinatura, saíram no corte da fase 1.)
+// indicar pra quem vê a fila que já tem alguém revisando". Até 22/12/2026 valia junto o "um
+// Farol por PR": quem estava revisando segurava o automático. A decisão do dono daquele dia
+// tirou o gate (o Farol desconsidera a revisão de terceiros); a lista segue indo para a tela.
 //
 // No mesmo dia apareceu o segundo silêncio da fila: a assinatura do Claude no limite do
 // plano segurava a revisão automática até o reset, e o card não dizia nada. O motor passou
@@ -30,21 +30,27 @@ function motor(config = {}) {
   const e = new Engine();
   e.config = { ...e.config, ...config };
   e.outrosRevisando = () => ['ana'];
-  e.skipComentado = {};
   return e;
 }
 
-test('quem está revisando segura o automático', () => {
+test('quem está revisando não segura mais nada: os gates saíram do motor', () => {
   const e = motor();
-  assert.deepEqual(skip.outrosQueSeguram(e, { key: 'o/r#1' }), ['ana']);
-  const pulados = [];
-  assert.equal(e._registraPulo({ key: 'o/r#1' }, pulados), true);
-  assert.deepEqual(pulados.map((p) => p.outros), [['ana']]);
+  for (const nome of ['_registraPulo', 'resolvePulos', 'saiDeCena', 'seguirForaDeCena', 'bloqueadoPorHistorico']) {
+    assert.equal(typeof e[nome], 'undefined', nome);
+  }
+  assert.equal(e.skipComentado, undefined, 'a âncora de saída de cena não é mais carregada');
+  for (const nome of ['outrosQueSeguram', 'registraPulo', 'saiDeCena', 'seguirForaDeCena', 'bloqueadoPorHistorico']) {
+    assert.equal(typeof skip[nome], 'undefined', nome);
+  }
 });
 
-test('a trava do round automático lê outrosQueSeguram', async () => {
-  const review = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'engine', 'review.js'), 'utf8');
-  assert.match(review, /outrosQueSeguram\(engine, pr\)/);
+test('nenhum gate lê a lista de quem mais revisa: review.js, review-retry.js, lote.js e o filtro da fila', () => {
+  const ler = (...p) => fs.readFileSync(path.join(import.meta.dirname, '..', ...p), 'utf8');
+  for (const arquivo of [['lib', 'engine', 'review.js'], ['lib', 'engine', 'review-retry.js'], ['lib', 'engine', 'lote.js'], ['lib', 'engine', 'desfecho-sem-mesa.js']]) {
+    assert.doesNotMatch(ler(...arquivo), /outrosRevisando|outrosQueSeguram|skipComentado|:revisando'/, arquivo.join('/'));
+  }
+  const filtro = ler('server.js').split('const toReview = this.queue.filter(')[1].split('if (fresh.length > 0)')[0];
+  assert.doesNotMatch(filtro, /outrosRevisando|skipComentado|_registraPulo/);
 });
 
 test('cada PR leva a lista de quem mais está revisando', () => {
@@ -55,9 +61,8 @@ test('cada PR leva a lista de quem mais está revisando', () => {
   e.skipComentado = { 'o/r#2': { quem: ['carla'], at: 5, head: 'abc' } };
   skip.anotarOutrosRevisando(e, [um, dois, um, null]);
   assert.deepEqual(um.outrosRevisando, ['ana', 'bia']);
-  assert.equal(um.foraDeCena, null);
   assert.deepEqual(dois.outrosRevisando, []);
-  assert.deepEqual(dois.foraDeCena, { quem: ['carla'], desde: 5 }, 'só o que a tela usa: nem o head');
+  assert.equal('foraDeCena' in um || 'foraDeCena' in dois, false, 'a saída de cena saiu: a âncora antiga não vai para a tela');
 });
 
 test('a conta que a tela recebe diz até quando a assinatura dela está no limite do plano', () => {

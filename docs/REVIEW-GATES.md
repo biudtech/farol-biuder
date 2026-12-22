@@ -19,7 +19,7 @@ seção diz a regra e o arquivo em que ela mora.
 - [Head que anda](#head-que-anda)
 - [PR da própria conta](#pr-da-própria-conta)
 - [Texto público](#texto-público)
-- [Um Farol por PR](#um-farol-por-pr)
+- [Revisão independente de terceiros](#revisão-independente-de-terceiros)
 - [Re-revisão automática](#re-revisão-automática)
 - [Retirada do pedido de mudanças](#retirada-do-pedido-de-mudanças)
 - [Checkpoint de verificação](#checkpoint-de-verificação)
@@ -246,10 +246,11 @@ só de estado do PR) não espera ninguém:
    passageira vai ao reenvio de sempre.
 
 **Antes do COMMENT neutro** (`gentePorPerto` e `conferirAntesDoComentario`), em todos os ramos,
-inclusive o reenvio, o motor confere a gente no PR (cancelamento, label retirada, decisão de uma
-pessoa no head) e relê o PR, e não posta quando: o PR está mesclado ou fechado (`already_merged`, `already_closed`); o estado ou o
-head não podem ser lidos agora (`not_posted`); outra conta tem a label `<conta>:revisando`
-(`not_posted`); ou o head andou (nada sai, a marca `stale_head` deixa o PR na fila do head novo).
+inclusive o reenvio, o motor confere a parada de gente (cancelamento e a label própria retirada) e
+relê o PR, e não posta quando: o PR está mesclado ou fechado (`already_merged`, `already_closed`); o estado ou o
+head não podem ser lidos agora (`not_posted`); ou o head andou (nada sai, a marca `stale_head` deixa o PR na fila do head novo).
+Desde 22/12/2026 a decisão de outra pessoa no head e a label `<conta>:revisando` de outra conta
+não entram nessa conferência ([Revisão independente de terceiros](#revisão-independente-de-terceiros)).
 O portão geral não muda: o COMMENT do PR próprio em PR aberto continua. A conferência "esse
 comentário já saiu?" e o envio correm juntos dentro da fila de postagem do PR (o gancho `jaSaiu`
 do `postReview`), e a varredura reconfere a revisão em curso logo antes de postar: duas vias no
@@ -260,8 +261,7 @@ anterior, para a varredura retirar o CHANGES_REQUESTED depois.
 decisivo da conta, `staleForReview` (`lib/engine/rereview-stale.js`) usa o head da última decisão
 `commented_inconclusive` (estado `INCONCLUSIVO` no gatilho A de `explicaReRound`).
 
-O PR que saiu do automático encerra sem postar: revisão automática desligada para ele, ou gente
-que já decidiu o commit (o motor respeitando o time, não esperando decisão). A varredura do ciclo
+O PR que saiu do automático encerra sem postar: revisão automática desligada para ele. A varredura do ciclo
 adota toda pendência sem caminho automático (a mesa gravada antes de 17/11/2026, inclusive a da
 recusa por credencial): nenhuma fica parada para sempre. A que já passou do teto da prova vai
 direto ao COMMENT neutro, sem sessão nova; as outras relançam escalonadas, uma a cada cinco
@@ -299,16 +299,16 @@ definitiva, critérios inconsistentes, PR próprio, instância isolada, credenci
 de repositório arquivado ou PR travado. Ela sai do reenvio e vai ao desfecho sem mesa
 (`recusaPermanente`), que encerra sem postar no PR próprio e posta o COMMENT neutro no resto. O
 reenvio do COMMENT neutro passa pelas mesmas conferências do primeiro envio (`barrarReenvio`):
-gente no PR, estado, label e head. Antes de cada tentativa relê o head e os reviews da conta. Head que
+cancelamento, estado e head. Antes de cada tentativa relê o head e os reviews da conta. Head que
 mudou desarma o reenvio e marca `stale_head`; leitura que falha segura até o ciclo seguinte; o
 reenvio sem o texto gravado vai ao desfecho sem mesa.
 
 **Pendência atendida por fora.** A cada ciclo, `reconcilePending` tira a pendência sem postar
 quando o PR foi mergeado ou fechado, ou quando a conta já tem review que a atende.
 
-**Gente já decidiu o commit.** Se a rodada só rodou para retirar um pedido automático anterior e
-outra pessoa já aprovou ou reprovou aquele commit, a aprovação automática é dispensada sem postar
-(`dispensarAprovacaoEmHeadDecidido`).
+**Gente já decidiu o commit.** Não dispensa mais nada (22/12/2026): a rodada que retira um pedido
+automático anterior publica a aprovação da conta mesmo quando outra pessoa já aprovou ou reprovou
+aquele commit. O status `approval_not_needed` fica só nas decisões gravadas antes.
 
 **A rota do clique.** `POST /api/decide` continua no motor, sem tela que a chame: tirá-la exigiria
 apagar os casos de clique dos testes de portão (`test/credencial-no-texto.test.js`,
@@ -324,7 +324,7 @@ aprovar. As chaves `aguardarCiParaAprovar` ("CI obrigatório antes da aprovaçã
 preferências; num `config.json` antigo são descartadas na carga.
 
 - **Para começar**: o lançamento automático não lê os checks (`bloqueiaAutomatico`,
-  `lib/engine/skip-review.js`, só pergunta se gente já decidiu o head), e a recuperação da prova
+  `lib/engine/skip-review.js`, só pergunta se o pedido de revisão continua com a conta), e a recuperação da prova
   não pausa pelo CI.
 - **Para decidir**: o estado do CI não segura, não adia e não barra a decisão em via nenhuma.
   `shouldAutoApprove` não devolve motivo do CI, a lacuna do CI nunca é exigida
@@ -344,8 +344,8 @@ merge, e por isso o card da aprovação avisa.
 **A espera gravada antes.** A pendência com a marca `esperaCi` que uma versão anterior deixou no
 `decisions.json` termina sozinha (`aprovarQuandoOCiFechar`, `lib/engine/espera-ci.js`), uma leitura
 por ciclo, sem olhar o CI: o head continua conferido (head diferente larga a espera e marca a
-pendência como commit novo), o gate de consciência vale na hora do post (decisão de gente naquele
-commit resolve como `approval_not_needed`, sem postar), e a aprovação sai pelo `postReview`, com o
+pendência como commit novo; sem conseguir ler o head, nada sai), a decisão de outra pessoa naquele
+commit não dispensa a aprovação (22/12/2026), e ela sai pelo `postReview`, com o
 CI não verde como nota no card. O pedido de mudanças que esperava o CI não sai.
 
 O check obrigatório herdado da base continua sem peso: ver [Check herdado da base](#check-herdado-da-base).
@@ -512,7 +512,7 @@ que aprova sozinha, `reviewRoundsMode` diferente de `enforce` e a origem do dono
 técnica roda antes e só deixa passar o veredito aprovado, com regras que rodaram: achado fora dos
 herdados, a falha dela, regra reprovada sem achado ou regra de julgamento pendente que bloquearia
 no caminho normal abre a sessão. O PR da
-própria conta, a decisão de gente no head e a label de outra conta encerram sem postar; o head que
+própria conta encerra sem postar; o head que
 andou marca `stale_head`; o dedup por head e todos os portões de `postReview` valem. A publicação
 técnica aceita o APPROVE só pela prova da memória do motor (`syncPorHeranca`, com a marca
 `ORIGEM_SYNC_POR_HERANCA`, sem relatório e no mesmo commit).
@@ -634,30 +634,52 @@ desfecho sem mesa, sem o texto do modelo ([A decisão sem mesa](#a-decisão-sem-
 
 O prompt da sessão pede o texto certo; estas travas são a garantia, porque não dependem do modelo.
 
-## Um Farol por PR
+## Revisão independente de terceiros
 
-Outras pessoas do time rodam o próprio Farol. O sinal de "estou revisando" é a label
-`<conta>:revisando` no PR.
+Decisão do dono de 22/12/2026: o Farol desconsidera a revisão de terceiros. Marcada (com o pedido
+de revisão à conta), a conta revisora faz a revisão dela, independente do que outra pessoa ou
+outra conta já fez no PR.
+
+O sinal de "estou revisando" continua sendo a label `<conta>:revisando` no PR.
 
 **A label própria** entra no primeiro evento da sessão ou 15 segundos depois da admissão, o que
 vier primeiro (`armarLabelTardia`, `lib/engine/label-tardia.js`, com `TEMPOS.LABEL_APOS_SPAWN_MS`),
 e sai no fim da sessão. A sessão que morre nos primeiros segundos não chega a marcar o PR. A
 remoção que falha é tentada de novo a cada ciclo (`lib/engine/labels-a-tirar.js`).
 
-**Saída de cena** (`lib/engine/skip-review.js`): ver a label de outra conta tira o PR do caminho
-automático naquele head, de forma durável, sem postar nada no PR. A saída caduca quando a outra
-pessoa ficou sem a label e sem review naquele head (`standDownCaducou`), e é largada em commit
-novo. Sem a lista de reviews, não caduca.
+**A label de outra conta não segura.** Até 22/12/2026 valia o "um Farol por PR" (a saída de cena,
+de 20/08/2026): ver a label de outra conta tirava o PR do caminho automático naquele head, de
+forma durável. Hoje a label de outra conta é só informação: o motor a lê do que o ciclo já trouxe
+(`outrosRevisando`, `lib/engine/skip-review.js`, com a caducidade da label esquecida) e manda a
+lista para a tela, e nenhum caminho a consulta para decidir. A âncora que a versão anterior
+gravava (`skip-comentado.json`) não é mais carregada: o arquivo que sobrou no disco é inerte.
 
-**Gente já decidiu o head** (`bloqueadoPorHistorico`, na mesma `bloqueiaAutomatico`): aprovação ou
-pedido de mudanças de uma pessoa no head ativo segura a rodada automática. Conta de ferramenta não
-é pessoa. A exceção é o pedido automático desta conta aberto em commit anterior, quando só há
-aprovações: a rodada roda para retirá-lo. Falta de dado não bloqueia.
+**A decisão de outra pessoa no head não segura.** Até 22/12/2026 valia o gate de consciência (de
+28/08/2026, `bloqueadoPorHistorico`): aprovação ou pedido de mudanças de uma pessoa no head ativo
+segurava a rodada automática e dispensava a aprovação. Hoje nenhum gate de fila lê os reviews de
+outras contas: a fila automática, a rodada de commit novo, a retentativa e o Revisar tudo revisam o
+PR, o desfecho sem mesa e o reenvio postam, e o APPROVE ou o REQUEST_CHANGES da conta sai mesmo em
+head que outra pessoa já decidiu.
 
-O clique em Revisar atravessa os dois (`pr.manual`).
+**A exceção que ficou: a conferência de objeções da avaliação técnica.** É portão do `postReview`,
+e não gate de fila. No repositório com avaliação técnica e relatório com `humanReviewFingerprint`,
+a publicação (`lib/technical-review/publication.js`, `contextoMudou`) lê os reviews e os
+comentários do PR (`readReviewSnapshot`, `lib/technical-review/reviews.js`) e compara com o que a
+sessão leu. O pedido de mudanças, o review comentado com texto ou o comentário de linha que uma
+pessoa publica depois dessa leitura recusa o APPROVE (`blocked: 'technical_review'`, "histórico
+de objeções mudou depois da revisão") e pede análise nova, que lê a objeção e decide sozinha em
+seguida. Ferramenta, aprovação e review dispensado não contam como objeção. Os mesmos reviews
+entram no prompt da avaliação técnica (`lib/technical-review/runtime.js`). Travado em
+`test/objecoes-novas.test.js`.
 
-**Limite conhecido:** dois Faróis que começam no mesmo instante não se veem, e os dois revisam. A
-label reduz duplicata; não é trava distribuída.
+**O que continua segurando o automático** é o pedido de revisão retirado
+(`lib/engine/pedido-de-revisao.js`, na `bloqueiaAutomatico` e na boca da sessão): conta que não
+está mais marcada não revisa sozinha. O clique em Revisar atravessa (`pr.manual`). O resto não
+mudou: PR da própria conta, instância isolada, dedup por head da própria conta, head que andou, PR
+fechado ou mesclado, as regras por organização e autor, o automático desligado e todos os portões
+de `postReview`.
+
+Travado em `test/revisao-independente-de-terceiros.test.js`, caminho por caminho.
 
 ## Re-revisão automática
 
@@ -669,8 +691,7 @@ Depois de um review da conta, commit novo no PR abre rodada nova sem clique. Há
 
 As travas que seguram qualquer rodada automática estão em `travaDoRound`, e cada uma tem motivo
 nomeado para o card: PR em rascunho; revisão automática desligada para aquele PR (a conta, ou a
-regra por organização e autor); conta sem token; revisão estacionada; outra
-pessoa revisando; saída de cena registrada; PR em conflito com a base.
+regra por organização e autor); conta sem token; revisão estacionada; PR em conflito com a base.
 
 Entre as travas e o relógio, `explicaReRound` ainda segura em três casos: retry pós-falha
 pendente para o PR (quem relança é o retry); pendência viva que não é `stale_head` (uma espera

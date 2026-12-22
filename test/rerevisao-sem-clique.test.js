@@ -6,7 +6,8 @@
 //      de re-revisão só lia APPROVED e CHANGES_REQUESTED, caía em indeterminado e nunca
 //      relançava. Cinco PRs na semana, inclusive um mergeado com o pedido aberto;
 //   2. pendência na mesa + commit novo: congelava até o seu clique;
-//   3. saída de cena valia para o PR inteiro, não para o commit em que nasceu.
+//   3. saída de cena valia para o PR inteiro, não para o commit em que nasceu. (A saída de cena
+//      saiu inteira em 22/12/2026, decisão do dono: a label de outra conta não segura mais.)
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -18,8 +19,7 @@ const { Engine } = await import('../server.js');
 const io = (await import('../lib/io.js')).default;
 const { TEMPOS } = await import('../lib/constants.js');
 const { marcarCommitNovo } = await import('../lib/engine/pendencia-commit-novo.js');
-const { observarHead, largarSeHeadMudou } = await import('../lib/engine/head-novo.js');
-const skip = await import('../lib/engine/skip-review.js');
+const { observarHead } = await import('../lib/engine/head-novo.js');
 
 const runReal = io.run;
 after(() => {
@@ -43,7 +43,6 @@ function engineBase() {
   e.decisions = { pending: [], resolved: [] };
   e.autoReviewParked = new Set();
   e.retryAfterNet = new Map();
-  e.skipComentado = {};
   e.config = {};
   e.accountForPr = () => 'eu';
   e.autoReviewFor = () => true;
@@ -57,7 +56,6 @@ function engineBase() {
   e.log = (nivel, msg) => { e.logs.push(`${nivel} ${msg}`); };
   e.salvos = 0;
   e.saveDecisions = () => { e.salvos++; };
-  e.saveSkipComentado = () => { e.salvos++; };
   return e;
 }
 
@@ -165,43 +163,24 @@ test('2: o reconcilePending de cada ciclo faz a marcação, sem clique', async (
   assert.equal(e.decisions.pending[0].blockedHead, H2);
 });
 
-/* ---------- 3. saída de cena presa ao commit ---------- */
+/* ---------- 3. a âncora antiga de saída de cena não segura (22/12/2026) ---------- */
 
-test('3: commit novo libera a saída de cena, inclusive a co-assinada; mesmo head ou sem prova, não', () => {
-  for (const reg of [{ head: H1, quem: ['ana'] }, { head: H1, quem: ['ana'], coAssinado: true }]) {
+test('3: âncora de saída de cena de versão anterior, no mesmo commit ou em outro, não segura a re-revisão', async () => {
+  for (const head of [H1, H2]) {
     const e = engineBase();
-    e.skipComentado[KEY] = reg;
-    assert.equal(largarSeHeadMudou(e, KEY, H2), true);
-    assert.equal(e.skipComentado[KEY], undefined);
-    assert.equal(e.salvos, 1);
-    assert.ok(e.toasts.some((t) => /chegou commit novo depois que saí de cena/.test(t)));
-  }
-  for (const [reg, head] of [[{ head: H1 }, H1], [{ head: '' }, H2], [{ head: H1 }, '']]) {
-    const e = engineBase();
-    e.skipComentado[KEY] = reg;
-    assert.equal(largarSeHeadMudou(e, KEY, head), false);
-    assert.ok(e.skipComentado[KEY]);
+    e.skipComentado = { [KEY]: { head, quem: ['ana'] } };
+    e.panorama[0].labels = ['ana:revisando'];
+    e.staleForReview = async () => ({ stale: true, head: H2, lastState: 'CHANGES_REQUESTED' });
+    await e.refreshStaleStates(QUIETO);
+    assert.deepEqual(e.headQuietoDesde[KEY], { head: H2, at: QUIETO });
+    assert.equal(e.reReviewTargets(semInflight, AGORA).length, 1, head);
   }
 });
 
-test('3: o PR da fila com saída de cena volta sem ler review nenhum quando o commit mudou', async () => {
+test('3: o refresh do ciclo carimba o relógio de PR quieto e a re-revisão vale', async () => {
   const e = engineBase();
-  e.skipComentado[KEY] = { head: H1, quem: ['ana'] };
-  let chamadas = 0;
-  io.run = async () => { chamadas++; return { ok: false, code: 1, stdout: '', stderr: '' }; };
-  try {
-    assert.equal(await skip.seguirForaDeCena(e, PR, e.skipComentado[KEY], H2), false);
-  } finally { io.run = runReal; }
-  assert.equal(chamadas, 0);
-  assert.equal(e.skipComentado[KEY], undefined);
-});
-
-test('3: o PR que eu revisei sai do saiu_de_cena no refresh do ciclo e a re-revisão volta a valer', async () => {
-  const e = engineBase();
-  e.skipComentado[KEY] = { head: H1, quem: ['ana'] };
   e.staleForReview = async () => ({ stale: true, head: H2, lastState: 'CHANGES_REQUESTED' });
   await e.refreshStaleStates(QUIETO);
-  assert.equal(e.skipComentado[KEY], undefined);
   assert.deepEqual(e.headQuietoDesde[KEY], { head: H2, at: QUIETO }, 'o relógio de PR quieto segue carimbado como antes');
   assert.equal(e.reReviewTargets(semInflight, AGORA).length, 1);
 });

@@ -1,6 +1,8 @@
 // Quem o Farol revisa sozinho, conferido na boca da sessão (05/11/2026). Medido em 225 revisões:
 // 15 rodaram com o pedido já removido pelo autor (tenant-company#276: removido às 23:56, aprovado às
 // 00:33), e 81 em head que já tinha decisão de gente. O PR pode mudar enquanto espera a vez na fila.
+// Desde 22/12/2026 (decisão do dono) só o pedido retirado recusa na boca: a decisão de outra pessoa
+// no head não entra na conta, e a conta marcada revisa de forma independente.
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -19,8 +21,10 @@ const runReal = io.run;
 let gh;
 let sessoes;
 let postados;
+let leiturasAlheias;
 io.run = async (_cmd, args) => {
   const sub = (args || []).join(' ');
+  if (/pulls\/\d+\/reviews/.test(sub) && sub.includes('!= "eu"')) leiturasAlheias += 1;
   if (/pulls\/\d+\/reviews --input/.test(sub)) { postados += 1; return { ok: true, code: 0, stdout: '{"id":1}', stderr: '' }; }
   if (sub.includes('--json reviewRequests,reviews')) {
     if (gh.leituraFalha) return { ok: false, code: 1, stdout: '', stderr: 'HTTP 502' };
@@ -48,6 +52,7 @@ after(() => {
 beforeEach(() => {
   sessoes = 0;
   postados = 0;
+  leiturasAlheias = 0;
   gh = { pedidos: [{ __typename: 'User', login: 'eu' }], meusReviews: [], alheios: [], leituraFalha: false };
 });
 
@@ -121,12 +126,23 @@ for (const [nome, marcas] of [['clique', { manual: true, requested: false }], ['
   });
 }
 
-test('decisão de gente no head enquanto esperava na fila: não abre sessão', async () => {
+test('decisão de gente no head enquanto esperava na fila: a conta marcada revisa do mesmo jeito (22/12/2026)', async () => {
+  for (const state of ['APPROVED', 'CHANGES_REQUESTED']) {
+    sessoes = 0;
+    gh.alheios = [{ quem: 'ana', tipo: 'User', state, commit_id: HEAD }];
+    await motor().runOneHeadless(PR(7), 'eu');
+    assert.equal(sessoes, 1, state);
+  }
+  assert.equal(leiturasAlheias, 0, 'os reviews de outras contas nem são lidos');
+});
+
+test('decisão de gente no head e pedido retirado: o pedido continua segurando', async () => {
   gh.alheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
+  gh.pedidos = [];
   const e = motor();
-  await e.runOneHeadless(PR(7), 'eu');
+  await e.runOneHeadless(PR(20), 'eu');
   assert.equal(sessoes, 0);
-  assert.equal(e.seen.has('acme/app#7'), false, 'o PR segue elegível para a fila');
+  assert.equal(e.seguradoPorGente.get('acme/app#20').motivo, 'pedido_retirado');
 });
 
 test('decisão só do acrity no head: segue revisando', async () => {
@@ -165,8 +181,8 @@ test('retentativa de PR cujo pedido saiu morre em vez de relançar a cada ciclo'
   assert.equal(e.retryAfterNet.has('acme/app#12'), false);
 });
 
-test('rodada automática segurada na boca solta a âncora', async () => {
-  gh.alheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
+test('rodada automática segurada na boca (pedido retirado) solta a âncora', async () => {
+  gh.pedidos = [];
   const e = motor();
   e.reReviewLaunched = { 'acme/app#13': { head: HEAD, rodadas: 1 } };
   await e.runOneHeadless(PR(13, { requested: true, rodadaAutomatica: true }), 'eu');
@@ -181,7 +197,9 @@ test('comando e admin atravessam a decisão de gente na boca', async () => {
   assert.equal(sessoes, 2);
 });
 
-test('rodada liberada só para retirar o meu pedido não aprova por cima de quem já decidiu', async () => {
+// Até 22/12/2026 a rodada que tinha pedido automático meu anterior não aprovava por cima de quem
+// já tinha decidido o commit (`approval_not_needed`). Hoje o parecer próprio sai.
+test('rodada com pedido automático meu anterior aprova mesmo com outra pessoa já tendo aprovado o commit', async () => {
   gh.alheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
   const e = motor();
   e.decisions.resolved = [{ key: 'acme/app#16', headSha: 'c'.repeat(40), status: 'auto_rejected', pr: { account: 'eu' } }];
@@ -189,8 +207,10 @@ test('rodada liberada só para retirar o meu pedido não aprova por cima de quem
   gh.meusReviews = [{ author: { login: 'eu' }, state: 'CHANGES_REQUESTED' }];
   await e.runOneHeadless(PR(16), 'eu');
   assert.equal(sessoes, 1, 'a rodada roda');
-  assert.equal(postados, 0, 'nada de APPROVE');
-  assert.equal(decisoesResolvidas(e).find((d) => d.key === 'acme/app#16' && d.status === 'approval_not_needed')?.action, 'skip');
+  assert.equal(postados, 1, 'o APPROVE próprio sai');
+  const d = decisoesResolvidas(e).find((x) => x.key === 'acme/app#16' && x.headSha === HEAD);
+  assert.equal(d?.status, 'auto_approved');
+  assert.equal(decisoesResolvidas(e).some((x) => x.status === 'approval_not_needed'), false);
 });
 
 test('fila: PR segurado não gasta gh enquanto o updatedAt não muda', async () => {
@@ -210,15 +230,16 @@ test('fila: PR segurado não gasta gh enquanto o updatedAt não muda', async () 
   } finally { io.run = run; }
 });
 
-test('PR com pedido automático meu não fica na memória: o staleInfo pode ainda não ter chegado', async () => {
+test('fila: aprovação de outra pessoa no head não segura, com ou sem pedido automático meu anterior', async () => {
   gh.alheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
-  gh.meusReviews = [{ author: { login: 'eu' }, state: 'CHANGES_REQUESTED' }];
   const e = motor();
-  e.decisions.resolved = [{ key: 'acme/app#18', headSha: 'c'.repeat(40), status: 'auto_rejected', pr: { account: 'eu' } }];
   const pr = PR(18, { requested: true, updatedAt: '2026-11-05T10:00:00Z' });
-  assert.equal(await e.bloqueiaAutomatico(pr), true, 'sem staleInfo ainda: segura neste passo');
-  e.staleInfo = { 'acme/app#18': { stale: true, head: HEAD, lastState: 'CHANGES_REQUESTED' } };
-  assert.equal(await e.bloqueiaAutomatico(pr), false, 'no mesmo updatedAt, a rodada que retira roda');
+  assert.equal(await e.bloqueiaAutomatico(pr), false);
+  gh.meusReviews = [{ author: { login: 'eu' }, state: 'CHANGES_REQUESTED' }];
+  e.decisions.resolved = [{ key: 'acme/app#18', headSha: 'c'.repeat(40), status: 'auto_rejected', pr: { account: 'eu' } }];
+  assert.equal(await e.bloqueiaAutomatico(pr), false);
+  assert.equal(leiturasAlheias, 0);
+  assert.equal(e.seguradoPorGente?.has?.('acme/app#18') || false, false, 'nenhum registro de segurado');
 });
 
 test('clique em PR segurado: a recuperação da rodada admitida não é barrada pela memória', async () => {

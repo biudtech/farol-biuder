@@ -94,7 +94,7 @@ describe('fila sem PR repetido na tela', () => {
   });
 
   it('o PR de De fora sai da Fila e da espera, e por isso da contagem do topo', () => {
-    const deFora = [{ key: 'A/B#2', motivo: 'decisao_de_gente' as const, detalhe: {} }, { key: 'c/d#4', motivo: 'ignorado' as const, detalhe: {} }];
+    const deFora = [{ key: 'A/B#2', motivo: 'pedido_retirado' as const, detalhe: {} }, { key: 'c/d#4', motivo: 'ignorado' as const, detalhe: {} }];
     const r = fatiarFila([pr('a/b#1'), pr('a/b#2'), pr('a/b#3')], [pr('c/d#4'), pr('c/d#5')], [], deFora);
     expect(r.fila.map((p) => p.key)).toEqual(['a/b#1', 'a/b#3']);
     expect(r.emEspera.map((p) => p.key)).toEqual(['c/d#5']);

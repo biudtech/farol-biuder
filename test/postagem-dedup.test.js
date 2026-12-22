@@ -56,7 +56,6 @@ function motor() {
   e.saveDecisions = () => { };
   e.pushState = () => { };
   e.writeMemory = () => { };
-  e.skipComentado = {};
   return e;
 }
 

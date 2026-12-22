@@ -37,7 +37,6 @@ function engineBase() {
   e.token = 'tok-eu';
   e.log = () => { };
   e.prState = async () => 'OPEN';
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   return e;
 }
 const prDe = (key) => ({ key, url: `https://github.com/${key.replace('#', '/pull/')}` });

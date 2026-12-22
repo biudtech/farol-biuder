@@ -24,7 +24,7 @@ function engineBase() {
   const e = Object.create(Engine.prototype);
   Object.assign(e, {
     staleInfo: {}, headQuietoDesde: {}, reReviewLaunched: {}, decisions: { pending: [], resolved: [] },
-    autoReviewParked: new Set(), parkedMotivos: {}, retryAfterNet: new Map(), skipComentado: {},
+    autoReviewParked: new Set(), parkedMotivos: {}, retryAfterNet: new Map(),
     headlessQueue: [], activeReviews: new Map(), queue: [], config: {}, seen: new Set(),
     accountForPr: () => 'revisora', autoReviewFor: () => true, tokenFor: () => 'tok',
     outrosRevisando: () => [], ghEnv: () => ({}), log: () => {},

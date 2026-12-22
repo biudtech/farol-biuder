@@ -53,7 +53,6 @@ function motor() {
   e.ghEnv = () => ({});
   e.activeReviews = new Map();
   e.headQuietoDesde = {};
-  e.skipComentado = {};
   e.pushbackScanned = {};
   e.pushbacks = {};
   e.reviewActions = () => Object.fromEntries(PRS('').map((p) => [p.key, { kind: 'request_changes' }]));

@@ -87,7 +87,6 @@ function motor() {
   e.headSha = async () => HEAD;
   e.prState = async () => 'OPEN';
   e.prEstadoELabels = async () => ({ estado: 'OPEN', labels: [] });
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: HEAD, quem: [], decisivos: [] });
   e.bloqueadoPorChecks = async () => ({ faltando: [], herdados: [], verifiedHead: HEAD });
   e.myReviewStates = async () => [];
   e.sessoes = 0;
@@ -177,16 +176,27 @@ test('achado técnico só nos herdados não impede', async () => {
   assert.equal(decisao(e, 15).caminho, 'sync_por_heranca_sem_sessao');
 });
 
-test('PR da própria conta, gente no head e label de outra conta: encerra sem postar', async () => {
+test('PR da própria conta: encerra sem postar', async () => {
   const propria = motor();
   cenario.numero = 16;
   await propria.runHeadlessReview({ ...PR(16), author: 'eu' });
   assert.equal(propria.sessoes, 0);
-  const gente = await revisar(17, (m) => { m.bloqueadoPorHistorico = async () => ({ bloqueado: true, head: HEAD, quem: ['ana'], decisivos: [] }); });
-  assert.equal(gente.sessoes, 0);
-  const label = await revisar(18, (m) => { m.prEstadoELabels = async () => ({ estado: 'OPEN', labels: ['outra:revisando'] }); });
-  assert.equal(decisao(label, 18).status, 'not_posted');
   assert.equal(envios.length, 0);
+});
+
+// Regra de 22/12/2026 (decisão do dono): a revisão de terceiros não entra na conta.
+test('label de outra conta não segura: a aprovação sem sessão sai', async () => {
+  const label = await revisar(18, (m) => { m.prEstadoELabels = async () => ({ estado: 'OPEN', labels: ['outra:revisando'] }); });
+  assert.equal(label.sessoes, 0);
+  assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
+  assert.equal(decisao(label, 18).status, 'auto_approved');
+});
+
+test('a revisão cancelada encerra sem postar', async () => {
+  const e = await revisar(19, (m) => { m.autoReviewParked.add('acme/api#19'); m.parkedMotivos['acme/api#19'] = { tipo: 'cancelado' }; });
+  assert.equal(e.sessoes, 0);
+  assert.equal(envios.length, 0);
+  assert.equal(decisao(e, 19).status, 'not_posted');
 });
 
 test('head que andou: pendente com stale_head', async () => {

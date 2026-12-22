@@ -211,8 +211,10 @@ Os motivos e onde cada um nasce:
   antes de abrir é a mesma regra do vigia (`decidir`), feita uma vez depois das fontes e do card:
   abandonar grava o motivo no registro de abandonos do vigia e cai no mesmo tratamento
   (`tratarAbandonoDoVigia`), sem sessão. Leitura que falha nunca abandona;
-- `pedido_retirado` e `decisao_de_gente`: a recusa na boca da sessão (`lib/engine/skip-review.js`)
-  e a retentativa segurada por gente no head ou pelo pedido retirado (`review-retry.js`);
+- `pedido_retirado`: a recusa na boca da sessão (`lib/engine/skip-review.js`) e a retentativa
+  segurada pelo pedido retirado (`review-retry.js`). O motivo `decisao_de_gente` deixou de ser
+  registrado em 22/12/2026 (o Farol desconsidera a revisão de terceiros); as ocorrências antigas
+  continuam sendo lidas;
 - `label_retirada` e `cancelada_por_voce`: o estacionamento (`estacionar`, `lib/engine/review.js`);
 - `sessao_caiu`: a queda passageira que vai ao retry (`registrarFalhaDaRevisao`,
   `lib/engine/falhas.js`, quando o `runOneHeadless` decide que ainda há tentativa), com a `classe`
@@ -238,7 +240,7 @@ saem), pela mesma fila do que o banco recusou (`telemetria-pendentes.js`, assunt
 ocorrência escreve também uma linha INFO no `farol.log` ("revisão de dono/repo#64 terminou sem
 publicar: ... (origem: clique, sessão a-...)"), o motivo de uma decisão que alguém vai perguntar
 depois, que o invariante 3 permite. Os eventos que já têm linha própria (o WARN da queda, o ERROR
-do esgotado e da falha permanente, o INFO do automático segurado por gente) não ganham uma
+do esgotado e da falha permanente, o INFO do automático segurado pelo pedido retirado) não ganham uma
 segunda. A resposta sem o campo `ocorrencias` (motor anterior a este registro) não mostra a seção. O registro nunca lança. A tela de Consumo as mostra na seção
 "Revisões que não publicaram", pelo período e pelo repositório escolhidos.
 

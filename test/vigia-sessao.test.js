@@ -202,7 +202,6 @@ function engineDeWorker(motivo) {
   e.accountForPr = () => 'conta';
   e.token = 'tok';
   e.prState = async () => 'OPEN';
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.runHeadlessReview = async () => {
     e.abandonosDeSessao = new Map([[PR.key, motivo]]);
     throw Object.assign(new Error('cancelada'), { cancelled: true });

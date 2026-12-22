@@ -131,7 +131,6 @@ test('o ciclo lança a revisão automática do perfil que passou do teto antigo,
   e.scanPushbacks = async () => { };
   e.schedule = () => { };
   e.saveSeen = () => { };
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.bloqueadoPorChecks = async () => ({ bloqueado: false, faltando: [] });
   e.searchPRs = async () => [{ ...PR }];
   const lancados = [];

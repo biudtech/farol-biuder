@@ -6,7 +6,7 @@ import { criteriaFixture } from './helpers/criteria-fixture.js';
 // dono de 17/11/2026: o revisor nunca espera o CI, nem para começar nem para aprovar. Agora a prova
 // é a de que o CI não segura nada (a aprovação sai na hora, com o estado da pipe como nota no app)
 // e a de que a espera gravada antes termina sozinha (lib/engine/espera-ci.js): a aprovação sai pelo
-// caminho de sempre, nunca em head que a sessão não leu, e o gate de consciência vale na hora do post.
+// caminho de sempre, nunca em head que a sessão não leu. A revisão de terceiros não entra na conta (22/12/2026).
 // Dependência em aberto é ressalva, e a política da conta decide.
 import os from 'node:os';
 import path from 'node:path';
@@ -40,7 +40,8 @@ io.run = async (_cmd, args) => {
     envios.push(JSON.parse(fs.readFileSync(args[args.indexOf('--input') + 1], 'utf8')));
     return { ok: true, code: 0, stdout: '{"id":1}', stderr: '' };
   }
-  // reviews dos OUTROS (gate de consciência): o jq filtra por login diferente do meu
+  // reviews dos OUTROS: o jq filtra por login diferente do meu. Desde 22/12/2026 ninguém os lê,
+  // e o contador prova isso
   if (/pulls\/\d+\/reviews/.test(sub) && sub.includes('!= "eu"')) {
     leiturasDeReviewsAlheios++;
     return { ok: true, code: 0, stdout: JSON.stringify(gh.reviewsAlheios), stderr: '' };
@@ -313,25 +314,24 @@ test('a postagem falhou depois do CI verde: passageira vai para o reenvio de sem
   assert.deepEqual(f.eventos, []);
 });
 
-/* ---------- gate de consciência na hora do post atrasado (30/09/2026) ----------
-   A regra de bloqueadoPorHistorico (skip-review.js) só era consultada ao LANÇAR a revisão
-   automática. Com a espera do CI passam minutos ou horas entre a revisão e o post, e uma
-   pessoa pode ter pedido mudanças naquele commit: a aprovação sairia por cima. A mesma
-   função é consultada de novo, só no instante do post (CI verde, head igual). */
+/* ---------- a revisão de terceiros na hora do post atrasado ----------
+   De 30/09/2026 a 22/12/2026 a espera do CI consultava de novo, no instante do post, se uma
+   pessoa tinha decidido aquele commit (e desde 05/11/2026 dispensava a aprovação). A decisão
+   do dono de 22/12/2026 tirou a regra: o Farol desconsidera a revisão de terceiros, e a
+   aprovação sai pelos portões de sempre. O que continua é a conferência do head. */
 const VERDE = () => [check('test', 'SUCCESS'), check('audit', 'SUCCESS')];
 const review = (quem, state, extra = {}) => ({ quem, tipo: 'User', state, commit_id: HEAD, ...extra });
 
-// Regra de 05/11/2026: decisão de gente no head dispensa a aprovação automática; nada vai para a mesa.
-test('uma pessoa pediu mudanças no mesmo commit durante a espera: nada é postado, sem mesa', async () => {
+test('uma pessoa pediu mudanças no mesmo commit durante a espera: a aprovação sai, e os reviews dela nem são lidos', async () => {
   const e = await emEspera(20);
   gh.reviewsAlheios = [review('ana', 'CHANGES_REQUESTED')];
   leiturasDeReviewsAlheios = 0;
   gh.rollup = VERDE();
   assert.equal(await e.varrerEsperas(), 1);
-  assert.equal(leiturasDeReviewsAlheios, 1);
-  assert.equal(envios.length, 0);
+  assert.equal(leiturasDeReviewsAlheios, 0);
+  assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
   assert.equal(pendente(e, 20), undefined);
-  assert.equal(resolvida(e, 20).status, 'approval_not_needed');
+  assert.equal(resolvida(e, 20).status, 'auto_approved');
   assert.equal(e.eventos.some(([tipo]) => tipo === 'needs-decision'), false, 'nada vai para a mesa');
 });
 
@@ -344,29 +344,28 @@ test('review de ferramenta (acrity) durante a espera não é pessoa: a aprovaç�
   assert.equal(resolvida(e, 21).status, 'auto_approved');
 });
 
-test('uma aprovação de pessoa dispensa a automática, sem mesa', async () => {
+test('uma aprovação de pessoa no mesmo commit não dispensa a automática: ela sai (22/12/2026)', async () => {
   const f = await emEspera(23);
   gh.rollup = VERDE();
   gh.reviewsAlheios = [review('ana', 'APPROVED')];
   assert.equal(await f.varrerEsperas(), 1, 'a espera se resolve');
-  assert.equal(envios.length, 0, 'nada postado');
+  assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
   assert.equal(pendente(f, 23), undefined, 'nada fica pendente');
-  const d = resolvida(f, 23);
-  assert.equal(d.status, 'approval_not_needed');
-  assert.match(textos(d)[0], /outra pessoa já decidiu este commit \(@ana\)/);
+  assert.equal(resolvida(f, 23).status, 'auto_approved');
   assert.equal(f.eventos.some(([tipo]) => tipo === 'needs-decision'), false);
   assert.equal(await f.varrerEsperas(), 0, 'e não volta a ler nada');
 });
 
-test('meu pedido automático aberto não faz a aprovação sair por cima de quem decidiu durante a espera', async () => {
+test('sem confirmar o head, a espera não posta: o próximo ciclo decide', async () => {
   const e = await emEspera(25);
-  e.decisions.resolved.push({ key: 'acme/app#25', headSha: HEAD_NOVO, status: 'auto_rejected', pr: { account: 'eu' } });
-  e.staleInfo = { 'acme/app#25': { stale: true, head: HEAD, lastState: 'CHANGES_REQUESTED' } };
   gh.rollup = VERDE();
-  gh.reviewsAlheios = [review('ana', 'APPROVED')];
-  assert.equal(await e.varrerEsperas(), 1);
-  assert.equal(envios.filter((p) => p.event === 'APPROVE').length, 0);
-  assert.equal(resolvida(e, 25).status, 'approval_not_needed');
+  e.headSha = async () => '';
+  assert.equal(await e.varrerEsperas(), 0);
+  assert.equal(envios.length, 0);
+  e.headSha = async () => { throw new Error('rede'); };
+  assert.equal(await e.varrerEsperas(), 0);
+  assert.equal(envios.length, 0);
+  assert.ok(pendente(e, 25), 'a pendência continua esperando');
 });
 
 test('pedido de mudanças em commit ANTERIOR não segura', async () => {
@@ -377,10 +376,11 @@ test('pedido de mudanças em commit ANTERIOR não segura', async () => {
   assert.equal(envios.length, 1);
 });
 
-test('a regra é a de skip-review.js, sem cópia: o espera-ci só chama bloqueadoPorHistorico', () => {
+test('a espera do CI não lê review de terceiro: só o head e os reviews da própria conta', () => {
   const fonte = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'engine', 'espera-ci.js'), 'utf8');
-  assert.match(fonte, /await engine\.bloqueadoPorHistorico\(pr\)/);
-  assert.doesNotMatch(fonte, /ehFerramenta|reviewsDeOutros\(/, 'nenhuma segunda versão da regra');
+  assert.doesNotMatch(fonte, /bloqueadoPorHistorico|ehFerramenta|reviewsDeOutros\(/);
+  assert.match(fonte, /await engine\.headSha\(pr\)/, 'a conferência do head continua');
+  assert.match(fonte, /engine\.myReviewStates\(pr, item\.headSha\)/, 'o dedup por head da própria conta continua');
 });
 
 // "dependência em aberto ... a conta que espera nas ressalvas não posta" saiu em 17/11/2026 com o

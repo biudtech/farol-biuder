@@ -290,20 +290,19 @@ test('falha passageira ao retirar com o APPROVE publicado: o APPROVE substitui o
   assert.deepEqual(eventos(), ['DISMISS', 'APPROVE'], 'a varredura não tenta retirar o que o APPROVE já substituiu');
 });
 
-test('retirada que falhou numa rodada dispensada pela decisão de gente fica marcada para a varredura', async () => {
+// Até 22/12/2026 a rodada com outra pessoa já tendo decidido o commit só retirava o pedido e não
+// aprovava por cima (`approval_not_needed`). Decisão do dono daquele dia: a revisão de terceiros
+// não entra na conta, e o parecer próprio sai.
+test('rodada com aprovação de outra pessoa no head retira o pedido e publica o APPROVE próprio', async () => {
   const e = motor();
   await rodadaQuePede(e, 18);
   sessaoQueResolve(e);
   gh.alheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
   e.staleInfo = { [KEY(18)]: { stale: true, head: HEAD, lastState: 'CHANGES_REQUESTED' } };
-  gh.retiradaFalha = 'HTTP 502';
   await e.runHeadlessReview(PR(18));
-  assert.deepEqual(eventos(), ['DISMISS'], 'tentou retirar e não aprovou por cima');
-  const item = decisoesResolvidas(e).find((d) => d.key === KEY(18) && d.status === 'approval_not_needed');
-  assert.equal(item.retiradaPendente?.head, HEAD);
-  gh.retiradaFalha = '';
-  await e.varrerEsperas();
-  assert.deepEqual(eventos(), ['DISMISS', 'DISMISS']);
+  assert.deepEqual(eventos(), ['DISMISS', 'APPROVE']);
+  assert.ok(decisoesResolvidas(e).find((d) => d.key === KEY(18) && d.status === 'auto_approved'));
+  assert.equal(decisoesResolvidas(e).some((d) => d.status === 'approval_not_needed'), false);
 });
 
 test('head que andou durante a sessão segura a retirada', async () => {

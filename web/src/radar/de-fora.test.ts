@@ -1,11 +1,6 @@
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { PrDeFora } from '@/contratos/de-fora';
-import { VALIDADE_DA_LABEL_HORAS, agruparPorMotivo, fraseDoMotivo } from './de-fora';
-
-const RAIZ = path.resolve(import.meta.dirname, '../../..');
-const HORA_MS = 3600 * 1000;
+import { agruparPorMotivo, fraseDoMotivo } from './de-fora';
 
 const FUSO = 'UTC';
 // 19/11/2026 18:30 em UTC
@@ -16,53 +11,6 @@ function item(extra: Partial<PrDeFora> & Pick<PrDeFora, 'motivo'>): PrDeFora {
 }
 
 describe('a frase de cada motivo de De fora', () => {
-  it('decisão de gente: quem aprovou o commit, com o head e a hora, e volta no próximo commit', () => {
-    const f = fraseDoMotivo(item({
-      motivo: 'decisao_de_gente', head: '30438ba4c0ffee', quem: ['bia'],
-      detalhe: { decisivos: [{ quem: 'bia', estado: 'APPROVED', em: '2026-11-19T18:30:00Z' }] },
-    }), FUSO);
-    expect(f).toEqual({
-      tom: 'ok',
-      titulo: 'bia aprovou este commit',
-      detalhe: 'bia aprovou o head 30438ba em 19/11, 18:30. O Farol não revisa por cima.',
-      volta: 'Volta à fila no próximo commit.',
-    });
-  });
-
-  it('decisão de gente: pediu mudanças, e mais de uma pessoa', () => {
-    const f = fraseDoMotivo(item({
-      motivo: 'decisao_de_gente',
-      detalhe: { decisivos: [{ quem: 'caio', estado: 'CHANGES_REQUESTED' }, { quem: 'bia', estado: 'APPROVED', em: 'quebrado' }] },
-    }), FUSO);
-    expect(f.titulo).toBe('caio pediu mudanças neste commit');
-    expect(f.detalhe).toBe('caio pediu mudanças e bia aprovou neste commit. O Farol não revisa por cima.');
-  });
-
-  it('decisão de gente sem o detalhe: a frase genérica, sem inventar quem', () => {
-    expect(fraseDoMotivo(item({ motivo: 'decisao_de_gente' }), FUSO).titulo).toBe('Uma pessoa já revisou este commit');
-  });
-
-  it('outra conta: pela label, com quem e desde quando; pela saída de cena, no head', () => {
-    const label = fraseDoMotivo(item({ motivo: 'outra_conta', quem: ['carla'], desde: AS_18_30, detalhe: { fonte: 'label' } }), FUSO);
-    expect(label).toEqual({
-      tom: 'neutro',
-      titulo: 'Outra conta está revisando',
-      detalhe: 'O PR está com a label de revisão de carla desde 19/11, 18:30.',
-      volta: 'Volta sozinho se a label sair sem review naquele commit, ou depois de o Farol ver a label por 3 horas, quando ela vale como esquecida.',
-    });
-    const saida = fraseDoMotivo(item({ motivo: 'outra_conta', quem: ['carla', 'davi'], detalhe: { fonte: 'saida_de_cena' } }), FUSO);
-    expect(saida.titulo).toBe('Outra conta está revisando');
-    expect(saida.detalhe).toBe('carla e davi já estavam revisando este commit, e o Farol saiu de cena.');
-    expect(saida.volta).toBe('Volta à fila no próximo commit.');
-  });
-
-  it('a validade da label escrita na frase é a do motor (SINAL_REVISAO_TTL_MS)', async () => {
-    const { TEMPOS } = await import(/* @vite-ignore */ pathToFileURL(path.join(RAIZ, 'lib/constants.js')).href) as { TEMPOS: { SINAL_REVISAO_TTL_MS: number } };
-    expect(VALIDADE_DA_LABEL_HORAS * HORA_MS).toBe(TEMPOS.SINAL_REVISAO_TTL_MS);
-    const label = fraseDoMotivo(item({ motivo: 'outra_conta', quem: ['carla'], detalhe: { fonte: 'label' } }), FUSO);
-    expect(label.volta).toContain(`por ${TEMPOS.SINAL_REVISAO_TTL_MS / HORA_MS} horas,`);
-  });
-
   it('parado por falha: o motivo do motor, e volta sozinho com commit ou pedido novo', () => {
     const f = fraseDoMotivo(item({ motivo: 'estacionado', desde: AS_18_30, detalhe: { tipo: 'esgotado', motivo: 'card BT-848 ilegível.' } }), FUSO);
     expect(f).toEqual({
@@ -121,9 +69,9 @@ describe('a frase de cada motivo de De fora', () => {
 
 describe('a lista agrupada por motivo', () => {
   const itens = [
-    item({ key: 'a#1', motivo: 'decisao_de_gente' }),
+    item({ key: 'a#1', motivo: 'pedido_retirado' }),
     item({ key: 'a#2', motivo: 'ignorado' }),
-    item({ key: 'a#3', motivo: 'decisao_de_gente' }),
+    item({ key: 'a#3', motivo: 'pedido_retirado' }),
     item({ key: 'a#4', motivo: 'estacionado' }),
   ];
 

@@ -322,17 +322,17 @@ test('queda passageira no teto de tentativas: só sem_resultado, sem a interromp
   }
 });
 
-test('recusa na boca: pedido retirado e decisão de gente viram nao_iniciada', () => {
+// Até 22/12/2026 a decisão de gente no head também recusava na boca (motivo `decisao_de_gente`).
+test('recusa na boca: só o pedido retirado vira nao_iniciada', () => {
   const e = motorDeBolso();
-  assert.equal(registrarRecusaNaBoca(e, PR(60), true, null), true);
-  assert.equal(registrarRecusaNaBoca(e, PR(61), false, { bloqueado: true, head: HEAD, decisivos: [] }), true);
-  assert.equal(registrarRecusaNaBoca(e, PR(62), false, null), false);
+  assert.equal(registrarRecusaNaBoca(e, PR(60), true), true);
+  assert.equal(registrarRecusaNaBoca(e, PR(62), false), false);
   assert.deepEqual(e.ocorrenciasEmMemoria.map((o) => [o.ref, o.tipo, o.motivo]), [
-    ['acme/app#60', 'nao_iniciada', 'pedido_retirado'], ['acme/app#61', 'nao_iniciada', 'decisao_de_gente'],
+    ['acme/app#60', 'nao_iniciada', 'pedido_retirado'],
   ]);
 });
 
-test('retentativa segurada por gente no head ou com o PR mergeado: a entrada morre e fica a ocorrência', async () => {
+test('retentativa segurada pelo pedido retirado ou com o PR mergeado: a entrada morre e fica a ocorrência', async () => {
   const e = Object.assign(motorDeBolso(), {
     retryTargets: () => [PR(70), PR(71)], emit() { }, enqueueHeadless() { }, markSeen() { }, queue: [],
     prState: async (pr) => (pr.number === 70 ? 'MERGED' : 'OPEN'), bloqueiaAutomatico: async () => true,
@@ -342,7 +342,7 @@ test('retentativa segurada por gente no head ou com o PR mergeado: a entrada mor
   await repescarRetry(e, [], new Set());
   assert.equal(e.retryAfterNet.size, 0);
   assert.deepEqual(e.ocorrenciasEmMemoria.map((o) => [o.ref, o.motivo, o.origem]), [
-    ['acme/app#70', 'pr_mergeado', 'retentativa'], ['acme/app#71', 'decisao_de_gente', 'retentativa'],
+    ['acme/app#70', 'pr_mergeado', 'retentativa'], ['acme/app#71', 'pedido_retirado', 'retentativa'],
   ]);
 });
 

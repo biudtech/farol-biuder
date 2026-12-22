@@ -34,7 +34,6 @@ function engineBase() {
   e.accountForPr = (pr) => pr.account || 'eu';
   e.token = 't1';
   e.log = () => { };
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.resolveClaudeAuth = (u) => ({ kind: 'apikey', id: u === 'outra' ? 'kb' : 'ka', apiKey: 'sk-fixture', baseUrl: '' });
   e.prState = async () => 'OPEN';
   return e;

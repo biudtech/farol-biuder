@@ -29,7 +29,6 @@ function engineBase() {
   e.decisions = { pending: [], resolved: [] };
   e.autoReviewParked = new Set();
   e.retryAfterNet = new Map();
-  e.skipComentado = {};
   e.accountForPr = () => 'conta';
   e.autoReviewFor = () => true;
   e.tokenFor = () => 'tok';

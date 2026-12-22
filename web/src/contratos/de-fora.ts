@@ -13,9 +13,11 @@ import {
 } from './formas';
 import { mascararSegredos } from './segredos';
 
-// Os motivos, na ordem de precedência do motor (motivoDoPr, lib/engine/de-fora.js).
+// Os motivos, na ordem de precedência do motor (motivoDoPr, lib/engine/de-fora.js). Até
+// 22/12/2026 havia também `outra_conta` e `decisao_de_gente`: saíram com a regra (decisão do
+// dono: o Farol desconsidera a revisão de terceiros, e esses PRs o motor revisa sozinho).
 export const MOTIVOS_DE_FORA = [
-  'estacionado', 'outra_conta', 'decisao_de_gente', 'pedido_retirado', 'regra_manual', 'auto_desligado', 'ignorado',
+  'estacionado', 'pedido_retirado', 'regra_manual', 'auto_desligado', 'ignorado',
 ] as const;
 export type MotivoDeFora = (typeof MOTIVOS_DE_FORA)[number];
 
@@ -23,23 +25,11 @@ function ehMotivo(valor: unknown): valor is MotivoDeFora {
   return ehTexto(valor) && (MOTIVOS_DE_FORA as readonly string[]).includes(valor);
 }
 
-// Quem aprovou ou pediu mudanças no head, com o estado do GitHub (APPROVED, CHANGES_REQUESTED) e
-// o `submitted_at` do review, em ISO.
-export interface Decisivo {
-  quem: string;
-  estado?: string;
-  em?: string;
-}
-
 // O detalhe de cada motivo (deForaParaTela): o que não se aplica ao motivo fica ausente.
 export interface DetalheDeFora {
   // estacionado: o tipo da parada (parkedParaUi) e a mensagem, cortada pelo motor
   tipo?: string;
   motivo?: string;
-  // outra_conta: `saida_de_cena` (o comentário durável de outra conta) ou `label`
-  fonte?: string;
-  // decisao_de_gente
-  decisivos?: Decisivo[];
   // regra_manual: a origem da regra (politicaDeInicio, lib/engine/review-scope.js)
   source?: string;
   organization?: string;
@@ -58,30 +48,16 @@ export interface PrDeFora {
   // epoch em ms; ausente quando o motor manda null
   desde?: number;
   head?: string;
-  // outra_conta e decisao_de_gente: os logins de quem segura
-  quem?: string[];
 }
 
 const texto = (v: unknown): string | undefined => (ehTexto(v) && v ? v : undefined);
 const instante = (v: unknown): number | undefined => (ehNumero(v) && v > 0 ? v : undefined);
-
-function lerDecisivos(v: unknown): Decisivo[] | undefined {
-  if (!Array.isArray(v)) return undefined;
-  const lidos: Decisivo[] = [];
-  for (const d of v) {
-    if (!ehObjeto(d) || !texto(d.quem)) continue;
-    lidos.push(semAusentes({ quem: d.quem as string, estado: texto(d.estado), em: texto(d.em) }));
-  }
-  return lidos;
-}
 
 function lerDetalhe(motivo: MotivoDeFora, v: unknown): DetalheDeFora {
   if (!ehObjeto(v)) return {};
   switch (motivo) {
     // a mensagem da parada é erro do motor, que pode carregar stderr: a máscara passa por ela
     case 'estacionado': return semAusentes({ tipo: texto(v.tipo), motivo: texto(v.motivo) && mascararSegredos(v.motivo as string) });
-    case 'outra_conta': return semAusentes({ fonte: texto(v.fonte) });
-    case 'decisao_de_gente': return semAusentes({ decisivos: lerDecisivos(v.decisivos) });
     case 'regra_manual': return semAusentes({ source: texto(v.source), organization: texto(v.organization), author: texto(v.author) });
     default: return {};
   }
@@ -89,7 +65,6 @@ function lerDetalhe(motivo: MotivoDeFora, v: unknown): DetalheDeFora {
 
 const lerPrDeFora: LeitorDeItem<PrDeFora> = (v) => {
   if (!ehObjeto(v) || !texto(v.key) || !ehMotivo(v.motivo)) return undefined;
-  const quem = Array.isArray(v.quem) ? v.quem.filter((q): q is string => Boolean(texto(q))) : undefined;
   return semAusentes({
     key: v.key as string,
     motivo: v.motivo,
@@ -101,7 +76,6 @@ const lerPrDeFora: LeitorDeItem<PrDeFora> = (v) => {
     detalhe: lerDetalhe(v.motivo, v.detalhe),
     desde: instante(v.desde),
     head: texto(v.head),
-    quem: quem?.length ? quem : undefined,
   });
 };
 

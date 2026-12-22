@@ -33,7 +33,6 @@ function motor({ estados, head = HEAD }) {
   e.accountForPr = () => 'conta';
   e.token = 'tok';
   e.prState = async () => 'OPEN';
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.headSha = async () => head;
   e.myReviewStates = async () => estados;
   e.sessoes = 0;

@@ -16,7 +16,6 @@ test('decisão apenas na página seguinte impede sessão automática com a fonte
   e.log = () => {}; e.pushState = () => {};
   e.accountForPr = () => 'eu'; e.tokenFor = () => 'synthetic'; e.ghEnv = () => ({});
   e.prState = async () => 'OPEN'; e.headSha = async () => HEAD;
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, quem: [], decisivos: [] });
   let sessions = 0;
   e.runHeadlessReview = async () => { sessions++; };
   const first = Array.from({ length: 30 }, () => ({ state: 'COMMENTED', commit_id: 'b'.repeat(40), submitted_at: '2026-10-28T10:00:00Z' }));

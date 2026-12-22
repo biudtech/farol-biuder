@@ -648,8 +648,6 @@ function deForaDoCheio(agora: number): PrDeFora[] {
   };
   return [
     { ...base(60), motivo: 'estacionado', detalhe: { tipo: 'falha', motivo: 'A sessão caiu três vezes seguidas ao ler o diff (tempo esgotado).' }, desde: agora - 3 * HORA_MS, head: 'a1b2c3d' },
-    { ...base(61), motivo: 'outra_conta', detalhe: { fonte: 'label' }, desde: agora - 5 * HORA_MS, quem: ['revisor-humano-exemplo'] },
-    { ...base(62), motivo: 'decisao_de_gente', detalhe: { decisivos: [{ quem: 'carla-exemplo', estado: 'APPROVED', em: new Date(agora - 50 * MINUTO_MS).toISOString() }] }, desde: agora - 50 * MINUTO_MS, head: 'f00ba12', quem: ['carla-exemplo'] },
     { ...base(63), motivo: 'pedido_retirado', detalhe: {}, desde: agora - 26 * HORA_MS },
     { ...base(64), motivo: 'regra_manual', detalhe: { source: 'organizacao', organization: 'loja-exemplo' }, desde: agora - 2 * DIA_MS },
     { ...base(65), motivo: 'auto_desligado', detalhe: {}, desde: agora - 7 * HORA_MS },

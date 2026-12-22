@@ -59,7 +59,6 @@ function motor(post, tipo) {
   e.headSha = async () => HEAD;
   e.fetchPrFiles = async () => [];
   e.bloqueadoPorChecks = async () => ({ faltando: [] });
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: '', quem: [], decisivos: [] });
   e.approvePolicyFor = () => 'approve';
   e.rejectPolicyFor = () => 'request_changes';
   e.scopeLabel = () => 'Conta';

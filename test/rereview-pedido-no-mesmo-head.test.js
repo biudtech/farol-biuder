@@ -165,6 +165,42 @@ test('rodada dispensada não volta sem pedido a mim, se ignorada, ou sem ativida
   assert.deepEqual(candidatos(quieto), [], 'nada mudou depois da rodada');
 });
 
+// Resíduo de antes de 22/12/2026: o desfecho sem mesa, o reenvio e a aprovação sem sessão
+// encerravam como `not_posted` por causa de terceiro. Esse PR volta com estado novo; os outros
+// `not_posted` continuam parados.
+test('not_posted antigo por motivo de terceiro: commit novo ou pedido novo devolve o PR à fila', () => {
+  const motivos = [
+    'outra pessoa já decidiu este commit (@colega): o PR saiu do automático, nada foi publicado',
+    'outra conta está revisando este PR (colega:revisando): o PR saiu do automático, nada foi publicado',
+  ];
+  for (const text of motivos) {
+    const e = engineBase();
+    Object.assign(e.decisions.resolved[0], { status: 'not_posted', action: 'skip', reasons: [{ text, kind: 'gate' }, { text: 'análise incompleta', kind: 'gate' }] });
+    const [cand] = candidatos(e);
+    assert.equal(cand && cand.tipo, 'dispensado', text);
+    assert.equal(cand.desde, REVIEW_EM);
+    destrava.aplicarDestrave(e, cand, { tipo: 'pedido', at: PEDIDO_EM, head: '' });
+    assert.equal(e.queue.some(p => p.key === KEY), true, text);
+  }
+});
+
+test('not_posted por outro motivo continua parado', () => {
+  const motivos = [
+    'o PR é da própria conta que revisa: não há o que decidir, nada foi publicado',
+    'a revisão automática está desligada para este PR, então nada foi publicado',
+    'a revisão foi cancelada ou a label de revisão foi retirada do PR: nada foi publicado',
+    'nada foi publicado: um portão de postagem recusou o comentário',
+  ];
+  for (const text of motivos) {
+    const e = engineBase();
+    Object.assign(e.decisions.resolved[0], { status: 'not_posted', action: 'skip', reasons: [{ text, kind: 'gate' }] });
+    assert.deepEqual(candidatos(e), [], text);
+  }
+  const semMotivo = engineBase();
+  Object.assign(semMotivo.decisions.resolved[0], { status: 'not_posted', action: 'skip' });
+  assert.deepEqual(candidatos(semMotivo), [], 'sem motivo gravado');
+});
+
 test('review postado segue pelo próprio caminho, e item substituído nunca é o último', () => {
   for (const status of ['auto_approved', 'auto_rejected', 'superseded']) {
     const e = engineBase();

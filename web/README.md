@@ -424,10 +424,12 @@ decide quem é de fora: tira esses PRs da Fila e da contagem e os mostra aqui.
   Restaurar, o mesmo da seção Ignorados do Radar. As frases moram em
   `src/radar/de-fora.ts` (`fraseDoMotivo`), uma por motivo:
 
+Até 22/12/2026 havia também `decisao_de_gente` e `outra_conta`. Saíram com a regra: o Farol
+desconsidera a revisão de terceiros, o motor revisa esses PRs sozinho e não os manda mais em
+`deFora`.
+
 | Motivo do motor | Destaque | Quando volta |
 |---|---|---|
-| `decisao_de_gente` | "bia aprovou este commit" ou "pediu mudanças neste commit", com o head e a hora do review | no próximo commit |
-| `outra_conta` | "Outra conta está revisando", com quem e, pela label, desde quando | pela label, se ela sair sem review naquele commit ou quando ela caduca (`SINAL_REVISAO_TTL_MS`, 3 horas de label vista pelo Farol, sem contar o tempo com a máquina dormindo; `VALIDADE_DA_LABEL_HORAS` repete o número e o teste confere); pela saída de cena, no próximo commit |
 | `estacionado` | "Parado por falha", com a frase da parada e o motivo do motor | com commit novo ou pedido novo de revisão (`lib/engine/destrava.js`); a sessão cancelada e a parada sem motivo gravado (`legado`) não voltam sozinhas |
 | `pedido_retirado` | "Pedido de revisão retirado", com a hora | quando a revisão for pedida de novo |
 | `regra_manual` | "Regra: só no clique", com a organização ou o autor da regra (`source` `organizacao` ou `autor`); com `escopo_desconhecido` ou `autor_desconhecido`, que há regra mas a organização ou o autor do PR é desconhecido | não volta sozinho: a regra muda no Sistema |
@@ -1154,7 +1156,7 @@ do `@media` do CSS), e `/sistema/<assunto>` mostra só o assunto, com o link Vol
 
 | Assunto | Componente | De onde vem | O que edita |
 |---|---|---|---|
-| Conta revisora | `ContaEPolitica.tsx` | `accounts` do snapshot; a política explicada em frase (`fraseDaPolitica`, `src/sistema/politica.ts`); as duas regras fixas do motor, como texto | organizações e os quatro campos da política, por `POST /api/accounts/edit` |
+| Conta revisora | `ContaEPolitica.tsx` | `accounts` do snapshot; a política explicada em frase (`fraseDaPolitica`, `src/sistema/politica.ts`); as três regras fixas do motor, como texto | organizações e os quatro campos da política, por `POST /api/accounts/edit` |
 | Regras | `Regras.tsx` | `accounts[].reviewRules` (lido em `regras`, `src/contratos/sistema.ts`) | cria, troca o modo e remove uma regra por vez, por `POST /api/accounts/edit` com `tipo: "regra-review"` |
 | Padrões do time | `Padroes.tsx` | `accounts[].padroesRevisao` (lido em `padroes`, com o trecho em formato de credencial trocado) | o texto inteiro, por `POST /api/accounts/edit` com `campos.padroesRevisao` |
 | Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
@@ -1333,8 +1335,9 @@ Regras que valem para quem mexer nela:
 - **O revisor nunca espera** (desenho de 17/11/2026). Os seletores da política oferecem só
   publicar (`OPCOES_DA_TELA`, `src/sistema/politica.ts`), e `camposAlterados` nunca manda
   `wait`. Uma conta que chega com `wait` mostra o valor numa opção desabilitada.
-- **Regras fixas são texto.** "Check que já falha na base não segura" e "Merge-back sem commit
-  próprio sai limpo" aparecem na conta como texto informativo, não como caixa de marcar.
+- **Regras fixas são texto.** "Check que já falha na base não segura", "Merge-back sem commit
+  próprio sai limpo" e "A revisão de outra pessoa não segura" (decisão do dono de 22/12/2026)
+  aparecem na conta como texto informativo, não como caixa de marcar.
 - **Valores permitidos.** Os modelos vêm do catálogo do motor (`modelos.claude`). Os níveis de
   `effort`, a faixa do paralelismo, a faixa do intervalo, a forma do nome de organização e autor
   das regras e os tetos dos padrões são cópia conferida por teste contra o motor

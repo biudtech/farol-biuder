@@ -6,7 +6,9 @@
 //     e, esgotado, posta um COMMENT neutro, montado só pelo motor, pelos portões de sempre;
 //   - pendência da mesa gravada antes: a varredura adota e segue o mesmo caminho;
 //   - texto recusado (credencial): o COMMENT mínimo, sem o texto do modelo;
-//   - PR fechado, PR próprio, instância isolada, gente no head: encerra sem postar;
+//   - PR fechado, PR próprio, instância isolada: encerra sem postar;
+//   - gente no head e label de outra conta NÃO encerram (22/12/2026, decisão do dono: o Farol
+//     desconsidera a revisão de terceiros), e o COMMENT neutro sai;
 //   - reenvio que falha: continua tentando com recuo longo, nunca vira pendência de gente;
 //   - política em `wait`: some na carga, convertida no padrão autônomo.
 // Os portões de postagem não afrouxam: o COMMENT neutro passa por todos eles.
@@ -254,14 +256,14 @@ test('revisão automática desligada para o PR: encerra sem postar', async () =>
   assert.match(resolvida(e, 30).reasons[0].text, /revisão automática está desligada/);
 });
 
-test('gente já decidiu o commit: o PR sai do automático e encerra sem postar', async () => {
+// Regra de 22/12/2026 (decisão do dono): a revisão de terceiros não entra na conta.
+test('gente já decidiu o commit: o desfecho sem mesa segue e o COMMENT neutro sai', async () => {
   const e = motor();
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: true, decidido: true, head: HEAD, quem: ['ana'] });
+  gh.reviewsAlheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
   e.decisions.pending.push(mesaAntiga(31, { headSha: '' }));
   await varrerAdotadas(e);
-  assert.deepEqual(envios, []);
-  assert.equal(resolvida(e, 31).status, 'not_posted');
-  assert.match(resolvida(e, 31).reasons[0].text, /@ana/);
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT']);
+  assert.equal(resolvida(e, 31).status, 'commented_inconclusive');
 });
 
 test('PR da própria conta: encerra sem postar', async () => {
@@ -444,7 +446,7 @@ test('bloqueio 2: depois do COMMENT neutro, commit novo no PR abre a rodada auto
   assert.deepEqual(await staleForReview(e, PR(65)), { stale: true, head: HEAD_NOVO, lastState: 'INCONCLUSIVO' }, 'commit novo é o gatilho A da re-revisão');
 });
 
-test('bloqueio 3: cancelamento e label retirada encerram sem postar e sem relançar; label de outra conta também', async () => {
+test('bloqueio 3: cancelamento e label retirada encerram sem postar e sem relançar; label de outra conta não segura (22/12/2026)', async () => {
   for (const tipo of ['cancelado', 'label-retirada']) {
     const e = motor();
     e.decisions.pending.push(mesaAntiga(66));
@@ -460,9 +462,9 @@ test('bloqueio 3: cancelamento e label retirada encerram sem postar e sem relan�
   const e = motor();
   e.decisions.pending.push(mesaAntiga(67, { headSha: '' }));
   await varrerAdotadas(e);
-  assert.deepEqual(envios, []);
-  assert.equal(resolvida(e, 67).status, 'not_posted');
-  assert.match(resolvida(e, 67).reasons[0].text, /outra-conta:revisando/);
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT'], 'a label de outra conta não segura');
+  assert.equal(resolvida(e, 67).status, 'commented_inconclusive');
+  envios = [];
   gh.labels = ['eu:revisando'];
   const minha = motor();
   minha.decisions.pending.push(mesaAntiga(68, { headSha: '' }));
@@ -548,8 +550,6 @@ test('bloqueio 1: o reenvio do COMMENT neutro passa pelas conferências do prime
   for (const [nome, prepara, status] of [
     ['mesclado', () => { gh.state = 'MERGED'; }, 'already_merged'],
     ['estado ilegível', () => { gh.estadoFalha = true; }, 'not_posted'],
-    ['label de outra conta', () => { gh.labels = ['outra-conta:revisando']; }, 'not_posted'],
-    ['gente no head', (e) => { e.bloqueadoPorHistorico = async () => ({ bloqueado: true, decidido: true, head: HEAD, quem: ['ana'] }); }, 'not_posted'],
     ['cancelado', (e) => { e.autoReviewParked.add('acme/app#80'); e.parkedMotivos['acme/app#80'] = { tipo: 'cancelado' }; }, 'not_posted'],
   ]) {
     gh.state = 'OPEN'; gh.estadoFalha = false; gh.labels = [];
@@ -622,13 +622,24 @@ test('ressalva 3: o COMMENT neutro leva a retirada pendente, para a varredura re
   assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'engine', 'desfecho-da-revisao.js'), 'utf8'), /semMesa\.encerrarNaRevisao\(engine, ctx, motivo, pendingExtra\)/);
 });
 
-test('ressalva 4: na revisão, gente que decidiu o head encerra o desfecho sem postar', async () => {
+test('ressalva 4 (invertida em 22/12/2026): na revisão, gente que decidiu o head não encerra o desfecho, e o COMMENT sai', async () => {
   const e = motor();
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: true, decidido: true, head: HEAD, quem: ['ana'] });
+  gh.reviewsAlheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
+  gh.labels = ['outra-conta:revisando'];
   const r = await semMesa.encerrarNaRevisao(e, ctxDaRevisao(86), 'analise_incompleta');
-  assert.deepEqual(envios, []);
-  assert.equal(r.status, 'not_posted');
-  assert.match(r.reasons[0].text, /@ana/);
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT']);
+  assert.equal(r.status, 'commented_inconclusive');
+});
+
+test('22/12/2026: o reenvio do COMMENT neutro posta com aprovação de terceiro no head e label de outra conta', async () => {
+  const e = await comentarioNoReenvio(88);
+  gh.reviewsAlheios = [{ quem: 'ana', tipo: 'User', state: 'APPROVED', commit_id: HEAD }];
+  gh.labels = ['outra-conta:revisando'];
+  envios = [];
+  await e.retryFailedPosts();
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT']);
+  assert.equal(pendente(e, 88), undefined);
+  assert.equal(resolvida(e, 88).status, 'commented_inconclusive');
 });
 
 test('ressalva 5: duas vias no mesmo head não publicam o COMMENT neutro duas vezes', async () => {

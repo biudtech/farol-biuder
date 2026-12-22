@@ -88,7 +88,6 @@ function motor() {
   e.headSha = async () => HEAD;
   e.prState = async () => 'OPEN';
   e.prEstadoELabels = async () => ({ estado: 'OPEN', labels: [] });
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: false, head: HEAD, quem: [], decisivos: [] });
   e.bloqueadoPorChecks = async () => ({ faltando: [], herdados: [], verifiedHead: HEAD });
   e.myReviewStates = async () => [];
   e.sessoes = 0;
@@ -191,19 +190,20 @@ test('a rota reserva do inventário (zero arquivos dá `unavailable`) também en
   assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
 });
 
-test('decisão de gente no head continua segurando: nada sai, sem sessão', async () => {
-  const e = await revisar(20, (m) => { m.bloqueadoPorHistorico = async () => ({ bloqueado: true, head: HEAD, quem: ['ana'], decisivos: [] }); });
+// Regra de 22/12/2026 (decisão do dono): o Farol desconsidera a revisão de terceiros. Até ali a
+// decisão de gente no head e a label de outra conta encerravam sem postar.
+test('a revisão de terceiros não é lida: o APPROVE do diff vazio sai sem consultar os reviews de outras contas', async () => {
+  const e = await revisar(20);
   assert.equal(e.sessoes, 0);
-  assert.equal(envios.length, 0);
-  const d = decisao(e, 20);
-  assert.equal(d.status, 'not_posted');
-  assert.match(d.reasons.map((r) => r.text).join(' '), /outra pessoa já decidiu este commit \(@ana\)/);
+  assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
+  assert.equal(chamadas.some((c) => /ascii_downcase\) != "/.test(c)), false, 'nenhuma leitura dos reviews de outras contas');
 });
 
-test('outra conta revisando (label): nada sai', async () => {
+test('outra conta revisando (label): o APPROVE sai do mesmo jeito', async () => {
   const e = await revisar(21, (m) => { m.prEstadoELabels = async () => ({ estado: 'OPEN', labels: ['outra:revisando'] }); });
-  assert.equal(envios.length, 0);
-  assert.equal(decisao(e, 21).status, 'not_posted');
+  assert.equal(e.sessoes, 0);
+  assert.deepEqual(envios.map((p) => p.event), ['APPROVE']);
+  assert.equal(decisao(e, 21).status, 'auto_approved');
 });
 
 test('head que andou antes de postar: nada sai, e o head novo fica marcado', async () => {
@@ -331,12 +331,22 @@ async function comentarioQueFalhou(n) {
   return { e, dossie: () => dossie };
 }
 
-test('reenvio do COMMENT neutro com decisão de gente surgida no head: barra, nada sai', async () => {
+test('reenvio do COMMENT neutro com label de outra conta surgida no PR: sai do mesmo jeito (22/12/2026)', async () => {
   const { e, dossie } = await comentarioQueFalhou(50);
-  e.bloqueadoPorHistorico = async () => ({ bloqueado: true, head: HEAD, quem: ['ana'], decisivos: [] });
+  e.prEstadoELabels = async () => ({ estado: 'OPEN', labels: ['outra:revisando'] });
+  assert.equal(await e.retryFailedPosts(), 1);
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT']);
+  assert.equal(decisao(e, 50).status, 'commented_inconclusive');
+  assert.equal(dossie(), 0);
+});
+
+test('reenvio do COMMENT neutro com a revisão cancelada: barra, nada sai', async () => {
+  const { e, dossie } = await comentarioQueFalhou(52);
+  e.autoReviewParked.add('acme/api#52');
+  e.parkedMotivos['acme/api#52'] = { tipo: 'cancelado' };
   await e.retryFailedPosts();
   assert.equal(envios.length, 0);
-  const d = decisao(e, 50);
+  const d = decisao(e, 52);
   assert.equal(d.status, 'not_posted');
   assert.equal(d.postRetry, null);
   assert.equal(dossie(), 0);
