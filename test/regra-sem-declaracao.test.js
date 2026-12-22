@@ -15,13 +15,13 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { TOOL, technicalGap, technicalSummary, relatorioComViolacao, pendentesQueBloqueiam, naoExecutadaPorFaltaDeDeclaracao,
-  soFaltouDeclaracao } = await import('../lib/technical-review/verdict.js');
+  naoRodouSemPendencia } = await import('../lib/technical-review/verdict.js');
 const { technicalPrompt } = await import('../lib/technical-review/prompt.js');
 const { approvalGaps, VERSAO_DAS_REGRAS } = await import('../lib/technical-review/evidence.js');
 const busca = (await import('../lib/engine/busca-da-prova.js')).default;
 const { avaliacoesPendentes } = await import('../lib/engine/recuperacao-resultado.js');
 const { tecnicaSoNosHerdados } = await import('../lib/engine/sync-sem-sessao.js');
-const { technicalRuntime } = await import('../lib/technical-review/runtime.js');
+const { technicalRuntime, vereditoComADivida } = await import('../lib/technical-review/runtime.js');
 const { approvalRefusal } = await import('../lib/technical-review/publication.js');
 const { PROFILE_FILE, profileFor } = await import('../lib/technical-review/profiles.js');
 
@@ -60,13 +60,47 @@ test('só regras não executadas por falta de declaração, com o resto aprovado
   assert.equal(technicalGap(r), '');
   assert.deepEqual(pendentesQueBloqueiam(r), []);
   assert.equal(relatorioComViolacao(r), false);
-  assert.equal(soFaltouDeclaracao(r), true);
+  assert.equal(naoRodouSemPendencia(r), true);
 });
 
 test('junto de regra de organização reprovada ou pendente também não é lacuna', () => {
   const ORGANIZACAO = 'core.javascript.no-nested-ternary';
   assert.equal(technicalGap(relatorio([{ rule: ORGANIZACAO, verdict: 'fail' }, ...NAO_DECLARADAS], { verdict: 'fail' })), '');
-  assert.equal(technicalGap(relatorio([pass('backend.output.sanitized'), { rule: ORGANIZACAO, verdict: 'not-run' }, ...NAO_DECLARADAS])), '');
+  const misto = relatorio([pass('backend.output.sanitized'), { rule: ORGANIZACAO, verdict: 'not-run' }, ...NAO_DECLARADAS]);
+  assert.equal(technicalGap(misto), '');
+  // quem lê o veredito geral como falha responde igual ao technicalGap: uma pergunta só
+  assert.equal(naoRodouSemPendencia(misto), true);
+});
+
+test('o not-run geral aceito é uma pergunta só, e recusa erro, falha, regra torta e relatório sem regra parada', () => {
+  const regras = [pass('backend.output.sanitized'), ...NAO_DECLARADAS];
+  assert.equal(naoRodouSemPendencia(relatorio(regras)), true);
+  assert.equal(naoRodouSemPendencia(relatorio(regras, { error: 'x' })), false);
+  assert.equal(naoRodouSemPendencia(relatorio(regras, { failure: 'assessment' })), false);
+  assert.equal(naoRodouSemPendencia(relatorio(regras, { verdict: 'fail' })), false);
+  assert.equal(naoRodouSemPendencia(relatorio([pass('backend.output.sanitized')])), false, 'not-run sem regra que explique');
+  assert.equal(naoRodouSemPendencia(relatorio([...regras, null])), false, 'regra torta conta como pendente');
+  for (const torto of [null, undefined, {}, { verdict: 'not-run' }]) assert.equal(naoRodouSemPendencia(torto), false);
+});
+
+test('dívida anterior agravada segue violação quando o not-run geral vem só de regra sem declaração', () => {
+  const regras = [pass('backend.output.sanitized'), ...NAO_DECLARADAS];
+  // o que a ferramenta devolve nesses repositórios, e o relatório que o runtime monta dele
+  const comDivida = (debt, error) => relatorio(regras, { verdict: vereditoComADivida({ verdict: 'not-run', rules: regras }, debt), error });
+  assert.equal(vereditoComADivida({ verdict: 'not-run', rules: regras }, 'fail'), 'fail');
+  const agravada = comDivida('fail', 'dívida anterior agravada pela entrega');
+  assert.equal(technicalGap(agravada), 'violação técnica confirmada');
+  assert.equal(relatorioComViolacao(agravada), true);
+  assert.equal(technicalSummary(agravada, [], { provaEsgotada: true, evidenceVersion: VERSAO_DAS_REGRAS }).state, 'violation', 'não sai como ressalva');
+  // comparação não comprovada segue inconclusiva, e dívida limpa não muda nada
+  assert.equal(technicalGap(comDivida('not-run', 'comparação com a dívida anterior não comprovada')), 'avaliação técnica inconclusiva');
+  assert.equal(technicalGap(comDivida('pass')), '');
+  // o `pass` segue como era, e o not-run com pendência de verdade não é trocado pela dívida
+  assert.equal(vereditoComADivida({ verdict: 'pass', rules: [pass('core.x')] }, 'fail'), 'fail');
+  assert.equal(vereditoComADivida({ verdict: 'pass', rules: [pass('core.x')] }, 'pass'), 'pass');
+  assert.equal(vereditoComADivida({ verdict: 'fail', rules: [{ rule: 'core.x', verdict: 'fail' }] }, 'not-run'), 'fail');
+  const pendente = [pass('core.x'), { rule: 'backend.input.checked-before-effect', verdict: 'not-run', causa: 'sem-avaliacao' }, ...NAO_DECLARADAS];
+  assert.equal(vereditoComADivida({ verdict: 'not-run', rules: pendente }, 'fail'), 'not-run');
 });
 
 test('regra que não rodou por outra causa, ou sem causa, segue inconclusiva', () => {
@@ -74,7 +108,7 @@ test('regra que não rodou por outra causa, ou sem causa, segue inconclusiva', (
     const r = relatorio([pass('backend.output.sanitized'), { rule: 'backend.input.checked-before-effect', verdict: 'not-run', causa }, ...NAO_DECLARADAS]);
     assert.equal(technicalGap(r), 'avaliação técnica inconclusiva', String(causa));
     assert.equal(pendentesQueBloqueiam(r).length, 1, String(causa));
-    assert.equal(soFaltouDeclaracao(r), false, String(causa));
+    assert.equal(naoRodouSemPendencia(r), false, String(causa));
   }
 });
 
@@ -105,6 +139,16 @@ test('o resumo técnico não fica pendente e continua dizendo quantas regras nã
   const outra = technicalSummary(relatorio([{ rule: 'backend.output.sanitized', verdict: 'not-run' }, ...NAO_DECLARADAS]), []);
   assert.equal(outra.state, 'pending');
   assert.equal(outra.pending, 1);
+});
+
+test('quando nenhuma regra rodou, o resumo não diz que comprovou critérios', () => {
+  const soElas = relatorio(NAO_DECLARADAS);
+  assert.equal(technicalGap(soElas), '', 'segue sem lacuna, como o repositório sem declaração');
+  const resumo = technicalSummary(soElas, []);
+  assert.equal(resumo.state, 'pass');
+  assert.equal(resumo.naoDeclaradas, 2);
+  assert.doesNotMatch(resumo.message, /comprovad/);
+  assert.equal(resumo.message, 'Nenhuma regra técnica rodou neste commit: 2 regra(s) dependem de declaração que o repositório não fez, sem bloquear.');
 });
 
 const contexto = (rules) => ({ repo: 'org/repo', base: BASE, head: HEAD, toolHome: '/f', snapshot: '/m', profile: {}, objections: [],
@@ -164,6 +208,9 @@ test('o sync sem sessão não abre sessão só por causa delas', () => {
   assert.equal(inicial({ verdict: 'not-run', error: 'falhou', rules: [pass('core.x'), ...NAO_DECLARADAS], findings: [] }), false);
   assert.equal(inicial({ verdict: 'fail', rules: [pass('core.x'), ...NAO_DECLARADAS], findings: [] }), false);
   assert.equal(inicial({ verdict: 'not-run', rules: [pass('core.x')], findings: [] }), false, 'veredito not-run sem a causa');
+  // a mesma resposta do technicalGap: junto de organização sem rodar, e quando nenhuma regra rodou
+  assert.equal(inicial({ verdict: 'not-run', rules: [pass('core.x'), { rule: 'core.javascript.no-nested-ternary', verdict: 'not-run' }, ...NAO_DECLARADAS], findings: [] }), true);
+  assert.equal(inicial({ verdict: 'not-run', rules: NAO_DECLARADAS, findings: [] }), true);
 });
 
 test('a publicação do APPROVE não recusa por causa delas, e segue recusando o resto', async () => {

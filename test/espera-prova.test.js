@@ -331,6 +331,27 @@ test('análise incompleta se recupera mesmo com lista de lacunas vazia', async (
   assert.deepEqual(envios, []);
 });
 
+// 22/12/2026: o veredito geral `not-run` que vem só de regra sem declaração do repositório (ou
+// de organização sem rodar) não é falha da avaliação. Lido como falha, a rodada sem aprovação
+// virava 'envelope de publicação incompleto' e a revisão era relançada no mesmo commit até o teto.
+test('armar: o not-run geral que o veredito técnico aceita não relança a revisão; outra causa relança', () => {
+  const e = motor();
+  const semDeclarar = { rule: 'backend.schema.one-home-per-fact', verdict: 'not-run', causa: 'sem-declaracao', materialFingerprint: '', conhecidos: 0 };
+  const passou = { rule: 'fixture', verdict: 'pass' };
+  const rodada = (rules) => ({ headSha: HEAD, verdict: 'request_changes', analysisStatus: 'complete', approvalEvidence: [], reasons: [],
+    technicalReview: { ...technicalReport(HEAD, PR.repo), verdict: 'not-run', rules } });
+  const arma = (rules) => esperaProva.armar(e, PR, 'nao_aprovavel', rodada(rules), []);
+  assert.equal(arma([passou, semDeclarar]), null, 'só regra sem declaração');
+  assert.equal(arma([semDeclarar]), null, 'nenhuma regra rodou');
+  assert.equal(arma([passou, { rule: 'core.javascript.no-nested-ternary', verdict: 'not-run' }, semDeclarar]), null, 'junto de organização sem rodar');
+  const outra = arma([passou, { rule: 'backend.input.checked-before-effect', verdict: 'not-run', causa: 'sem-avaliacao' }, semDeclarar]);
+  assert.ok(outra, 'regra que não rodou por outra causa segue relançando');
+  assert.deepEqual(outra.extra.esperaProva.lacunasCompletas, ['avaliação técnica inconclusiva']);
+  const comErro = esperaProva.armar(e, PR, 'nao_aprovavel', { ...rodada([passou, semDeclarar]),
+    technicalReview: { ...rodada([passou, semDeclarar]).technicalReview, error: 'comparação com a dívida anterior não comprovada' } }, []);
+  assert.ok(comErro, 'erro no relatório segue falha da avaliação');
+});
+
 test('armar: só prova_tecnica_incompleta, sem violação confirmada, com a política aprovando', () => {
   const e = motor();
   const base = { headSha: HEAD, approvalEvidence: ['protocolo de revisão não comprovado'], reasons: [] };

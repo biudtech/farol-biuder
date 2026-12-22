@@ -185,11 +185,15 @@ uma função só (`naoExecutadaPorFaltaDeDeclaracao`, `lib/technical-review/verd
   essas regras, o relatório seria aceito, não há lacuna nem ressalva, e a publicação do APPROVE não
   recusa. Regra que não rodou por outra causa, ou sem causa, segue inconclusiva; violação
   confirmada, achado não resolvido e as demais lacunas não mudam;
-- o veredito geral `not-run` que vem só delas não conta como falha da avaliação na espera da prova
-  (`lib/engine/espera-prova.js`) nem abre sessão no sync sem sessão
-  (`lib/engine/sync-sem-sessao.js`);
+- o veredito geral `not-run` que o `technicalGap` aceita (sem erro nem falha, e o que não rodou é
+  só regra sem declaração ou de organização) tem uma pergunta só, `naoRodouSemPendencia`: ele não
+  conta como falha da avaliação na espera da prova (`lib/engine/espera-prova.js`) nem abre sessão
+  no sync sem sessão (`lib/engine/sync-sem-sessao.js`);
+- a dívida anterior decide o veredito também sobre esse `not-run` (`vereditoComADivida`,
+  `lib/technical-review/runtime.js`): dívida agravada pela entrega segue violação técnica
+  confirmada, e a comparação não comprovada segue inconclusiva;
 - a informação não some: o resumo técnico da decisão diz quantas regras não rodaram por falta de
-  declaração.
+  declaração, e quando nenhuma regra rodou diz isso em vez de "critérios comprovados".
 
 O contrato da identidade do material não mudou (identidade vazia continua recusada), e a análise
 incompleta continua lacuna dura. Antes, a sessão recebia essas regras como pendentes, não conseguia
