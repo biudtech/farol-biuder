@@ -139,6 +139,13 @@ test('o prompt da recuperação lista o que faltou, como dado delimitado', async
   const prompt = e.headlessPromptFor(PR.url, 'dev');
   assert.match(prompt, /## Revisão complementar \(tentativa 1 neste commit\)/);
   assert.match(prompt, /<<<LACUNAS-DA-TENTATIVA-ANTERIOR\n- análise incompleta\nLACUNAS-DA-TENTATIVA-ANTERIOR/);
+  // 22/12/2026: a rodada complementar aproveita o que já foi confirmado e fecha só o que faltou
+  const bloco = prompt.slice(prompt.indexOf('## Revisão complementar'));
+  assert.match(bloco, /Já confirmado na revisão anterior deste commit \(não refaça\)/);
+  assert.match(bloco, /arquivos com leitura provada.*verificações registradas no checkpoint.*avaliações técnicas já aceitas/s);
+  assert.match(bloco, /Falta fechar \(só isto\)/);
+  assert.ok(bloco.indexOf('Já confirmado') < bloco.indexOf('Falta fechar'));
+  assert.match(bloco, /nunca dispensa item desta lista/);
 });
 
 // A decisão de 06/11/2026, travada: só lacuna de cobertura (não dura) na rodada 1, conta aprovando

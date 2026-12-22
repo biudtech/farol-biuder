@@ -60,6 +60,7 @@ import retomadaVarredura from './lib/engine/retomada-varredura.js';
 // lib/engine/perfil-claude.js desde a A2: o aviso de perfil quebrado lê a MESMA regra.
 import perfilMod from './lib/engine/perfil-claude.js';
 import fileProofMod from './lib/engine/file-proof.js';
+import { podarAceitas } from './lib/technical-review/avaliacoes-aceitas.js';
 import wsTmpMod from './lib/engine/workspace-tmp.js';
 import skipMod from './lib/engine/skip-review.js';
 import destravaMod from './lib/engine/destrava.js';
@@ -265,6 +266,7 @@ class Engine extends EventEmitter {
     // prova por arquivo de PR morto há semanas não serve pra nada (G20, best-effort):
     // podar só custa uma revisão cheia na próxima vez, nunca postagem errada
     try { fileProofMod.pruneFileProofs(); } catch { /* best-effort */ }
+    try { podarAceitas(); } catch { /* best-effort */ } // avaliações técnicas aceitas por PR, mesma idade
     try { scopeMod.pruneScopes(); } catch { /* best-effort */ } // escopo materializado do PR
     // rascunho que a SESSÃO deixou em workspace/tmp (clone, patch avulso). As duas
     // podas acima cuidam do que o APP cria; esta fecha a assimetria, e ela existia

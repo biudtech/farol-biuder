@@ -51,6 +51,7 @@ const { technicalPublication } = await import('../lib/technical-review/publicati
 const { technicalReport } = await import('./helpers/technical-proof.js');
 const { intervaloDaProva } = await import('../lib/engine/recuperacao-prova.js');
 const { VERSAO_DAS_REGRAS } = await import('../lib/technical-review/verdict.js');
+const { MAX_TENTATIVAS_POR_HEAD } = await import('../lib/engine/busca-da-prova.js');
 const finishReal = technicalRuntime.finishTechnicalReview;
 const publicationReal = technicalPublication.approvalRefusal;
 
@@ -331,6 +332,27 @@ test('análise incompleta se recupera mesmo com lista de lacunas vazia', async (
   assert.deepEqual(envios, []);
 });
 
+// 22/12/2026: o veredito geral `not-run` que vem só de regra sem declaração do repositório (ou
+// de organização sem rodar) não é falha da avaliação. Lido como falha, a rodada sem aprovação
+// virava 'envelope de publicação incompleto' e a revisão era relançada no mesmo commit até o teto.
+test('armar: o not-run geral que o veredito técnico aceita não relança a revisão; outra causa relança', () => {
+  const e = motor();
+  const semDeclarar = { rule: 'backend.schema.one-home-per-fact', verdict: 'not-run', causa: 'sem-declaracao', materialFingerprint: '', conhecidos: 0 };
+  const passou = { rule: 'fixture', verdict: 'pass' };
+  const rodada = (rules) => ({ headSha: HEAD, verdict: 'request_changes', analysisStatus: 'complete', approvalEvidence: [], reasons: [],
+    technicalReview: { ...technicalReport(HEAD, PR.repo), verdict: 'not-run', rules } });
+  const arma = (rules) => esperaProva.armar(e, PR, 'nao_aprovavel', rodada(rules), []);
+  assert.equal(arma([passou, semDeclarar]), null, 'só regra sem declaração');
+  assert.equal(arma([semDeclarar]), null, 'nenhuma regra rodou');
+  assert.equal(arma([passou, { rule: 'core.javascript.no-nested-ternary', verdict: 'not-run' }, semDeclarar]), null, 'junto de organização sem rodar');
+  const outra = arma([passou, { rule: 'backend.input.checked-before-effect', verdict: 'not-run', causa: 'sem-avaliacao' }, semDeclarar]);
+  assert.ok(outra, 'regra que não rodou por outra causa segue relançando');
+  assert.deepEqual(outra.extra.esperaProva.lacunasCompletas, ['avaliação técnica inconclusiva']);
+  const comErro = esperaProva.armar(e, PR, 'nao_aprovavel', { ...rodada([passou, semDeclarar]),
+    technicalReview: { ...rodada([passou, semDeclarar]).technicalReview, error: 'comparação com a dívida anterior não comprovada' } }, []);
+  assert.ok(comErro, 'erro no relatório segue falha da avaliação');
+});
+
 test('armar: só prova_tecnica_incompleta, sem violação confirmada, com a política aprovando', () => {
   const e = motor();
   const base = { headSha: HEAD, approvalEvidence: ['protocolo de revisão não comprovado'], reasons: [] };
@@ -404,9 +426,48 @@ test('execução órfã é reagendada, sobrevive ao reinício e conclui sem cliq
   assert.equal(e.eventos.some(x => x[0] === 'needs-decision'), false);
 });
 
-test('recuo mantém duas tentativas rápidas e limita a frequência sem dispensar a prova', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 999].map(n => intervaloDaProva(n) / 60_000), [0, 0, 15, 30, 60, 120, 240, 360, 360]);
-  assert.equal(intervaloDaProva(0, 1), 15 * 60_000, 'interrupção também recua');
+// Pedido do dono de 22/12/2026: a rodada concluída que volta incompleta relança na hora, em toda
+// tentativa até o teto por commit. O recuo crescente fica só para o que é de ambiente.
+test('recuo só pelas interrupções: 15 minutos, dobrando até seis horas', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 999].map(n => intervaloDaProva(n) / 60_000), [0, 15, 30, 60, 120, 240, 360, 360, 360]);
+});
+
+test('rodada concluída que volta incompleta relança na hora em toda tentativa, até o teto do commit', async () => {
+  const e = motor();
+  let d = await revisado(e, INCOMPLETA);
+  let relancadas = 0;
+  while (d && relancadas < 2 * MAX_TENTATIVAS_POR_HEAD) {
+    assert.ok(d.esperaProva.proximaEm <= Date.now(), `depois de ${relancadas} rodada(s) complementar(es) não há recuo`);
+    assert.equal(d.esperaProva.tentativas, relancadas, 'só a rodada que conclui conta');
+    assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 1, 'o ciclo seguinte relança, sem esperar');
+    assert.equal(reviewMod.explicaReRound(e, PR, new Set()).estado, 'relanca');
+    assert.deepEqual(envios, [], 'antes do teto a análise incompleta não vira ressalva nem parecer');
+    relancadas++;
+    d = await revisado(e, INCOMPLETA);
+  }
+  assert.equal(relancadas, MAX_TENTATIVAS_POR_HEAD, 'o teto por commit não mudou');
+  assert.equal(pendente(e), undefined, 'no teto a análise incompleta vira ressalva e o parecer sai');
+  assert.deepEqual(envios.map(x => x.event), ['APPROVE']);
+});
+
+test('rodada que conclui depois de interrupções relança na hora; a interrupção seguinte recua mais', async () => {
+  const e = motor();
+  const d = await revisado(e, INCOMPLETA);
+  await esperaProva.reverQuandoAProvaMudar(e);
+  e.reReviewLaunched[PR.key] = { head: HEAD, at: 1 };
+  assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 1, 'a rodada órfã é reagendada');
+  assert.equal(d.esperaProva.interrupcoes, 1);
+  const espera1 = d.esperaProva.proximaEm - Date.now();
+  assert.ok(espera1 > 14 * 60_000 && espera1 <= 15 * 60_000, 'a interrupção recua 15 minutos');
+  const depois = await revisado(e, INCOMPLETA);
+  assert.equal(depois.esperaProva.interrupcoes, 1, 'a contagem das interrupções do commit continua');
+  assert.ok(depois.esperaProva.proximaEm <= Date.now(), 'a sessão concluiu: o ambiente voltou, e a lacuna de análise não espera');
+  await esperaProva.reverQuandoAProvaMudar(e);
+  e.reReviewLaunched[PR.key] = { head: HEAD, at: 1 };
+  assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 1);
+  assert.equal(depois.esperaProva.interrupcoes, 2);
+  const espera2 = depois.esperaProva.proximaEm - Date.now();
+  assert.ok(espera2 > 29 * 60_000 && espera2 <= 30 * 60_000, 'a segunda interrupção recua 30 minutos');
 });
 
 test('análise incompleta por falha do verificador se recupera e aprova sem decisão humana', async () => {

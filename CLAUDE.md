@@ -108,7 +108,7 @@ Para a lista inteira, `git ls-files lib`.
 | `lib/jira/` | Folhas do Jira: `sites.js`, `credentials.js` (credencial fora do `config.json`), `client.js`, `card.js`, `cache.js`, `errors.js`, `fontes-produto.js`. O `client.js` importa o `errors.js`; fora isso não se importam, e quem compõe é `lib/engine/jira.js` |
 | `lib/review-source/` | Aquisição e cache das fontes do PR (`index.js`, `git.js`, `github.js`, `store.js`), leitura verificável (`reader.js`), orçamento de disco e recuperação, e `caminho-protegido.js` (o que a sessão pode ver de arquivo de ambiente e credencial) |
 | `lib/review-context/` | Mapa sintático e seleção de contexto sobre a fonte fixada. Nunca concede prova de leitura |
-| `lib/technical-review/` | A avaliação técnica do PR revisado com a ferramenta fixada em `tool.json`: `setup.js` e `setup-falhas.js` (instalação, com a mensagem de cada falha), `estado.js` (o estado da ferramenta e do cadastro que o doctor e a linha do boot mostram), `runtime.js` e `worker.js` (execução), `evidence.js` (as lacunas que impedem APPROVE), `verdict.js`, `publication.js` (a conferência na hora de postar) |
+| `lib/technical-review/` | A avaliação técnica do PR revisado com a ferramenta fixada em `tool.json`: `setup.js` e `setup-falhas.js` (instalação, com a mensagem de cada falha), `estado.js` (o estado da ferramenta e do cadastro que o doctor e a linha do boot mostram), `runtime.js` e `worker.js` (execução), `evidence.js` (as lacunas que impedem APPROVE), `verdict.js`, `publication.js` (a conferência na hora de postar), `avaliacoes-aceitas.js` (as avaliações que o audit já aceitou no commit, que a rodada complementar reapresenta em vez de refazer) |
 | `lib/usage/` | Leitura do diário de consumo para a rota `/api/usage` |
 | `lib/telemetria/` | O banco da telemetria (SQLite pelo `node:sqlite`, `TELEMETRIA_DB`): `banco.js` (abre uma vez, pragmas, migrações por `PRAGMA user_version`, a soma em ordem), `consumo.js`, `tentativas.js` e `falhas.js` (as tabelas do consumo e as consultas), `ocorrencias.js` (a tabela das revisões que terminaram sem publicar, com teto de 5.000, desde 24/11/2026), `historico.js` (a tabela das decisões resolvidas, o recorte leve e a página filtrada no SQL), `mapa.js` (registro para linha e de volta, sem perda) e `migracao.js` (a importação dos JSON antigos e do `resolved` do `decisions.json` no boot, com conferência). Só esta pasta abre o banco e tem SQL, sempre com parâmetro |
 
@@ -213,8 +213,24 @@ inventário e rodada fechados, resultado coerente, texto público presente, orig
 lacuna de prova exigida) e só depois consultam a política da conta. As lacunas que impedem APPROVE
 saem de `lib/technical-review/evidence.js`; o que separa limpo de com ressalvas é só
 `lib/engine/ressalvas.js`. O que é ressalva e o que é lacuna quem decide é o motor, nunca o modelo.
+A regra que a ferramenta da avaliação técnica não executou por falta de declaração do repositório
+(`not-run` com causa `sem-declaracao`; `naoExecutadaPorFaltaDeDeclaracao`,
+`lib/technical-review/verdict.js`) não é pendência, lacuna nem ressalva, e a sessão não a recebe
+como regra a avaliar (22/12/2026, `test/regra-sem-declaracao.test.js`).
 No PR de sincronização entre branches contínuas sem defeito (`lib/engine/pr-de-sincronizacao.js`,
 critério do app), a falta de card e os itens de processo não são ressalva e o resultado é limpo.
+
+**Análise incompleta relança na hora** (pedido do dono de 22/12/2026, detalhe em
+[`docs/REVIEW-GATES.md`](docs/REVIEW-GATES.md#ressalva-e-lacuna)). A rodada concluída que volta
+com lacuna ainda exigida que não é defeito do PR é relançada no mesmo commit no ciclo seguinte, em
+toda tentativa, até o teto de 6 rodadas complementares por commit (`lib/engine/espera-prova.js`,
+`lib/engine/busca-da-prova.js`); no teto a análise incompleta vira ressalva e o parecer sai. O
+recuo crescente (15 minutos até seis horas, `lib/engine/recuperacao-prova.js`) ficou só para o
+que é de ambiente: a execução interrompida e as pausas. A rodada complementar aproveita o que a
+anterior confirmou no mesmo commit (a leitura provada, o checkpoint, os achados e as avaliações
+técnicas já aceitas pelo audit, `lib/technical-review/avaliacoes-aceitas.js`, só com todas as
+identidades medidas conferindo) e fecha o que faltou. Isso não dispensa item que faltou nem
+afrouxa portão: a avaliação reapresentada passa pelo audit de novo.
 
 **Diff vazio que só alinha a história** (regra do dono de 19/11/2026,
 `lib/engine/diff-vazio-de-linhagem.js`). O sync ou merge-back do GitFlow que não muda nenhum
@@ -350,7 +366,7 @@ O estado mora em `~/.farol` (ou em `FAROL_HOME`, que liga a instância isolada):
 |---|---|
 | `config.json` | Preferências e a conta. Parte só se edita pelo arquivo, com reinício (`port`, `bind`, `socket`, `localAuth`, `hostPublico`, `origensPermitidas`) |
 | `workspace/` | O diretório de trabalho de toda sessão de IA. Cinco arquivos do protocolo são regravados a cada boot e prompt que falta é copiado (ver o mapa); o `.claude/settings.json` não |
-| `workspace/state/` | Estado do motor: `farol.log`, `decisions.json` (as pendências; o histórico só enquanto o banco não abre, ou a decisão que o banco recusou), `usage.json` (o agregado do consumo), dossiês em `authors/`, os materiais da avaliação técnica em `technical-review/` |
+| `workspace/state/` | Estado do motor: `farol.log`, `decisions.json` (as pendências; o histórico só enquanto o banco não abre, ou a decisão que o banco recusou), `usage.json` (o agregado do consumo), dossiês em `authors/`, os materiais da avaliação técnica em `technical-review/`, as avaliações técnicas já aceitas por PR em `avaliacoes-aceitas/` |
 | `workspace/state/telemetria.db` | O banco da telemetria (SQLite, com o `-wal` e o `-shm` ao lado): o diário de sessões, as tentativas abertas, os motivos de falha, as ocorrências da revisão (a revisão que terminou sem publicar, com o motivo, até 5.000, desde 24/11/2026) e o histórico das decisões resolvidas (até 3.000, a mais nova primeiro). Abre no `start()`, depois do listen. A cada subida todo JSON do consumo presente é importado (só o que falta) e fica como `<nome>.migrado-<dia>`; o `resolved` do `decisions.json` também é importado (só o que falta), o arquivo original fica copiado como `decisions.json.migrado-<dia>` e o `decisions.json` é regravado só com as pendências. Resolver uma decisão grava no banco antes de regravar o `decisions.json`; a pendência que a queda deixou nos dois sai das pendências na subida seguinte. Se o banco não abrir, o motor grava nos JSON (o histórico, no `resolved`), e o que gravou entra no banco quando ele voltar. Depois da migração o `decisions.json` traz `historicoNoBanco: true`, e o banco fora deixa o histórico indisponível: as regras que tratariam o vazio como "nada decidido" ficam seguradas (`lib/engine/historico-decisoes.js`). Voltar a imagem para antes deste lote exige restaurar o `decisions.json.migrado-<dia>`. Cópia segura e retenção em [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md#o-banco-da-telemetria) |
 | `local-auth/` | Sessões e códigos de pareamento da API, só hash |
 | `claude/<id>/` | A pasta de configuração de cada perfil de assinatura do Claude, com o login |

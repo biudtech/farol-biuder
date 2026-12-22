@@ -170,6 +170,36 @@ Duas listas diferentes, e é o motor que decide em qual cada coisa cai, nunca o 
   encontrou. Lacuna exigida impede APPROVE, também no clique: a conferência se repete na publicação
   (`lib/technical-review/publication.js`).
 
+**Regra não executada por falta de declaração** (22/12/2026). A ferramenta da avaliação técnica
+devolve como não executada (`not-run`, causa `sem-declaracao`) a regra que depende de algo que o
+repositório não declarou (`schemaDirs`, por exemplo). Ninguém pode avaliá-la enquanto a declaração
+não existir, então ela não é pendência: é o caso do repositório sem declaração técnica na
+granularidade de uma regra. A pergunta "esta regra não foi executada por falta de declaração" tem
+uma função só (`naoExecutadaPorFaltaDeDeclaracao`, `lib/technical-review/verdict.js`), e dela saem:
+
+- o prompt técnico (`lib/technical-review/prompt.js`) não a entrega como regra a avaliar e diz que
+  ela não pede `technicalAssessments`, não torna a análise incompleta e não é motivo de ressalva
+  nem de bloqueio; a rodada de recuperação (`lib/engine/recuperacao-resultado.js`) não a devolve
+  como avaliação pendente;
+- `technicalGap` não responde "avaliação técnica inconclusiva" só por causa dela: se, tirando
+  essas regras, o relatório seria aceito, não há lacuna nem ressalva, e a publicação do APPROVE não
+  recusa. Regra que não rodou por outra causa, ou sem causa, segue inconclusiva; violação
+  confirmada, achado não resolvido e as demais lacunas não mudam;
+- o veredito geral `not-run` que o `technicalGap` aceita (sem erro nem falha, e o que não rodou é
+  só regra sem declaração ou de organização) tem uma pergunta só, `naoRodouSemPendencia`: ele não
+  conta como falha da avaliação na espera da prova (`lib/engine/espera-prova.js`) nem abre sessão
+  no sync sem sessão (`lib/engine/sync-sem-sessao.js`);
+- a dívida anterior decide o veredito também sobre esse `not-run` (`vereditoComADivida`,
+  `lib/technical-review/runtime.js`): dívida agravada pela entrega segue violação técnica
+  confirmada, e a comparação não comprovada segue inconclusiva;
+- a informação não some: o resumo técnico da decisão diz quantas regras não rodaram por falta de
+  declaração, e quando nenhuma regra rodou diz isso em vez de "critérios comprovados".
+
+O contrato da identidade do material não mudou (identidade vazia continua recusada), e a análise
+incompleta continua lacuna dura. Antes, a sessão recebia essas regras como pendentes, não conseguia
+registrá-las, devolvia a análise como incompleta e o motor relançava a revisão no mesmo commit até
+o teto de rodadas. Travado em `test/regra-sem-declaracao.test.js`.
+
 Prova antiga, em dois lugares que fazem coisas diferentes:
 
 - na publicação, `legacyEvidenceGap` (`lib/technical-review/verdict.js`) recusa o APPROVE cuja
@@ -177,6 +207,48 @@ Prova antiga, em dois lugares que fazem coisas diferentes:
   revisão nova;
 - na espera da prova (`lib/engine/espera-prova.js`), a pendência armada com regras anteriores a
   `VERSAO_DAS_REGRAS` é relançada.
+
+**Análise incompleta: rodada nova na hora, aproveitando o que já foi confirmado** (pedido do dono de
+22/12/2026). A rodada que termina e volta com lacuna ainda exigida que não é defeito do PR (análise
+incompleta, texto incoerente, avaliação técnica que falhou) arma a espera da prova
+(`lib/engine/espera-prova.js`) e é relançada no mesmo commit:
+
+- **sem recuo.** O relançamento sai no ciclo seguinte, em toda tentativa, até o teto de
+  `MAX_TENTATIVAS_POR_HEAD` (6) rodadas complementares por commit
+  (`lib/engine/busca-da-prova.js`). Antes só as duas primeiras eram imediatas, e as seguintes
+  esperavam de 15 minutos a seis horas, com o PR sem parecer nesse meio tempo. O teto não subiu:
+  é ele que impede girar em falso, e nele a análise incompleta vira ressalva e o parecer sai, como
+  antes (o resto segue o desfecho sem mesa, com o teto conjunto de sessões extras por head);
+- **o recuo ficou só para o ambiente** (`intervaloDaProva`, `lib/engine/recuperacao-prova.js`): a
+  execução que não concluiu (sessão que caiu, rodada estacionada por falha passageira, rodada
+  órfã) conta em `interrupcoes` e espera 15 minutos, dobrando até seis horas; login, ferramenta
+  e declaração fora seguem como pausa. A rodada que conclui depois de uma interrupção relança na hora;
+- **a rodada complementar fecha só o que faltou.** Ela herda, no mesmo commit, a leitura provada
+  por arquivo com o alcance (`lib/engine/analysis-source.js`), o checkpoint de verificação e a
+  memória das rodadas (os bloqueios anteriores, que a sessão responde um a um), e desde 22/12/2026 também as avaliações técnicas que o audit já
+  aceitou (`lib/technical-review/avaliacoes-aceitas.js`): o motor as guarda ao fechar a rodada, as
+  reapresenta ao audit na seguinte e a sessão entrega só as que faltam. Uma avaliação só é
+  reaproveitada quando confere tudo o que o motor mede: PR, repositório, base, head, declaração,
+  catálogo, versão da ferramenta e objeções de pessoa lidas (objeção nova faz a sessão refazer
+  todas diante dela), e, por item, regra, versão da regra e identidade do material
+  (`materialFingerprint`). O que não confere fica de fora e a sessão refaz. Só é guardada a que
+  o audit deu como atendida (`pass`): a sem veredito (`not-run`) e a de violação (`fail`) voltam
+  como pergunta, a de violação porque a sessão precisa da regra para escrever o pedido de
+  mudanças. A regra que a sessão entrega numa rodada sai do guardado, aceita ou não, e a
+  reapresentada que o audit não aceita também: a resposta mais nova é a que vale. O arquivo por
+  PR (`state/avaliacoes-aceitas/`) é podado por idade no boot, com a prova por arquivo. A
+  sessão é nova, salvo com `reReviewResume` ligado, que retoma a conversa da rodada anterior (a
+  retomada sem opção é só a da sessão que caiu). O clique (fora do Revisar tudo) não aproveita
+  nada: é pedido de leitura nova;
+- **nada deixa de ser revisado.** A reapresentada passa pelo audit de novo, que só a casa com o
+  material que ela avaliou, e o relatório, as lacunas, a admissibilidade e os portões de postagem
+  são os mesmos. Violação confirmada, achado não resolvido e parte do card continuam pedindo
+  mudanças, e lacuna dura não vira ressalva antes do teto;
+- **o prompt** (`blocoDaTentativa`, e o bloco técnico de `lib/technical-review/prompt.js`) separa
+  o que já está confirmado (não refazer) do que falta (fechar), como dado gerado pelo app.
+
+Travado em `test/espera-prova.test.js`, `test/busca-da-prova.test.js` e
+`test/avaliacoes-aceitas.test.js`.
 
 ## A decisão sem mesa
 

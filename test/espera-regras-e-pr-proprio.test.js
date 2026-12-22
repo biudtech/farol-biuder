@@ -159,9 +159,9 @@ test('espera medida (biud-messaging-waba#52): sem carimbo e com as tentativas ga
   await revisado(e, PR, INCOMPLETA);
   const marca = pendente(e).esperaProva;
   delete marca.regras;
-  Object.assign(marca, { tentativas: esperaProva.MAX_TENTATIVAS, lacunas: ['dependência necessária ainda aberta'] });
+  Object.assign(marca, { tentativas: 2, lacunas: ['dependência necessária ainda aberta'] });
   assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 1, 'relança pela regra');
-  assert.equal(pendente(e).esperaProva.tentativas, esperaProva.MAX_TENTATIVAS);
+  assert.equal(pendente(e).esperaProva.tentativas, 2);
   // a rodada relançada decide: a lacuna que não é dura vira ressalva e a política aprova
   await revisado(e, PR, SEM_PROTOCOLO);
   assert.equal(envios.length, 1, 'aprovou com ressalvas');
