@@ -7,6 +7,38 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.1 (22/12/2026)
+
+O Farol passa a revisar o PR pedido à conta mesmo quando outra pessoa já decidiu o commit, e o uso
+do plano de cada perfil volta ao painel.
+
+### Revisor
+
+- **Revisão independente de terceiros:** a aprovação ou o pedido de mudanças de outra pessoa no
+  commit não segura mais a fila automática, a rodada de commit novo, a retentativa nem o Revisar
+  tudo. Com a revisão pedida à conta, o Farol revisa e publica o parecer dele (#91).
+- **Label de outra conta:** o `<conta>:revisando` de outra conta vira só informação, e o Farol não
+  sai mais de cena por causa dele (#91).
+- **O que continua segurando:** o pedido de revisão retirado e todos os portões da postagem. Na
+  avaliação técnica, objeção publicada por uma pessoa depois da leitura da sessão ainda adia a
+  aprovação e a revisão roda de novo (#91).
+- **PR encerrado pela regra antiga:** quem terminou a última rodada como aprovação dispensada, ou
+  sem postar por decisão de outra pessoa, volta com commit novo, pedido novo ou o Revisar (#91).
+
+### Tela
+
+- **De fora:** saem os motivos "outra conta está revisando" e "já decidido por uma pessoa". A
+  etiqueta de aprovação dispensada fica só no histórico antigo (#91).
+- **Sistema:** regra fixa nova, "A revisão de outra pessoa não segura" (#91).
+
+### Plano do Claude
+
+- **Uso do plano pelo evento do modelo:** as janelas de Sessão e Semana passam a vir do
+  `rate_limit_event` que toda chamada ao modelo devolve. No Claude Code 2.1.353 o `/usage` deixou
+  de trazê-las, e o painel ficava sem números. Cada revisão atualiza o perfil que a atendeu; sem
+  evento nos últimos cinco minutos, a leitura faz uma chamada mínima ao Haiku. O texto antigo do
+  `/usage` continua aceito (#90).
+
 ## 3.2.0 (18/12/2026)
 
 A tela do Farol redesenhada com o Design System 1.0 da BIUD, trabalho do Marcos Lima: menu
