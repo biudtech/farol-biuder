@@ -22,6 +22,7 @@ depois de reiniciar o motor.
 - [Jira](#jira)
 - [Padrões do time na revisão](#padrões-do-time-na-revisão)
 - [Fontes versionadas e contexto controlado](#fontes-versionadas-e-contexto-controlado)
+- [O aviso do GitHub](#o-aviso-do-github)
 - [Para hospedar](#para-hospedar)
 
 <!-- indice:fim -->
@@ -831,6 +832,34 @@ sem substituir o arquivo, e reinicie o motor.
 - `sourceCacheLimits`: cada campo aceita inteiro positivo; `concurrency` vai no máximo a 2.
 
 Para desfazer a seleção, volte `reviewContextMode` para `off`.
+
+## O aviso do GitHub
+
+Sem ele, o motor só percebe um commit novo, um PR novo ou um pedido de revisão no ciclo de
+monitoramento seguinte (`intervalSeconds`, 3 minutos no mínimo). Com ele, o GitHub avisa na hora
+e o motor adianta o ciclo. O aviso é só um despertador: o motor não usa o conteúdo dele para
+decidir nada, e continua lendo o PR pelo `gh`.
+
+1. Grave o segredo em `~/.farol/webhook-github.json`, com permissão 600:
+   `{ "secret": "<32 caracteres ou mais, aleatórios>" }`. Não precisa reiniciar. Sem o arquivo a
+   rota responde 404.
+2. No GitHub, crie um webhook na organização (ou no repositório) com a URL
+   `https://<hostPublico>/api/webhook/github`, tipo de conteúdo `application/json`, o mesmo
+   segredo e só o evento "Pull requests".
+3. Na frente do motor, o proxy precisa deixar passar `POST /api/webhook/github` sem login, com o
+   corpo intacto e os cabeçalhos `X-Hub-Signature-256` e `X-GitHub-Event`.
+
+O motor recusa com 401 o aviso sem assinatura válida e com 413 o corpo acima de 1 MiB. Com
+assinatura válida responde 200, inclusive para o `ping` e para evento que ele não usa. O efeito:
+
+| aviso | o que o motor faz |
+|---|---|
+| commit novo (`synchronize`) num PR que ele acompanha | carimba o relógio de head quieto na hora e agenda um ciclo para o fim dos 5 minutos |
+| PR aberto, reaberto, pronto para revisão ou com revisão pedida | adianta o próximo ciclo em 5 segundos |
+| qualquer outro | nada |
+
+Os ciclos puxados pelo aviso ficam a pelo menos 1 minuto um do outro, e o ciclo de
+`intervalSeconds` continua rodando: se o aviso não chegar, tudo funciona como antes.
 
 ## Para hospedar
 

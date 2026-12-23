@@ -123,7 +123,7 @@ Recebem o engine como contexto. Os que decidem postagem estão na seção do inv
 | Prova e cobertura | `file-proof.js`, `read-evidence.js`, `pr-scope.js`, `pr-inventory.js`, `alcance.js`, `alcance-contexto.js`, `ambiente-nao-lido.js`, `prova-do-repositorio.js`, `sync-por-heranca.js` (herdados e a ler no sync), `dependencia-do-sync.js` (a regra de dependência do herdado), `repositorio-do-sync.js` (os pacotes, os tsconfig e os textos que ela lê), `regua-de-heranca.js` (a comparação com a foto da origem), `provas-da-decisao.js`, `busca-da-prova.js`, `espera-prova.js`, `recuperacao-prova.js`, `recuperacao-head.js`, `verification-checkpoint.js`, `checkpoint-da-sessao.js` |
 | Achados e rodadas | `review-findings.js`, `review-findings-contract.js`, `review-rounds.js`, `review-round-store.js`, `trecho-do-achado.js` (o trecho do diff de cada achado, lido no desfecho e gravado nas provas), `review-criteria.js`, `review-consistency.js`, `heranca-de-producao.js`, `estado-desmentido.js` |
 | Fila, sinais e labels | `checagem-em-curso.js` (a contagem das organizações do ciclo de monitoramento, a chave `checagem` do snapshot), `gh-queries.js`, `skip-review.js` (quem mais revisa o PR, só como informação, e o gate do automático, que hoje só pergunta pelo pedido de revisão), `segurado-por-gente.js` (o registro do PR segurado pelo pedido retirado), `de-fora.js` (a projeção `deFora` e `emRetentativa` do snapshot), `pedido-de-revisao.js`, `review-scope.js` (regras por organização e autor), `vigia-sessao.js`, `label-tardia.js`, `labels-a-tirar.js`, `label-propria-orfa.js`, `relogio-da-label.js`, `espera-conflito.js`, `checks-exigidos.js`, `baseline.js`, `vistos-reconciliacao.js` |
-| Re-revisão e retomada | `rereview-stale.js`, `rereview-ancora.js`, `head-novo.js`, `destrava.js`, `pendencia-commit-novo.js`, `review-retry.js`, `retry-da-revisao.js`, `retomada-duravel.js`, `retomada-varredura.js`, `cancelamento-revisao.js` |
+| Re-revisão e retomada | `rereview-stale.js`, `rereview-ancora.js`, `head-novo.js`, `destrava.js`, `pendencia-commit-novo.js`, `webhook-github.js` (o aviso do GitHub que adianta o ciclo), `review-retry.js`, `retry-da-revisao.js`, `retomada-duravel.js`, `retomada-varredura.js`, `cancelamento-revisao.js` |
 | Conta e Claude | `contas-config.js` (a política da conta e a edição por operação), `perfil-claude.js`, `pasta-do-perfil.js`, `perfil-assinatura.js`, `chave-do-perfil.js`, `login-web.js`, `uso-do-plano.js`, `uso-antes-da-sessao.js` (o `/usage` conferido antes da sessão automática: janela que barra o modelo em 100% registra o limite até o reset), `limite-plano.js` (o limite do plano por perfil e a troca de perfil no limite, `escolherPerfil`), `provedores.js`, `model-router.js`, `versao-claude.js` |
 | Consumo | `usage.js` (fonte única do que a tela de consumo mostra), `usage-diario.js` (o diário de sessões no banco da telemetria, ou no `usage-sessions.json` quando o banco não abriu), `usage-diario-banco.js` (o lado do banco: o cache da atividade e da auditoria e a leitura que não lança), `telemetria-pendentes.js` (a fila do que o banco recusou), `telemetria-do-motor.js` (a leitura no construtor, a abertura e a importação do consumo e do histórico no `start()`, por `iniciarTelemetria`, e o fechamento), `usage-accounting.js` (a conta por modelo e o cursor das retomadas), `uso-parcial.js`, `usage-tentativas.js`, `usage-series.js`, `usage-activity.js`, `consumo-das-sessoes.js` (o autor e a decisão de cada sessão em `GET /api/usage`, e o CSV), `gatilho-da-sessao.js` (por que a sessão rodou), `usage-desfechos.js`, `snapshot-usage.js` (a projeção que vai no snapshot), `falhas.js`, `ocorrencias-da-revisao.js` (desde 24/11/2026, a revisão que terminou sem publicar e sem decisão: o registro durável com o motivo e a origem, uma linha INFO no `farol.log` quando o evento ainda não tinha linha própria, e a leitura que vai em `ocorrencias` de `GET /api/usage`; quem registra são `estado-antes-da-fila.js` (o PR fechado antes da fila), a recusa na boca, a conferência antes de abrir a sessão e o vigia, o `estacionar`, a queda da sessão e a retentativa que não volta). Só mede: não há teto de gasto, e o consumo não barra revisão (decisão de 16/11/2026, `test/sem-teto-de-gasto.test.js`) |
 | Histórico | `historico-decisoes.js` (o histórico das resolvidas atrás de uma interface só: no banco da telemetria ou no `resolved` do `decisions.json`, com o cache do recorte leve e a fila do que o banco recusou; todo leitor e escritor do histórico passa por aqui), `historico-na-subida.js` (a abertura, a importação, a cópia e a marca na subida, separadas do consumo), `busca-do-historico.js` (a definição da busca e dos filtros, que o SQL também usa), `snapshot-decisions.js` (as 30 resolvidas mais recentes que vão no snapshot), `historico-paginado.js` (a consulta paginada de `GET /api/decisions`), `detalhe-da-decisao.js` (o detalhe de `GET /api/decision`, com os checks do head, a execução, os critérios do card, os achados, as rodadas e o tamanho do PR), `historico-csv.js` (o recorte em CSV de `GET /api/decisions?formato=csv`), `criterios-do-card.js` (a conferência do campo opcional `criteriosDoCard` do envelope, que só informa a tela), `numeros-do-time.js` (os números de 30 dias por autor de `GET /api/team`) |
@@ -376,6 +376,7 @@ O estado mora em `~/.farol` (ou em `FAROL_HOME`, que liga a instância isolada):
 | `local-auth/` | Sessões e códigos de pareamento da API, só hash |
 | `claude/<id>/` | A pasta de configuração de cada perfil de assinatura do Claude, com o login |
 | `jira-credentials.json` | A credencial do Jira, fora do `config.json` |
+| `webhook-github.json` | O segredo do aviso do GitHub (`{ "secret": "..." }`, 32 caracteres ou mais), fora do `config.json`. Sem ele a rota do aviso responde 404 |
 | `cards/` | O cache dos cards do Jira, por site (`lib/jira/cache.js`) |
 | `mcp/` | A configuração do servidor MCP do Jira que a sessão recebe (`lib/engine/jira.js`) |
 | `source-cache/` | O cache das fontes de revisão |
@@ -419,6 +420,16 @@ Escuta em `127.0.0.1:47170` por padrão. Com `config.socket` (o caminho absoluto
 Fora de `/api/` não há rota: depois da allowlist (item 3), qualquer caminho e qualquer método
 respondem 404 com `{ "error": "not found" }`, o mesmo corpo da rota de API que não existe.
 
+`POST /api/webhook/github` (23/12/2026, pedido do dono) é o aviso do GitHub de que um PR mudou.
+Responde depois da allowlist e antes do `x-farol` e do Bearer, que o GitHub não manda: quem o
+autentica é a assinatura HMAC do corpo (`X-Hub-Signature-256`) com o segredo de
+`~/.farol/webhook-github.json`, e sem o segredo a rota responde 404. O aviso é só um despertador:
+no commit novo de um PR do panorama carimba o relógio de head quieto na hora e agenda um ciclo
+para o fim da espera; no PR aberto, reaberto, pronto ou com revisão pedida adianta o próximo
+ciclo (no máximo um ciclo puxado pelo aviso por minuto). Nada do corpo vira decisão, e quem lê o
+PR e posta continua sendo o ciclo, pelos mesmos gates (`lib/engine/webhook-github.js`,
+`test/webhook-github.test.js`).
+
 O token nasce em `POST /api/auth/pair`, trocado por um código de `node tools/farol-parear.js`.
 Não há cookie, e a recusa do pareamento é uma só, sem dizer se há código esperando. Valor
 inválido em `hostPublico`, `origensPermitidas`, `localAuth`, `bind` ou `socket` não vira vazio nem
@@ -429,8 +440,9 @@ instalação nova e sobe, menos com `FAROL_INSTANCIA_HOSPEDADA=1`, que a imagem 
 liga: ali ausente é o volume que não montou, e o motor também não sobe
 (`lib/instancia-hospedada.js`, [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md#variáveis-de-ambiente)).
 
-Toda rota de `/api` está classificada em `lib/local-auth/inventario.js` (32 caminhos; três
-públicos, cada um só no método dele: o pareamento, o status da autenticação e a saúde), e rota
+Toda rota de `/api` está classificada em `lib/local-auth/inventario.js` (33 caminhos; quatro
+públicos, cada um só no método dele: o pareamento, o status da autenticação, a saúde e o aviso
+do GitHub), e rota
 nova sem classe reprova em `test/local-auth-inventario.test.js`. O estado inteiro sai em `GET /api/state` e, por
 diferença, em `GET /api/events` (SSE); as chaves do snapshot são lista fechada, travada em
 `test/snapshot-chaves.test.js`. A definição do dado é do motor: a tela fatia e formata, não
@@ -479,7 +491,7 @@ As rotas, todas em `lib/http-server.js`:
 | Método | Rotas |
 |---|---|
 | `GET` | `/api/health`, `/api/auth/status`, `/api/state`, `/api/events` (SSE), `/api/decision`, `/api/decisions`, `/api/team`, `/api/usage`, `/api/log`, `/api/log/triage`, `/api/diagnostics`, `/api/doctor` |
-| `POST` | `/api/auth/pair`, `/api/auth/sessions`, `/api/auth/revoke`, `/api/check`, `/api/review`, `/api/cancel`, `/api/decide`, `/api/ignore`, `/api/restore`, `/api/pushback`, `/api/settings`, `/api/accounts/edit`, `/api/team/remove`, `/api/claude/profile-test`, `/api/claude/login-web/start`, `/api/claude/login-web/code`, `/api/claude/login-web/cancel`, `/api/jira/credential`, `/api/jira/credential/remove`, `/api/jira/test` |
+| `POST` | `/api/webhook/github`, `/api/auth/pair`, `/api/auth/sessions`, `/api/auth/revoke`, `/api/check`, `/api/review`, `/api/cancel`, `/api/decide`, `/api/ignore`, `/api/restore`, `/api/pushback`, `/api/settings`, `/api/accounts/edit`, `/api/team/remove`, `/api/claude/profile-test`, `/api/claude/login-web/start`, `/api/claude/login-web/code`, `/api/claude/login-web/cancel`, `/api/jira/credential`, `/api/jira/credential/remove`, `/api/jira/test` |
 
 `POST /api/decide` (o clique da mesa antiga) continua na rota, sem tela que a chame e sem
 pendência que espere por ela: tirá-la exigiria apagar os casos de clique dos testes de portão,
