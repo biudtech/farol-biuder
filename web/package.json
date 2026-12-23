@@ -1,6 +1,6 @@
 {
   "name": "farol-web",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "description": "Front do Farol BIUD",
   "private": true,
   "engines": {
