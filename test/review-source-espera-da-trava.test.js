@@ -108,3 +108,46 @@ test('a fila do próprio processo não vira espera de trava: transações simult
   const leases = await Promise.all([store.acquire({}), store.acquire({}), store.acquire({})]);
   assert.equal(new Set(leases).size, 3);
 });
+
+test('a soma das esperas de um store com total não passa do total: gasto, a transação seguinte não espera', async t => {
+  const { root } = await fixture(t);
+  const store = await new SourceStore(scope, { root, limits: { reserveBytes: 1, writerLockWaitMs: 400 }, esperaTotalMs: 500 }).initialize();
+  await donoVivo(path.join(store.root, 'writer.lock'));
+  const inicio = Date.now();
+  await assert.rejects(store.acquire({}), OCUPADO);
+  await assert.rejects(store.acquire({}), OCUPADO);
+  await assert.rejects(store.release('sem-consumidor'), OCUPADO);
+  const levou = Date.now() - inicio;
+  assert.ok(levou >= 100 && levou < 1000, `três transações somaram ${levou} ms, dentro do total`);
+  await assert.rejects(fs.access(path.join(store.root, 'writer.lock.espera')), { code: 'ENOENT' });
+});
+
+// Outro processo com a fila do escopo cheia, como o motor com várias revisões do mesmo repositório:
+// solta e retoma a trava em milissegundos, `vezes` seguidas.
+async function rajadaDeOutroProcesso(t, root, vezes, ms) {
+  const lib = pathToFileURL(path.resolve('lib/review-source/store.js')).href;
+  const codigo = `import { SourceStore } from ${JSON.stringify(lib)};
+    import { setTimeout as delay } from 'node:timers/promises';
+    const store = await new SourceStore(${JSON.stringify(scope)}, { root: ${JSON.stringify(root)}, limits: { reserveBytes: 1 } }).initialize();
+    const fila = [];
+    for (let i = 0; i < ${vezes}; i++) fila.push(store.transaction(async () => { if (!i) process.stdout.write('pronto\\n'); await delay(${ms}); }));
+    await Promise.all(fila); process.exit(0);`;
+  const filho = spawn(process.execPath, ['--input-type=module', '-e', codigo], { stdio: ['ignore', 'pipe', 'inherit'] });
+  t.after(() => { filho.kill('SIGKILL'); });
+  const [saida] = await once(filho.stdout, 'data');
+  assert.match(String(saida), /pronto/);
+  return filho;
+}
+
+test('quem espera de fora entra no meio da rajada de outro processo, sem esperar a fila dele esvaziar', async t => {
+  const { root, store } = await fixture(t, { writerLockWaitMs: 4000 });
+  const filho = await rajadaDeOutroProcesso(t, root, 60, 100);
+  const inicio = Date.now();
+  const lease = await store.acquire({ H: 'fixture' });
+  assert.ok(Date.now() - inicio < 4000);
+  assert.equal(filho.exitCode, null, 'a rajada do outro processo ainda estava em curso');
+  await store.release(lease);
+  const [codigo] = filho.exitCode === null ? await once(filho, 'exit') : [filho.exitCode];
+  assert.equal(codigo, 0, 'a rajada concluiu inteira depois de ceder a vez');
+  await assert.rejects(fs.access(path.join(store.root, 'writer.lock.espera')), { code: 'ENOENT' });
+});
