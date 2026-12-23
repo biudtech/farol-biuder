@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import io from '../lib/io.js';
 import { queryPrepared } from '../lib/review-context/query.js';
 import { searchSources } from '../lib/review-context/search.js';
 import { blobHash } from '../lib/review-source/contract.js';
 import { SourceStore } from '../lib/review-source/store.js';
 import { CONFIG_FILE } from '../lib/paths.js';
+import { lockMemo } from '../lib/review-source/lock-file.js';
+import { recoveryBoot } from '../lib/review-source/recovery-boot.js';
+import { processProbe } from '../lib/technical-review/material-process.js';
 import { preparedPatchScope } from '../lib/engine/analysis-source.js';
 import { mascararSegredos } from '../lib/engine/falhas.js';
 
@@ -23,8 +27,8 @@ async function fixture(t, text = 'export const value = "needle";\n') {
   await fs.writeFile(manifestFile, JSON.stringify(manifest));
   const original = io.run, calls = []; let denied = false, login = 'owner';
   io.run = async (cmd, args) => {
+    const endpoint = args[3]; calls.push({ cmd, args: [...args], endpoint });
     assert.equal(cmd, 'gh');
-    const endpoint = args[3]; calls.push({ args: [...args], endpoint });
     if (endpoint === 'user') return { ok: true, stdout: JSON.stringify({ login }) };
     if (endpoint === `repos/${repo}`) return { ok: !denied, stdout: JSON.stringify({ id, full_name: repo, private: true }) };
     if (endpoint.includes('/git/commits/')) return { ok: true, stdout: JSON.stringify({ sha: endpoint.split('/').at(-1), tree: TREE }) };
@@ -123,4 +127,39 @@ test('busca mascara segredo antes do corte visual e mascara a consulta devolvida
   assert.equal(result.matches[0].text, mascararSegredos(line).slice(0, 500));
   assert.ok(!result.matches[0].text.includes(secret.slice(0, 10)));
   assert.equal(result.query, mascararSegredos(secret));
+});
+test('consulta solta o consumidor sem rodar Git nem medir os materiais do escopo', async t => {
+  const fx = await fixture(t);
+  const store = await new SourceStore(fx.manifest.scope).initialize();
+  // Cache Git já preparado pelo motor: até a 3.2.4 a consulta apagava refs e media tudo sob a writer.lock.
+  await fs.mkdir(path.join(store.root, 'repository.git'), { recursive: true });
+  await fs.writeFile(path.join(store.root, 'repository.git', 'HEAD'), 'ref: refs/heads/main\n');
+  const result = await queryPrepared('read', fx.manifestFile, 'src/value.js');
+  assert.equal(result.status, 'available');
+  assert.deepEqual([...new Set(fx.calls.map(c => c.cmd))], ['gh'], 'nenhum Git');
+  await assert.rejects(fs.access(path.join(store.root, 'git-usage.json')), { code: 'ENOENT' });
+  const leases = await fs.readdir(path.join(store.root, 'leases'));
+  for (const name of leases) assert.equal(JSON.parse(await fs.readFile(path.join(store.root, 'leases', name), 'utf8')).state, 'released');
+  await assert.rejects(fs.access(path.join(store.root, 'writer.lock')), { code: 'ENOENT' });
+});
+test('consulta soma as esperas da writer.lock num total só, abaixo do limite por transação', async t => {
+  const fx = await fixture(t); let previous = null;
+  try { previous = await fs.readFile(CONFIG_FILE); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const boot = recoveryBoot.read, probe = processProbe.read;
+  t.after(async () => {
+    recoveryBoot.read = boot; processProbe.read = probe; lockMemo.clear();
+    if (previous) await fs.writeFile(CONFIG_FILE, previous); else await fs.rm(CONFIG_FILE, { force: true });
+  });
+  await fs.mkdir(path.dirname(CONFIG_FILE), { recursive: true });
+  await fs.writeFile(CONFIG_FILE, JSON.stringify({ sourceCacheLimits: { reserveBytes: 1, queryLockWaitMs: 300 } }));
+  const store = await new SourceStore(fx.manifest.scope).initialize();
+  // Dono vivo de outra instância segurando a trava do escopo, como o motor no preparo de outro PR.
+  const startedAt = Date.now() - 60000; lockMemo.clear();
+  recoveryBoot.read = async () => 1;
+  processProbe.read = async () => ({ status: 'found', birth: new Date(startedAt).toISOString() });
+  await fs.writeFile(path.join(store.root, 'writer.lock'), JSON.stringify({ schema: 1, instance: 'outra', pid: 4242, startedAt, at: Date.now(), nonce: 'fixture' }));
+  const inicio = Date.now();
+  const desfecho = await Promise.race([queryPrepared('read', fx.manifestFile, 'src/value.js').then(() => 'leu', error => error.message), delay(5000, 'ainda esperando')]);
+  assert.match(desfecho, /Cache ocupado ou com escritor interrompido/);
+  assert.ok(Date.now() - inicio >= 100, 'esperou antes de desistir');
 });
