@@ -46,6 +46,7 @@ import { estacionamentoDoBoot, ancoraAposReinicio } from './lib/engine/estado-do
 import contasConfig from './lib/engine/contas-config.js';
 import versaoClaude from './lib/engine/versao-claude.js';
 import { catalogoParaTela as catalogoDeModelos } from './lib/modelos.js';
+import { modeloEmUso } from './lib/engine/modelo-em-uso.js';
 import sessionMod from './lib/engine/session.js';
 import staleMod from './lib/engine/rereview-stale.js';
 import labelsATirar from './lib/engine/labels-a-tirar.js';
@@ -1147,11 +1148,13 @@ class Engine extends EventEmitter {
   }
 
   snapshot() {
+    const consumo = this.usageSummary();
     return {
       // `app` é a IDENTIDADE do app (nome, versão e plataforma), e só ela: o
       // catálogo de seleções (lib/modelos.js), de onde a tela monta os seletores, é outra coisa
       app: { name: APP_NAME, version: APP_VERSION, platform: process.platform },
-      modelos: catalogoDeModelos(this.claudeVersao || null),
+      // com o modelo que a última revisão concluída mediu (lib/engine/modelo-em-uso.js)
+      modelos: catalogoDeModelos(this.claudeVersao || null, modeloEmUso(consumo.recentSessions)),
       // perfil apontado que a resolução não usa (A2): a queda não é silenciosa
       claudePerfis: perfilMod.perfisParaTela(this), // e o uso do plano de cada perfil de assinatura
       status: this.status, agora: Date.now(), // agora: a hora do motor no retrato, para a tela medir a diferença de relógio
@@ -1196,7 +1199,7 @@ class Engine extends EventEmitter {
       filaJusta: this.filaJusta(),
       decisions: snapshotDecisions(this),
       reviewActions: snapshotReviewActions(this),
-      usage: snapshotUsage(this.usageSummary()),
+      usage: snapshotUsage(consumo),
       doctor: this.doctorInfo,
       paths: { home: HOME, workspace: WORKSPACE }
     };
