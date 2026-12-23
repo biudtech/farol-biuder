@@ -7,7 +7,7 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
-## 3.2.2 (22/12/2026)
+## 3.2.2 (23/12/2026)
 
 A revisão deixa de ficar horas sem postar quando a análise volta incompleta.
 
