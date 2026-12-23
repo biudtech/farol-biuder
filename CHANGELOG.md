@@ -7,6 +7,16 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.7 (23/12/2026)
+
+O teto de revisões ao mesmo tempo sobe de 12 para 16.
+
+### Fila
+
+- **Revisões ao mesmo tempo:** o ajuste da tela Sistema aceita de 1 a 16, e o teto total da
+  máquina (`globalParallelReviews`) vai de 0 a 16. A fila de preparo de fontes sobe de 32 para
+  48 para manter a folga acima do teto (#104).
+
 ## 3.2.6 (23/12/2026)
 
 A tela Sistema mostra o modelo exato da última revisão e deixa escolher a versão exata.
