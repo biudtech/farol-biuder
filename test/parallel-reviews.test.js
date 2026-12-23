@@ -72,3 +72,14 @@ test('config torta clampa: 0/negativo/lixo viram 1, exagero vira 12', () => {
     assert.equal(e.ran.length, esperado, `parallelReviews=${JSON.stringify(cfg)}`);
   }
 });
+
+test('os saneadores aceitam a faixa nova: por conta de 1 a 12, total de 0 a 12', async () => {
+  const { sanitizeParallelReviews, sanitizeGlobalParallelReviews } = (await import('../lib/parse.js')).default;
+  assert.deepEqual([0, 1, 8, 12, 99, 'x'].map(sanitizeParallelReviews), [1, 1, 8, 12, 12, null]);
+  assert.deepEqual([-1, 0, 8, 12, 99, 'x'].map(sanitizeGlobalParallelReviews), [0, 0, 8, 12, 12, null]);
+});
+
+test('o preparo das fontes comporta 12 revisões disparadas juntas', async () => {
+  const { limitsFor } = await import('../lib/review-source/contract.js');
+  assert.ok(limitsFor({}).maxQueued >= 12 * 2, 'a fila de fontes precisa de folga acima do teto de revisões');
+});
