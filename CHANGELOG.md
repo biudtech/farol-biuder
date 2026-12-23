@@ -7,6 +7,19 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.9 (23/12/2026)
+
+O motor passa a ser avisado pelo GitHub quando um PR muda, em vez de só perceber no ciclo seguinte.
+
+### Re-revisão
+
+- **Aviso do GitHub (webhook):** rota `POST /api/webhook/github`, autenticada pela assinatura do
+  corpo. No commit novo de um PR acompanhado, a espera de 5 minutos começa na hora do push e o
+  ciclo roda quando ela vence; no PR aberto, reaberto, pronto ou com revisão pedida, o ciclo roda
+  em 5 segundos. O aviso só adianta o ciclo: quem lê o PR e decide continua sendo o motor, pelos
+  mesmos gates. Sem o segredo configurado a rota não existe, e o ciclo de 3 minutos segue igual
+  (#108).
+
 ## 3.2.8 (23/12/2026)
 
 O reinício do motor não atrasa mais a rodada de commit novo.
