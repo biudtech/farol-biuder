@@ -854,8 +854,8 @@ assinatura válida responde 200, inclusive para o `ping` e para evento que ele n
 
 | aviso | o que o motor faz |
 |---|---|
-| commit novo (`synchronize`) num PR que ele acompanha | carimba o relógio de head quieto na hora e agenda um ciclo para o fim dos 5 minutos |
-| PR aberto, reaberto, pronto para revisão ou com revisão pedida | adianta o próximo ciclo em 5 segundos |
+| commit novo (`synchronize`) num PR que ele acompanha | carimba o relógio de head quieto na hora e agenda um ciclo para o fim dos 5 minutos. Aviso atrasado ou reentregue de um commit antigo não reinicia a espera |
+| PR aberto, reaberto, pronto para revisão ou com revisão pedida | adianta o próximo ciclo em 5 segundos, com uma segunda tentativa 1 minuto depois |
 | qualquer outro | nada |
 
 Os ciclos puxados pelo aviso ficam a pelo menos 1 minuto um do outro, e o ciclo de

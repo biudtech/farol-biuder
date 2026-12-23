@@ -412,8 +412,10 @@ Escuta em `127.0.0.1:47170` por padrão. Com `config.socket` (o caminho absoluto
 4. origem de `config.origensPermitidas`: a resposta ganha os cabeçalhos CORS, qualquer que seja
    o desfecho dali em diante (`lib/http-cors.js`);
 5. `OPTIONS` em `/api/` responde 204 e não executa rota;
-6. o cabeçalho `x-farol: 1` em todo POST;
-7. a autenticação por Bearer quando exigida: sempre no modo hospedado (`config.hostPublico` ou
+6. `POST /api/webhook/github` responde aqui, autenticado pela assinatura do corpo (sem o
+   segredo, 404);
+7. o cabeçalho `x-farol: 1` em todo outro POST;
+8. a autenticação por Bearer quando exigida: sempre no modo hospedado (`config.hostPublico` ou
    `config.origensPermitidas` preenchidos, sem chave que desligue), e também com
    `config.localAuth: "exigir"` ou `bind` fora do loopback (`lib/local-auth/modo.js`).
 
@@ -426,7 +428,7 @@ autentica é a assinatura HMAC do corpo (`X-Hub-Signature-256`) com o segredo de
 `~/.farol/webhook-github.json`, e sem o segredo a rota responde 404. O aviso é só um despertador:
 no commit novo de um PR do panorama carimba o relógio de head quieto na hora e agenda um ciclo
 para o fim da espera; no PR aberto, reaberto, pronto ou com revisão pedida adianta o próximo
-ciclo (no máximo um ciclo puxado pelo aviso por minuto). Nada do corpo vira decisão, e quem lê o
+ciclo, com uma segunda tentativa um minuto depois (no máximo um ciclo puxado pelo aviso por minuto). Nada do corpo vira decisão, e quem lê o
 PR e posta continua sendo o ciclo, pelos mesmos gates (`lib/engine/webhook-github.js`,
 `test/webhook-github.test.js`).
 
