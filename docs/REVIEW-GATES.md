@@ -793,7 +793,8 @@ relança no máximo uma vez.
 Depois disso vale o relógio: a rodada espera o head ficar quieto por
 `TEMPOS.HEAD_QUIETO_MS` (5 minutos), contra rajada de pushes, e depois de três rodadas presas
 seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos). Carimbo ausente espera um
-ciclo: falta de dado não dispara.
+ciclo: falta de dado não dispara. O relógio conta de quando o motor viu o commit, não do push, e
+desde 23/12/2026 fica gravado em `head-quieto.json`: o reinício do motor não recomeça a espera.
 
 A rodada relançada passa por tudo de novo: gate, dedup por head, política da conta.
 

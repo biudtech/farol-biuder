@@ -49,6 +49,7 @@ import { catalogoParaTela as catalogoDeModelos } from './lib/modelos.js';
 import { modeloEmUso } from './lib/engine/modelo-em-uso.js';
 import sessionMod from './lib/engine/session.js';
 import staleMod from './lib/engine/rereview-stale.js';
+import { lerHeadQuieto } from './lib/engine/head-novo.js';
 import labelsATirar from './lib/engine/labels-a-tirar.js';
 import labelPropriaOrfa from './lib/engine/label-propria-orfa.js';
 import { registrarBaseline, lerBaseline } from './lib/engine/baseline.js';
@@ -200,7 +201,7 @@ class Engine extends EventEmitter {
     for (const v of Object.values(this.pushbacks)) { if (v && !v.source) { v.source = 'manual'; v.status = 'confirmed'; } }
     this.pushbackScanned = readJson(path.join(STATE_DIR, 'pushback-scanned.json'), {}, warn); // { key: marcador da última atividade do autor já avaliada }
     this.reReviewLaunched = readJson(path.join(STATE_DIR, 'rereview-launched.json'), {}, warn); // { key: { head, dia, rodadas } da re-revisão automática; string legada = só o head }
-    this.headQuietoDesde = {}; // { key: { head, at } } debounce do round automático, só memória
+    this.headQuietoDesde = lerHeadQuieto(Date.now(), warn); // { key: { head, at } } debounce do round automático; gravado em head-quieto.json desde 23/12/2026
     // Relógio LOCAL das labels `<login>:revisando` de outras pessoas: { key do PR:
     // { login minúsculo: epochMs da primeira vez que ESTE Farol viu } }. Existe
     // porque a label não carrega hora nenhuma e uma sessão que morreu deixa a
