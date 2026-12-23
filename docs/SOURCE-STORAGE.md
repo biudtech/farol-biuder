@@ -58,6 +58,17 @@ uma quota física do sistema operacional.
   sistema operacional, ou boot posterior a ela. Trava sem dono legível continua valendo: idade
   sozinha nunca retoma.
 - O `unlink` do fim da transação repete `EPERM`, `EACCES` e `EBUSY` por até 775 ms.
+- A trava global é disputada entre processos: a consulta às fontes de cada sessão roda em
+  processo próprio. A transação da quota espera por ela até `lockWaitMs` (5 s) antes de adiar
+  (`lib/review-source/storage-budget.js`).
+- A marca `gitProcessPending` da lease é ligada antes de cada Git que escreve (fetch, repack,
+  `worktree add`) e desligada quando ele termina, as duas sob a trava global. Se a marca ou a
+  reserva sobrarem com o motor vivo (a trava ocupada além do prazo no fim do fetch, medido em
+  23/12/2026), a aquisição seguinte as solta sem reiniciar, pela prova do próprio processo
+  (`lib/review-source/git-proprio.js`, `lib/review-source/recovery-orphans.js`): Git da lease
+  ainda em curso ou reserva ainda aberta, nada sai; Git que saiu com código de saída prova o
+  fim; término incerto só sai sem nenhum Git vivo nascido depois da marca. Lease de outra
+  instância viva nunca é solta, e só a marca e a reserva saem: lease, material e objetos ficam.
 - Com `operation-pending.json` no escopo (término de processo Git não confirmado), a admissão
   daquele escopo é adiada e o material existente fica preservado (`assertConfirmed`,
   `lib/review-source/store.js`).

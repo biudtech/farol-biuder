@@ -6,6 +6,7 @@ import os from 'node:os';
 import io from '../lib/io.js';
 import { SourceStore } from '../lib/review-source/store.js';
 import { GitSource } from '../lib/review-source/git.js';
+import { recoveryProcesses } from '../lib/review-source/recovery-owner.js';
 import { criarMaterial } from '../lib/technical-review/cleanup.js';
 import { readRecord, release, updateRecord } from '../lib/technical-review/material-record.js';
 import { enqueue, maintainMaterials, remocao, pendentes } from '../lib/technical-review/material-maintenance.js';
@@ -103,8 +104,11 @@ for (const code of [null, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER']) {
   });
 }
 test('proteção anterior ao spawn impede limpeza mesmo se diagnóstico posterior não puder ser gravado', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'farol-git-diagnostic-failure-')), original = io.run;
-  t.after(async () => { io.run = original; await fs.rm(root, { recursive: true, force: true }); });
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'farol-git-diagnostic-failure-')), original = io.run, originalGit = recoveryProcesses.list;
+  t.after(async () => { io.run = original; recoveryProcesses.list = originalGit; await fs.rm(root, { recursive: true, force: true }); });
+  // o descendente do Git cancelado segue vivo: sem essa prova em contrário, a lease deste processo
+  // sairia sozinha na aquisição seguinte (review-source-git-pendente.test.js)
+  recoveryProcesses.list = async () => [{ name: 'git-remote-https', born: Date.now() }];
   const { store, lease, materialRoot } = await setup(root), destination = criarMaterial(materialRoot, {});
   await store.attach(lease, destination);
   io.run = async () => ({ ok: false, code: 'ABORT_ERR', stdout: '', stderr: '' });
