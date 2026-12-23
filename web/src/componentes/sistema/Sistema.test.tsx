@@ -734,7 +734,7 @@ describe('Sistema: automação', () => {
   it('mostra as três chaves com o efeito de cada uma, e os modelos do catálogo do motor', async () => {
     montar();
     await assentar();
-    expect([...campo('Revisões ao mesmo tempo').options].map((o) => o.value)).toEqual(['1', '2', '3', '4']);
+    expect([...campo('Revisões ao mesmo tempo').options].map((o) => o.value)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']);
     expect([...campo('Modelo').options].map((o) => [o.value, o.textContent])).toEqual([['', 'Padrão do Claude'], ['auto', 'Auto (qualidade primeiro)'], ['opus', 'Opus'], ['sonnet', 'Sonnet']]);
     expect([...campo('Esforço').options].map((o) => o.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh']);
     expect(na(AUTOMACAO).getByText(/Vira a flag --model/)).toBeTruthy();
