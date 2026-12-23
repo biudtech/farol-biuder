@@ -795,6 +795,9 @@ Depois disso vale o relógio: a rodada espera o head ficar quieto por
 seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos). Carimbo ausente espera um
 ciclo: falta de dado não dispara. O relógio conta de quando o motor viu o commit, não do push, e
 desde 23/12/2026 fica gravado em `head-quieto.json`: o reinício do motor não recomeça a espera.
+Com o aviso do GitHub configurado (`POST /api/webhook/github`,
+[`docs/CONFIGURATION.md`](CONFIGURATION.md#o-aviso-do-github)), o motor vê o commit na hora do
+push e roda o ciclo quando a espera vence, em vez de esperar o ciclo seguinte nas duas pontas.
 
 A rodada relançada passa por tudo de novo: gate, dedup por head, política da conta.
 

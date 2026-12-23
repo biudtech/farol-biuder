@@ -120,7 +120,8 @@ test('desktop sem localAuth: a API responde como hoje e o status diz que não ex
 });
 
 for (const [classe, rotas] of Object.entries(CLASSES)) {
-  if (classe === 'autenticacao-publica') continue;
+  // o aviso do GitHub é público no POST e tem prova própria, logo abaixo
+  if (classe === 'autenticacao-publica' || classe === 'webhook-publico') continue;
   test(`classe ${classe}: sem credencial recebe 401, sem dado e sem ação`, async () => {
     await comExigencia(() => comEspioes(async (chamadas) => {
       for (const rota of rotas) {
@@ -287,4 +288,45 @@ test('sessão sobrevive a reinício do engine e some depois da revogação', asy
   revogarTodas();
   assert.equal((await pedir('GET', '/api/state', { cabecalhos: bearer(token) })).status, 401, 'revogado não entra mais, sem reiniciar');
   engine.config.localAuth = '';
+});
+
+/* ---------- o aviso do GitHub (webhook), 23/12/2026 ---------- */
+
+// Corpo em bytes exatos (a assinatura é sobre eles) e sem x-farol nem Bearer, como o GitHub manda.
+function avisar(corpo, cabecalhos = {}, metodo = 'POST') {
+  return new Promise((resolve, reject) => {
+    const req = http.request(base + '/api/webhook/github', { method: metodo, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(corpo), ...cabecalhos } }, res => {
+      let d = ''; res.on('data', c => (d += c));
+      res.on('end', () => resolve({ status: res.statusCode, body: d }));
+    });
+    req.on('error', reject);
+    req.end(corpo);
+  });
+}
+
+test('aviso do GitHub: sem segredo não existe; com segredo, só a assinatura abre, e sem credencial nem x-farol', async () => {
+  const { createHmac } = await import('node:crypto');
+  const { arquivoDoSegredo, cancelarCicloDoWebhook } = await import('../lib/engine/webhook-github.js');
+  const segredo = 'w'.repeat(48);
+  const corpo = JSON.stringify({ action: 'opened', repository: { full_name: 'acme/app' }, pull_request: { number: 1, head: { sha: 'c'.repeat(40) } } });
+  const assinatura = 'sha256=' + createHmac('sha256', segredo).update(corpo).digest('hex');
+  const cab = { 'x-github-event': 'pull_request', 'x-hub-signature-256': assinatura };
+  await comExigencia(() => comEspioes(async (chamadas) => {
+    assert.deepEqual(await avisar(corpo, cab), { status: 404, body: '{"error":"not found"}' });
+    fs.writeFileSync(arquivoDoSegredo(), JSON.stringify({ secret: segredo }));
+    try {
+      assert.equal((await avisar(corpo, { 'x-github-event': 'pull_request' })).status, 401);
+      assert.equal((await avisar(corpo, { ...cab, 'x-hub-signature-256': 'sha256=' + '0'.repeat(64) })).status, 401);
+      assert.equal((await avisar(corpo + ' ', cab)).status, 401);
+      assert.equal(engine.webhookCiclo ?? null, null, 'pedido recusado não agenda nada');
+      assert.deepEqual(await avisar(corpo, cab), { status: 200, body: '{"ok":true}' });
+      assert.ok(engine.webhookCiclo, 'o aviso assinado agenda o ciclo');
+      // fora do POST a rota não é pública: cai no porteiro como qualquer outra
+      assert.equal((await avisar('', { ...cab, 'Content-Length': 0 }, 'GET')).status, 401);
+      assert.deepEqual(chamadas, [], 'o aviso nunca chama o motor na hora');
+    } finally {
+      cancelarCicloDoWebhook(engine);
+      fs.rmSync(arquivoDoSegredo(), { force: true });
+    }
+  }));
 });

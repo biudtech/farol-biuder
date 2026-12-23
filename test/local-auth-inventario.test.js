@@ -46,15 +46,19 @@ test('nenhuma rota aparece em duas classes', () => {
 // própria: as não públicas seguem 28, as públicas foram de 2 a 3 e o total de 30 a 31.
 // A fase 2b (histórico paginado) trouxe GET /api/decisions, na classe de leitura sensível, a mesma
 // de /api/decision e /api/state: as não públicas foram de 28 a 29 e o total de 31 a 32.
-test('as classes da spec cobrem os 32 caminhos, e as públicas são só as duas de autenticação e a de saúde', () => {
-  const publicas = ['autenticacao-publica', 'saude-publica'];
+// Em 23/12/2026 entrou o aviso do GitHub, POST /api/webhook/github (pedido do dono), numa classe
+// pública própria, autenticada pela assinatura do corpo: as não públicas seguem 29, as públicas
+// foram de 3 a 4 e o total de 32 a 33.
+test('as classes da spec cobrem os 33 caminhos, e as públicas são só as duas de autenticação, a de saúde e a do aviso do GitHub', () => {
+  const publicas = ['autenticacao-publica', 'saude-publica', 'webhook-publico'];
   const naoPublicas = Object.entries(CLASSES).filter(([c]) => !publicas.includes(c)).flatMap(([, rotas]) => rotas);
   assert.equal(naoPublicas.length, 29);
-  assert.equal(todasAsRotas().length, 32);
+  assert.equal(todasAsRotas().length, 33);
   assert.equal(classeDaRota('/api/decisions'), 'leitura-sensivel');
   assert.deepEqual(CLASSES['autenticacao-publica'].slice().sort(), ['/api/auth/pair', '/api/auth/status']);
   assert.deepEqual(CLASSES['saude-publica'], ['/api/health']);
-  assert.deepEqual(Object.keys(CLASSES).sort(), ['autenticacao-publica', 'demais', 'destrutiva', 'escreve-github', 'evento', 'leitura-sensivel', 'recebe-segredo', 'saude-publica', 'sessao-paga']);
+  assert.deepEqual(CLASSES['webhook-publico'], ['/api/webhook/github']);
+  assert.deepEqual(Object.keys(CLASSES).sort(), ['autenticacao-publica', 'demais', 'destrutiva', 'escreve-github', 'evento', 'leitura-sensivel', 'recebe-segredo', 'saude-publica', 'sessao-paga', 'webhook-publico']);
   // toda rota de classe pública tem método em PUBLICAS, e PUBLICAS não tem rota de outra classe
   assert.deepEqual(Object.keys(PUBLICAS).sort(), publicas.flatMap(c => CLASSES[c]).sort());
 });
@@ -76,8 +80,9 @@ test('o servidor e o inventário têm as mesmas rotas, e nenhuma é do que saiu 
 });
 
 test('a exceção pública depende do método', () => {
-  assert.deepEqual({ ...PUBLICAS }, { '/api/auth/pair': 'POST', '/api/auth/status': 'GET', '/api/health': 'GET' });
+  assert.deepEqual({ ...PUBLICAS }, { '/api/auth/pair': 'POST', '/api/auth/status': 'GET', '/api/health': 'GET', '/api/webhook/github': 'POST' });
   assert.equal(rotaPublicaDeAutenticacao('GET', '/api/health'), true);
+  assert.equal(rotaPublicaDeAutenticacao('GET', '/api/webhook/github'), false);
   assert.equal(rotaPublicaDeAutenticacao('POST', '/api/health'), false);
   assert.equal(rotaPublicaDeAutenticacao('HEAD', '/api/health'), false);
   assert.equal(rotaPublicaDeAutenticacao('GET', '/api/health/'), false);
