@@ -274,3 +274,22 @@ test('limparLabelsOrfas: conta sem token e PR sem url são pulados, e falha do g
   await limparLabelsOrfas(e2, [{ key: 'o/r#2' }], async () => { throw new Error('boom'); });
   await limparLabelsOrfas(e2, [{ key: 'o/r#3', url: 'https://github.com/o/r/pull/3' }], async () => { throw new Error('boom'); });
 });
+
+// O relógio de head quieto é gravado em disco (23/12/2026): a poda não apaga o carimbo do PR
+// cuja organização não respondeu neste ciclo, senão o reinício seguido de uma busca que falha
+// recomeçaria a espera.
+test('a poda do head quieto apaga o PR que saiu do panorama e poupa o da organização sem resposta', async () => {
+  const semear = (semResposta) => {
+    const e = engineBase();
+    e.saveReReviewLaunched = () => {};
+    e.headQuietoDesde = { 'acme/r#1': { head: H1, at: QUIETO }, 'acme/r#9': { head: H1, at: QUIETO }, 'Outra/r#3': { head: H2, at: QUIETO } };
+    if (semResposta) e.ownersSemResposta = new Set(semResposta);
+    return e;
+  };
+  const tudoRespondeu = semear();
+  await tudoRespondeu.launchReReviews();
+  assert.deepEqual(Object.keys(tudoRespondeu.headQuietoDesde), ['acme/r#1']);
+  const outraFalhou = semear(['outra']);
+  await outraFalhou.launchReReviews();
+  assert.deepEqual(Object.keys(outraFalhou.headQuietoDesde), ['acme/r#1', 'Outra/r#3']);
+});
