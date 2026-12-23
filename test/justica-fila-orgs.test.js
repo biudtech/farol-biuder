@@ -155,5 +155,5 @@ test('teto global torto não trava a fila nem vira loop', () => {
   }
   const e = engineSched(Array.from({ length: 30 }, (_, i) => pr('a', i, `c${i}`)), { parallelReviews: 1, globalParallelReviews: 99 });
   reviewMod.processHeadless(e);
-  assert.equal(e.ran.length, 8, 'teto exagerado clampa no máximo (8) em vez de virar infinito');
+  assert.equal(e.ran.length, 12, 'teto exagerado clampa no máximo (12) em vez de virar infinito');
 });

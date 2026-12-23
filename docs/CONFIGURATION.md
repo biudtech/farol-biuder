@@ -197,13 +197,13 @@ no padrão.
 | chave | padrão | onde se muda |
 |---|---|---|
 | `conta` | `null` | Sistema (política e organizações, por `POST /api/accounts/edit`) e o arquivo ([acima](#a-conta-revisora-e-a-política)) |
-| `parallelReviews` | `1` (1 a 4) | Sistema, "Revisões ao mesmo tempo" |
+| `parallelReviews` | `1` (1 a 12) | Sistema, "Revisões ao mesmo tempo" |
 | `reviewModel`, `reviewEffort` | `""` | Sistema ([modelo e esforço](#modelo-e-esforço-das-sessões-autônomas)) |
 | `people` | `{}` | Time |
 | `jiraSites` | `[]` | API ou arquivo; Sistema mostra, testa e troca a credencial ([Jira](#jira)) |
 | `claudeProfiles`, `claudeProfileId` | `[]`, `""` | API ou arquivo para criar, remover e trocar a chave; Sistema mostra, testa, refaz o login da assinatura e muda a ordem (Subir na ordem) ([perfis](#criar-trocar-e-remover-perfil)) |
 | `intervalSeconds` | `300` (180 a 3600) | Sistema, Ritmo da revisão; API ou arquivo |
-| `globalParallelReviews` | `0` (0 a 8; 0 = sem teto total) | API ou arquivo; Sistema avisa quando está ligado |
+| `globalParallelReviews` | `0` (0 a 12; 0 = sem teto total) | API ou arquivo; Sistema avisa quando está ligado |
 | `reReviewResume` | `true` (retoma a sessão na segunda rodada) | Sistema, Ritmo da revisão; API ou arquivo |
 | `reviewFast` | `false` (modo rápido da revisão) | Sistema, Claude ("Modo rápido"); API ou arquivo |
 | `autoPushback` | `true` | Sistema, Ritmo da revisão; API ou arquivo |

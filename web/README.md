@@ -1182,7 +1182,7 @@ O contrato, lido do motor:
 
   | chave | o corpo | o que o motor faz com valor inválido | onde é usada |
   |---|---|---|---|
-  | `parallelReviews` | o número | fora de 1 a 4 vai para a ponta; o que não é número mantém o anterior | `parallelLimit`, `lib/engine/headless-fila.js` |
+  | `parallelReviews` | o número | fora de 1 a 12 vai para a ponta; o que não é número mantém o anterior | `parallelLimit`, `lib/engine/headless-fila.js` |
   | `reviewModel` | o texto (vazio é o padrão do Claude Code) | fora do catálogo e do formato de nome completo mantém o anterior | `buildModelFlags`, `lib/engine/session.js`, e o roteador do Auto |
   | `reviewEffort` | o texto (vazio não manda a flag) | fora de `low`, `medium`, `high`, `xhigh` mantém o anterior | `buildModelFlags`, `lib/engine/session.js` |
   | `reviewFast` | o booleano | qualquer valor vira booleano | o modo rápido, `lib/engine/review.js` e `lib/modelos.js` |
