@@ -7,6 +7,18 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.5 (23/12/2026)
+
+Revisões do mesmo repositório deixam de se atrapalhar na leitura do código.
+
+### Cache de código
+
+- **Trava por repositório espera:** a trava de escrita do cache recusava na hora quando outro
+  processo a segurava, e a sessão rodava sem o material. Agora espera até 2 minutos por operação;
+  a consulta de uma sessão espera no máximo 60 segundos somados (#100).
+- **Consulta mais leve:** a consulta de fonte das sessões deixa de rodar Git e de medir o
+  repositório com a trava na mão, e quem solta a trava cede a vez a quem espera (#100).
+
 ## 3.2.4 (23/12/2026)
 
 O número de revisões ao mesmo tempo passa a ir até 12.
