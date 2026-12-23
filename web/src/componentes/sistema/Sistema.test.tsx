@@ -663,9 +663,10 @@ describe('Sistema: conta revisora e política', () => {
     montar();
     await assentar();
     const descricao = (elemento: HTMLElement): string => {
-      const id = elemento.getAttribute('aria-describedby');
-      expect(id).toBeTruthy();
-      return document.getElementById(id ?? '')?.textContent ?? '';
+      const ids = elemento.getAttribute('aria-describedby');
+      expect(ids).toBeTruthy();
+      // o campo Modelo aponta para dois textos: a explicação e a linha do modelo em uso
+      return (ids ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
     };
     expect(descricao(na(CONTA_E_POLITICA).getByLabelText('Revisão automática'))).toContain('Desligada: o PR pedido à conta só entra na fila');
     expect(descricao(campo('Revisão limpa'))).toContain('Esperar (definido no motor)');
@@ -766,6 +767,17 @@ describe('Sistema: automação', () => {
     montar({ bruto: { ...BRUTO, config: { ...CONFIG, reviewModel: 'claude-opus-5-6' }, modelos: { ...BRUTO.modelos, emUso: { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: 1766509500000 } } } });
     await assentar();
     expect(na(AUTOMACAO).getByText(/^Atenção: a seleção pede claude-opus-5-6, e a última sessão de revisão rodou em Opus 5\.5 \(claude-opus-5-5\)\./)).toBeTruthy();
+    // o campo Modelo aponta para a explicação e para a linha do modelo em uso, com o aviso dentro
+    const descritos = (campo('Modelo').getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(descritos).toHaveLength(2);
+    expect(descritos[0]).toContain('Vira a flag --model da sessão.');
+    expect(descritos[1]).toMatch(/^Em uso: Opus 5\.5 \(claude-opus-5-5\).*Atenção: a seleção pede claude-opus-5-6/);
+  });
+
+  it('sem o catálogo do motor, o ajuste Modelo não afirma nada sobre o modelo em uso', async () => {
+    montar({ bruto: { ...BRUTO, modelos: undefined } });
+    await assentar();
+    expect(na(AUTOMACAO).queryByText(/^Em uso:/)).toBeNull();
   });
 
   it('não tem o controle da espera do CI: o único interruptor é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {

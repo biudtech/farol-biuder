@@ -235,8 +235,10 @@ export interface SelecaoDeModelo {
 }
 
 // O modelo que a última sessão de revisão concluída mediu (modeloEmUso,
-// lib/engine/modelo-em-uso.js): o rótulo, o id que o Claude Code reportou e a hora da sessão.
-// O id falta no registro antigo, que não guarda a conta por modelo.
+// lib/engine/modelo-em-uso.js): o rótulo, o id e a hora da sessão. O id é o do evento
+// system/init, que o registro de consumo guarda desde 23/12/2026; no registro anterior é a chave
+// da conta por modelo com o mesmo rótulo, e falta quando o registro não tem essa conta (o antigo
+// e a sessão retomada sem base).
 export interface ModeloEmUso {
   id?: string;
   rotulo: string;
@@ -262,6 +264,7 @@ export interface Modelos {
 }
 
 // O formato do nome completo de modelo (MODEL_FULL_RE, lib/parse.js): o id fora dele não é lido.
+// Cópia conferida por teste contra o motor (src/sistema/automacao.test.ts).
 const ID_DE_MODELO = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function lerModeloEmUso(v: unknown): ModeloEmUso | undefined {

@@ -59,7 +59,8 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
   const nota = notaDoLimiteTotal(limiteTotal);
   // o que o motor mediu contra a seleção GRAVADA (não o rascunho): é ela que as sessões usam
   const divergencia = divergenciaDoModelo(selecoes, chaves.reviewModel, modelos?.emUso);
-  const emUso = <>{textoDoModeloEmUso(modelos?.emUso)}{divergencia ? <><br /><span>{divergencia}</span></> : null}</>;
+  // sem o catálogo o motor não mandou `modelos`: não há o que afirmar sobre a sessão medida
+  const emUso = modelos?.emUso || selecoes.length ? <>{textoDoModeloEmUso(modelos?.emUso)}{divergencia ? <><br /><span>{divergencia}</span></> : null}</> : undefined;
 
   return (
     <>
@@ -72,7 +73,7 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
         </LinhaDeAjuste>
 
         <LinhaDeAjuste rotulo="Modelo" htmlFor={idDoModelo} descricao={emUso} explicacao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
-          <NativeSelect id={idDoModelo} size="sm" value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
+          <NativeSelect id={idDoModelo} size="sm" value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito${emUso ? ` ${idDoModelo}-efeito-curta` : ''}`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
             {selecoes.map((s) => <option key={s.valor} value={s.valor}>{rotuloDoModelo(selecoes, s.valor)}</option>)}
             {!selecaoDe(selecoes, rascunho.reviewModel) ? <option value={rascunho.reviewModel}>{rotuloDoModelo(selecoes, rascunho.reviewModel)}</option> : null}
           </NativeSelect>

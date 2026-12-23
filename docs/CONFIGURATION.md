@@ -286,11 +286,17 @@ conhece o id o aceita e escreve um aviso `[claude-code:unrecognized_model]` no s
 
 **O modelo exato em uso.** O snapshot leva em `modelos.emUso` o que a última sessão de revisão
 concluída mediu, `{ id, rotulo, em }`, ou `null` sem sessão medida
-(`lib/engine/modelo-em-uso.js`): o id é o que o Claude Code reportou no evento `system/init`,
-gravado no registro de consumo, e não o que a config pede. A leitura olha as 100 sessões mais
-recentes do diário, e o registro antigo sem a conta por modelo sai com o `id` vazio. A tela
-Sistema mostra isso junto do ajuste Modelo, e avisa quando a seleção fixa uma versão e a sessão
-rodou em outra. É só leitura: não entra em gate, fila nem postagem.
+(`lib/engine/modelo-em-uso.js`), e não o que a config pede. O id é o que o Claude Code reportou
+no evento `system/init`, que o registro de consumo guarda em `modelId` desde 23/12/2026 (só no
+formato de nome completo). No registro anterior a isso, o id é a chave da conta por modelo do
+resultado da sessão (`modelUsage`) com o mesmo rótulo do modelo do init; quando o registro não
+tem essa conta (o antigo e a sessão retomada sem base de contabilidade), sai com o `id` vazio e
+só o rótulo. A leitura olha primeiro as 100 sessões mais recentes do diário e, se a revisão
+concluída já saiu dessa janela, busca a mais recente no diário inteiro (`ultimaRevisao`,
+`lib/engine/usage-diario.js`). A tela Sistema mostra isso junto do ajuste Modelo, e avisa quando
+a seleção fixa uma versão e a sessão rodou em outra; o id com a data do snapshot no fim
+(`claude-opus-5-5-20261001`) conta como a mesma versão. É só leitura: não entra em gate, fila
+nem postagem.
 
 **`auto` é do Farol, não do CLI.** O roteador (`lib/engine/model-router.js`) revisa todo PR
 com o Opus no esforço herdado e sobe para `--effort xhigh` em repositório crítico, caminho

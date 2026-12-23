@@ -84,8 +84,9 @@ interface PropsDaLinha {
 }
 
 export function LinhaDeAjuste({ rotulo, htmlFor, descricao, explicacao, idDaDescricao, largo, children }: PropsDaLinha) {
-  // sem explicação, a linha curta é a descrição que o controle aponta
-  const idDaCurta = explicacao ? undefined : idDaDescricao;
+  // sem explicação, a linha curta é a descrição que o controle aponta; com ela, a curta tem o id
+  // próprio (`-curta`), para o controle poder apontar para as duas
+  const idDaCurta = explicacao && idDaDescricao ? `${idDaDescricao}-curta` : idDaDescricao;
   return (
     <div className={estilos.ajusteLinha} data-largo={largo ? 'sim' : undefined}>
       <div className={estilos.textoDaLinha}>

@@ -1209,8 +1209,11 @@ O contrato, lido do motor:
   última sessão de revisão, em 23/12/2026 às 14:05." (`textoDoModeloEmUso`,
   `src/sistema/automacao.ts`), ou que ainda não há sessão medida. Quando a seleção gravada fixa
   uma versão exata e a sessão rodou em outra, vem a linha "Atenção: a seleção pede ..."
-  (`divergenciaDoModelo`); a sessão pode ser anterior à troca, e o texto diz. Do id só passa o
-  formato de nome completo.
+  (`divergenciaDoModelo`); a sessão pode ser anterior à troca, e o texto diz. O id medido com a
+  data do snapshot no fim (`claude-opus-5-5-20261001`) é a mesma versão, sem aviso. Do id só
+  passa o formato de nome completo (`ID_DE_MODELO`, cópia conferida por teste contra o
+  `MODEL_FULL_RE` do motor). O campo Modelo aponta por `aria-describedby` para a explicação e
+  para essa linha.
 - **`POST /api/accounts/edit`** (`aplicarEdicao`, `lib/engine/contas-config.js`) recebe uma de
   duas operações sobre a conta que o motor tem:
   - `{ tipo: "editar", user, campos }`: cada campo troca o valor, e `owners` troca a lista inteira

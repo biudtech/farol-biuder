@@ -698,6 +698,8 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
         { valor: 'sonnet', rotulo: 'Sonnet 4.5', aceitaEsforco: true },
         { valor: 'opus', rotulo: 'Opus 4.5', aceitaEsforco: true },
         { valor: 'claude-opus-4-5', rotulo: 'Opus 4.5 (versão exata: claude-opus-4-5)', exato: true, aceitaEsforco: true },
+        // gravar esta deixa ver a divergência: a sessão medida do mock rodou no Opus 4.5
+        { valor: 'claude-opus-4-6', rotulo: 'Opus 4.6 (versão exata: claude-opus-4-6)', exato: true, aceitaEsforco: true },
       ],
     },
     claudePerfis: {

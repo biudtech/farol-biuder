@@ -89,10 +89,12 @@ export function textoDoModeloEmUso(emUso: ModeloEmUso | undefined, fuso?: string
 // A seleção gravada fixa uma versão exata (a do catálogo com `exato`, ou o nome completo escrito
 // no arquivo) e a última sessão medida rodou em outra. Com apelido não há o que comparar: quem
 // decide a versão é o Claude Code. A sessão pode ser anterior à troca da seleção, e o texto diz.
+// O id medido pode vir com a data do snapshot no fim (claude-opus-5-5-20261001): é a mesma versão.
 export function divergenciaDoModelo(selecoes: readonly SelecaoDeModelo[], reviewModel: string, emUso: ModeloEmUso | undefined): string | null {
   const selecao = selecaoDe(selecoes, reviewModel);
   const exata = selecao ? selecao.exato === true : reviewModel.startsWith('claude-');
   if (!exata || !emUso?.id || emUso.id === reviewModel) return null;
+  if (emUso.id.startsWith(`${reviewModel}-`) && /^\d{8}$/.test(emUso.id.slice(reviewModel.length + 1))) return null;
   return `Atenção: a seleção pede ${reviewModel}, e a última sessão de revisão rodou em ${emUso.rotulo} (${emUso.id}). Se a seleção foi gravada depois dessa sessão, a próxima revisão mostra aqui o modelo novo.`;
 }
 

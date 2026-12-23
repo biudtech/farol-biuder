@@ -63,6 +63,12 @@ describe('o modelo exato em uso', () => {
 
   it('sem divergência: a sessão rodou na versão pedida, a seleção é apelido, ou não há id medido', () => {
     expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6', rotulo: 'Opus 5.6' })).toBeNull();
+    // o id com a data do snapshot é a mesma versão (modelLabel, lib/format.js, trata igual)
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6-20261201', rotulo: 'Opus 5.6' })).toBeNull();
+    expect(divergenciaDoModelo(SELECOES, 'claude-opus-5-5', { ...MEDIDO, id: 'claude-opus-5-5-20261001' })).toBeNull();
+    // outra versão que só começa igual continua divergente
+    expect(divergenciaDoModelo(SELECOES, 'claude-opus-5', MEDIDO)).toMatch(/^Atenção: a seleção pede claude-opus-5, /);
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6-1', rotulo: 'Opus 5.6' })).toMatch(/^Atenção/);
     expect(divergenciaDoModelo(COM_EXATAS, 'opus', MEDIDO)).toBeNull();
     expect(divergenciaDoModelo(COM_EXATAS, 'auto', MEDIDO)).toBeNull();
     expect(divergenciaDoModelo(COM_EXATAS, '', MEDIDO)).toBeNull();
@@ -75,6 +81,14 @@ describe('o modelo exato em uso', () => {
     for (const id of ['claude-opus-5-6', 'claude-opus-5-5']) expect(fonte).toMatch(new RegExp(`valor: '${id}',[^\\n]*modelo: '${id}',[^\\n]*exato: true`));
     expect(fonte).toMatch(/exato: !!s\.exato/);
     expect(raiz('server.js')).toMatch(/modelos: catalogoDeModelos\([^\n]*modeloEmUso\(/);
+  });
+
+  it('o formato do id que o contrato lê é o MODEL_FULL_RE, em lib/parse.js', () => {
+    const doMotor = /const MODEL_FULL_RE = (\/.+\/);/.exec(raiz('lib/parse.js'));
+    const daTela = /const ID_DE_MODELO = (\/.+\/);/.exec(raiz('web/src/contratos/sistema.ts'));
+    expect(doMotor).not.toBeNull();
+    expect(daTela?.[1]).toBe(doMotor?.[1]);
+    expect(raiz('lib/engine/modelo-em-uso.js')).toContain("import { MODEL_FULL_RE } from '../parse.js';");
   });
 });
 

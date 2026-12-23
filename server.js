@@ -1154,7 +1154,7 @@ class Engine extends EventEmitter {
       // catálogo de seleções (lib/modelos.js), de onde a tela monta os seletores, é outra coisa
       app: { name: APP_NAME, version: APP_VERSION, platform: process.platform },
       // com o modelo que a última revisão concluída mediu (lib/engine/modelo-em-uso.js)
-      modelos: catalogoDeModelos(this.claudeVersao || null, modeloEmUso(consumo.recentSessions)),
+      modelos: catalogoDeModelos(this.claudeVersao || null, modeloEmUso(consumo.recentSessions, () => usageMod.ultimaRevisao(this))),
       // perfil apontado que a resolução não usa (A2): a queda não é silenciosa
       claudePerfis: perfilMod.perfisParaTela(this), // e o uso do plano de cada perfil de assinatura
       status: this.status, agora: Date.now(), // agora: a hora do motor no retrato, para a tela medir a diferença de relógio

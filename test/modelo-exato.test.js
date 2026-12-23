@@ -22,6 +22,7 @@ const { buildModelFlags } = await import('../lib/engine/session.js');
 const { modelLabel } = await import('../lib/format.js');
 const { modeloEmUso } = await import('../lib/engine/modelo-em-uso.js');
 const { Engine } = await import('../server.js');
+const { diario } = await import('../lib/engine/usage-diario.js');
 
 after(() => { try { fs.rmSync(HOME, { recursive: true, force: true }); } catch { /* best-effort */ } });
 
@@ -113,7 +114,39 @@ test('sem sessão de revisão concluída, o modelo em uso é nulo', () => {
 
 test('sessão antiga sem a conta por modelo sai só com o rótulo; id fora do formato não passa', () => {
   assert.deepEqual(modeloEmUso([sessao({ modelUsage: undefined })]), { id: '', rotulo: 'Opus 5.5', em: 1000 });
-  assert.deepEqual(modeloEmUso([sessao({ modelUsage: { 'Opus 5.5; rm -rf': {} } })]), { id: '', rotulo: 'Opus 5.5', em: 1000 });
+  // a chave tem o rótulo da sessão (modelLabel dá "Opus 5.5") e só o formato a barra
+  assert.equal(modelLabel('CLAUDE-OPUS-5-5'), 'Opus 5.5');
+  assert.deepEqual(modeloEmUso([sessao({ modelUsage: { 'CLAUDE-OPUS-5-5': {} } })]), { id: '', rotulo: 'Opus 5.5', em: 1000 });
+  assert.deepEqual(modeloEmUso([sessao({ modelUsage: undefined, modelId: 'CLAUDE-OPUS-5-5' })]), { id: '', rotulo: 'Opus 5.5', em: 1000 });
+});
+
+test('sessão de outro provedor, mesmo mais nova, não é o modelo em uso do Claude', () => {
+  const lista = [sessao({ id: 'a9', at: 9000, provider: 'agy', model: 'Gemini', modelUsage: undefined }), sessao({ at: 2000 })];
+  assert.deepEqual(modeloEmUso(lista), { id: OPUS_55, rotulo: 'Opus 5.5', em: 2000 });
+  assert.equal(modeloEmUso([lista[0]]), null);
+});
+
+test('o id gravado do init vale sem a conta por modelo (retomada sem base), e só com o rótulo da sessão', () => {
+  assert.deepEqual(modeloEmUso([sessao({ model: 'Opus 5.6', modelUsage: undefined, modelId: OPUS_56 })]), { id: OPUS_56, rotulo: 'Opus 5.6', em: 1000 });
+  assert.deepEqual(modeloEmUso([sessao({ modelUsage: undefined, modelId: OPUS_56 })]), { id: '', rotulo: 'Opus 5.5', em: 1000 });
+});
+
+test('revisão concluída fora das sessões recentes é buscada no diário inteiro', () => {
+  const recentes = Array.from({ length: 100 }, (_, i) => sessao({ id: `pb${i}`, at: 9000 + i, kind: 'pushback' }));
+  assert.deepEqual(modeloEmUso(recentes, () => sessao({ at: 500 })), { id: OPUS_55, rotulo: 'Opus 5.5', em: 500 });
+  // o que a busca devolve passa pela mesma régua
+  assert.equal(modeloEmUso([...recentes], () => sessao({ status: 'erro' })), null);
+  assert.equal(modeloEmUso([...recentes], () => null), null);
+  // o diário em arquivo responde pela mesma interface do banco
+  const noArquivo = diario({ usageSessions: { sessions: [sessao({ at: 500 }), sessao({ at: 700, provider: 'agy' }), sessao({ at: 800, status: 'erro' })] } });
+  assert.equal(noArquivo.ultimaRevisao().at, 500);
+  assert.equal(diario({}).ultimaRevisao(), null);
+});
+
+test('o formato do id é o MODEL_FULL_RE da config: uma fonte só no motor', async () => {
+  const { MODEL_FULL_RE } = await import('../lib/parse.js');
+  assert.ok(MODEL_FULL_RE.test(OPUS_56) && !MODEL_FULL_RE.test('CLAUDE-OPUS-5-5'));
+  assert.doesNotMatch(fs.readFileSync(new URL('../lib/engine/modelo-em-uso.js', import.meta.url), 'utf8'), /\/\^claude-/);
 });
 
 test('o snapshot leva em modelos.emUso o que a última revisão mediu, e não o que a config pede', () => {
@@ -130,4 +163,18 @@ test('o snapshot leva em modelos.emUso o que a última revisão mediu, e não o 
   // contestação depois não troca o modelo da revisão
   engine.recordUsage('pb1', 'dev', { ...resultado, session_id: 's2', modelUsage: { 'claude-sonnet-5': conta } }, 'claude-sonnet-5', 'perfil');
   assert.equal(engine.snapshot().modelos.emUso.id, OPUS_55);
+  // nem cem delas: a revisão sai da janela das sessões recentes e continua sendo a última medida
+  for (let i = 0; i < 100; i++) engine.recordUsage(`pb${i + 2}`, 'dev', { ...resultado, session_id: `p${i}`, modelUsage: { 'claude-sonnet-5': conta } }, 'claude-sonnet-5', 'perfil');
+  assert.equal(engine.usageSummary().recentSessions.some((s) => s.kind === 'review'), false);
+  assert.equal(engine.snapshot().modelos.emUso.id, OPUS_55);
+});
+
+test('retomada sem base: a sessão fica sem a conta por modelo, e o id do init continua no registro', () => {
+  const engine = new Engine();
+  // --resume de sessão que o diário não conhece: a contabilidade sai incerta (missing-baseline)
+  engine.recordUsage('a7', 'dev', { session_id: 'sem-base', farol_resumed: true, total_cost_usd: 1, usage: { output_tokens: 100 }, modelUsage: { [OPUS_56]: { outputTokens: 100, costUSD: 1 } } }, OPUS_56, 'perfil', 'biudtech/app#7');
+  const linha = engine.usageSummary().recentSessions[0];
+  assert.equal(linha.modelUsage, undefined, 'o caso do achado: sem a conta por modelo');
+  assert.equal(linha.modelId, OPUS_56);
+  assert.deepEqual({ ...engine.snapshot().modelos.emUso, em: 0 }, { id: OPUS_56, rotulo: 'Opus 5.6', em: 0 });
 });
