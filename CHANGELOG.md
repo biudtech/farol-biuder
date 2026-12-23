@@ -7,6 +7,17 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.4 (23/12/2026)
+
+O número de revisões ao mesmo tempo passa a ir até 12.
+
+### Fila
+
+- **Revisões ao mesmo tempo, de 1 a 12:** o ajuste da tela Sistema aceitava até 4. O teto total da
+  instância acompanha e vai a 12 (#98).
+- **Preparo do código:** a fila de preparo das fontes sobe de 8 para 32, para as revisões
+  disparadas juntas não rodarem sem o material (#98).
+
 ## 3.2.3 (23/12/2026)
 
 Um repositório deixa de ficar sem avaliação técnica quando uma aquisição de código fica presa, e a
