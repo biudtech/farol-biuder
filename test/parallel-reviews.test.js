@@ -1,8 +1,8 @@
 // Escalonador headless com paralelismo POR CONTA opt-in (config.parallelReviews):
 // o padrão continua 1 (série dentro da conta, contas diferentes em paralelo, como
-// sempre foi), e quem pede mais ganha até 4 revisões simultâneas da MESMA conta.
+// sempre foi), e quem pede mais ganha até 12 revisões simultâneas da MESMA conta.
 // headlessBusyAccounts virou Map de contagem (conta -> revisões rodando); o teto é
-// lido a cada volta do loop e clampado em 1..4 no próprio escalonador (defesa em
+// lido a cada volta do loop e clampado em 1..12 no próprio escalonador (defesa em
 // profundidade, mesmo padrão do buildModelFlags: config torta nunca vira loop nem 0).
 import os from 'node:os';
 import path from 'node:path';
@@ -65,10 +65,10 @@ test('contas diferentes continuam independentes, cada uma com o próprio teto', 
   assert.deepEqual(e.ran, ['org/app#1@a', 'org/app#2@a', 'org/app#4@b']);
 });
 
-test('config torta clampa: 0/negativo/lixo viram 1, exagero vira 4', () => {
-  for (const [cfg, esperado] of [[0, 1], [-3, 1], ['banana', 1], [9, 4], ['3', 3]]) {
-    const e = engineSched(cfg, [pr(1), pr(2), pr(3), pr(4), pr(5)]);
+test('config torta clampa: 0/negativo/lixo viram 1, exagero vira 12', () => {
+  for (const [cfg, esperado] of [[0, 1], [-3, 1], ['banana', 1], [8, 8], [99, 12], ['3', 3]]) {
+    const e = engineSched(cfg, Array.from({ length: 15 }, (_, i) => pr(i + 1)));
     reviewMod.processHeadless(e);
-    assert.equal(e.ran.length, Math.min(esperado, 5), `parallelReviews=${JSON.stringify(cfg)}`);
+    assert.equal(e.ran.length, esperado, `parallelReviews=${JSON.stringify(cfg)}`);
   }
 });
