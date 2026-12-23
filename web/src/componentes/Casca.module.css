@@ -15,7 +15,7 @@
 .pular:focus { top: 8px; }
 
 /* A marca: o logo da BIUD e "Farol" ao lado, alinhados pelo centro. */
-.marca { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; color: var(--text); text-decoration: none; padding: var(--esp-2) var(--esp-1); border-radius: 12px; }
+.marca { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; flex-wrap: wrap; row-gap: var(--esp-1); color: var(--text); text-decoration: none; padding: var(--esp-2) var(--esp-1); border-radius: 12px; }
 .marca:hover { color: var(--text); }
 .nome { font-size: var(--text-title-3); line-height: var(--text-title-3--line-height); font-weight: 700; letter-spacing: -.01em; }
 /* o traço entre a marca BIUD e o nome do produto, e a versão discreta ao lado */
@@ -28,6 +28,7 @@
   font-size: var(--text-footnote); line-height: var(--text-footnote--line-height); font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* com a versão do motor junto, o selo desce inteiro para a linha de baixo */
 }
 
 /* A barra do topo só existe no celular: a marca e, à direita, o tema e o Sair em ícone. */
