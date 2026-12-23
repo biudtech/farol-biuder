@@ -1100,3 +1100,5 @@ O que falta fazer, além de publicar:
   preencha. É decisão de quem responde pela autenticação, não um ajuste de empacotamento.
 - **Isolar a sessão de revisão das credenciais** (risco 1).
 - **Fechar o `~/.profile` do volume** (risco 1).
+
+<!-- piloto da regra de merge: linha de teste, não mesclar -->
