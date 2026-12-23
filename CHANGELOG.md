@@ -7,6 +7,28 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.2 (22/12/2026)
+
+A revisão deixa de ficar horas sem postar quando a análise volta incompleta.
+
+### Revisor
+
+- **Regra sem declaração não é pendência:** a regra da avaliação técnica que a ferramenta não
+  executou porque o repositório não declarou do que ela depende deixa de ser entregue à sessão como
+  pergunta, não torna a avaliação inconclusiva e não relança a revisão. O resumo técnico mostra
+  quantas regras ficaram nessa situação (#93).
+- **Nova rodada na hora:** a análise que volta incompleta relança a revisão no mesmo commit sem
+  espera. A espera crescente, de 15 minutos a 6 horas, vale só para interrupção de ambiente: queda
+  da sessão, limite do plano, login ou ferramenta fora (#93).
+- **Reaproveitamento do que já foi confirmado:** a rodada complementar recebe de volta as
+  avaliações técnicas que a conferência já deu como atendidas no mesmo commit, declaração e
+  catálogo, e a sessão entrega só as que faltam. Violação nunca é reaproveitada, e objeção nova de
+  uma pessoa zera o reaproveitamento do commit (#93).
+- **O que continua igual:** o teto de 6 rodadas complementares por commit, as lacunas que impedem
+  aprovar e os portões da postagem. Dívida técnica agravada segue como violação (#93).
+- **Esperas antigas:** a versão das regras da prova subiu, então cada espera armada antes desta
+  versão é relançada uma vez sob a regra nova (#93).
+
 ## 3.2.1 (22/12/2026)
 
 O Farol passa a revisar o PR pedido à conta mesmo quando outra pessoa já decidiu o commit, e o uso
