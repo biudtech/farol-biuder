@@ -21,7 +21,7 @@ export const NOME_DO_CAMPO_DE_ESFORCO = 'Esforço';
 // A faixa de `parallelReviews` (sanitizeParallelReviews, lib/parse.js): fora dela o motor
 // ajusta para a ponta. O teste ao lado confere contra o motor.
 export const PARALELO_MINIMO = 1;
-export const PARALELO_MAXIMO = 12;
+export const PARALELO_MAXIMO = 16;
 
 export interface Automacao {
   parallelReviews: number;

@@ -211,9 +211,9 @@ describe('o que a tela diz depois', () => {
 
   it('automação: gravou, gravou diferente, ignorou, e resposta sem a configuração', async () => {
     expect(await executar(cliente({ ok: true, ignoradas: [], config: { parallelReviews: 3 } }), automacao())).toEqual({ tipo: 'ok', texto: 'O motor gravou: revisões ao mesmo tempo: 3.' });
-    expect(await executar(cliente({ ok: true, ignoradas: [], config: { parallelReviews: 12 } }), automacao({ corpo: { parallelReviews: 20 } }))).toEqual({
+    expect(await executar(cliente({ ok: true, ignoradas: [], config: { parallelReviews: 16 } }), automacao({ corpo: { parallelReviews: 20 } }))).toEqual({
       tipo: 'erro',
-      texto: 'O motor gravou diferente do pedido: revisões ao mesmo tempo ficou 12, e o pedido era 20. O que ele não aceita, ele mantém como estava ou ajusta para a faixa.',
+      texto: 'O motor gravou diferente do pedido: revisões ao mesmo tempo ficou 16, e o pedido era 20. O que ele não aceita, ele mantém como estava ou ajusta para a faixa.',
     });
     expect(await executar(cliente({ ok: true, ignoradas: ['parallelReviews'], config: {} }), automacao())).toEqual({ tipo: 'erro', texto: 'O motor ignorou parallelReviews: não foi gravado.' });
     expect(await executar(cliente({ ok: true }), automacao())).toEqual({ tipo: 'ok', texto: expect.stringContaining('a resposta não trouxe a configuração gravada') });
