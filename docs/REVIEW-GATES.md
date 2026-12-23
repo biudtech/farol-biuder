@@ -223,6 +223,18 @@ incompleta, texto incoerente, avaliação técnica que falhou) arma a espera da 
   execução que não concluiu (sessão que caiu, rodada estacionada por falha passageira, rodada
   órfã) conta em `interrupcoes` e espera 15 minutos, dobrando até seis horas; login, ferramenta
   e declaração fora seguem como pausa. A rodada que conclui depois de uma interrupção relança na hora;
+- **avaliação técnica que não rodou por ambiente também é interrupção** (23/12/2026). A rodada que
+  conclui com o relatório técnico em `not-run` por falha de preparo ou de execução (as de
+  `FALHAS_DE_EXECUCAO`: fontes indisponíveis, aquisição adiada, ferramenta que não concluiu,
+  timeout; `naoRodouPorAmbiente`, `lib/technical-review/verdict.js`) não é lacuna de análise: a
+  sessão recebeu "verificação técnica pendente" e não tinha como fechar. Ela conta em
+  `interrupcoes`, entra no mesmo recuo (15 minutos, dobrando até seis horas) e não conta no teto
+  de 6 rodadas do commit. Medido em 23/12/2026: com a aquisição Git do repositório presa, um PR
+  gastou 6 sessões em 36 minutos em cada commit e, no teto, saiu APPROVE com ressalva sem
+  avaliação técnica nenhuma. O ambiente que não volta para no teto conjunto de sessões extras por
+  head, com o COMMENT neutro do desfecho sem mesa. A lacuna de análise de verdade (a avaliação
+  rodou e faltou fechar) segue relançando na hora; a falha de declaração e o repositório sem
+  declaração seguem como estavam. Travado em `test/espera-prova.test.js`;
 - **a rodada complementar fecha só o que faltou.** Ela herda, no mesmo commit, a leitura provada
   por arquivo com o alcance (`lib/engine/analysis-source.js`), o checkpoint de verificação e a
   memória das rodadas (os bloqueios anteriores, que a sessão responde um a um), e desde 22/12/2026 também as avaliações técnicas que o audit já

@@ -226,7 +226,10 @@ com lacuna ainda exigida que não é defeito do PR é relançada no mesmo commit
 toda tentativa, até o teto de 6 rodadas complementares por commit (`lib/engine/espera-prova.js`,
 `lib/engine/busca-da-prova.js`); no teto a análise incompleta vira ressalva e o parecer sai. O
 recuo crescente (15 minutos até seis horas, `lib/engine/recuperacao-prova.js`) ficou só para o
-que é de ambiente: a execução interrompida e as pausas. A rodada complementar aproveita o que a
+que é de ambiente: a execução interrompida, as pausas e, desde 23/12/2026, a rodada em que a
+avaliação técnica não rodou por falha de preparo ou de execução (`naoRodouPorAmbiente`,
+`lib/technical-review/verdict.js`), que conta como interrupção e não gasta o teto de rodadas do
+commit. A rodada complementar aproveita o que a
 anterior confirmou no mesmo commit (a leitura provada, o checkpoint, os achados e as avaliações
 técnicas já aceitas pelo audit, `lib/technical-review/avaliacoes-aceitas.js`, só com todas as
 identidades medidas conferindo) e fecha o que faltou. Isso não dispensa item que faltou nem
