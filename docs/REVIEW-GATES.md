@@ -223,6 +223,26 @@ incompleta, texto incoerente, avaliação técnica que falhou) arma a espera da 
   execução que não concluiu (sessão que caiu, rodada estacionada por falha passageira, rodada
   órfã) conta em `interrupcoes` e espera 15 minutos, dobrando até seis horas; login, ferramenta
   e declaração fora seguem como pausa. A rodada que conclui depois de uma interrupção relança na hora;
+- **avaliação técnica que não rodou por ambiente também é interrupção** (23/12/2026). A rodada que
+  conclui com o relatório técnico em `not-run` por falha de preparo ou de execução (as de
+  `FALHAS_DE_EXECUCAO`: fontes indisponíveis, aquisição adiada, ferramenta que não concluiu,
+  timeout; `naoRodouPorAmbiente`, `lib/technical-review/verdict.js`) não é lacuna de análise: a
+  sessão recebeu "verificação técnica pendente" e não tinha como fechar. Ela conta em
+  `interrupcoes` e entra no mesmo recuo (15 minutos, dobrando até seis horas). Não soma no teto
+  de 6 rodadas de análise do commit, na espera e na busca da prova pela mesma conta
+  (`contaNoTeto`, `lib/engine/busca-da-prova.js`), e o relançamento que ela pede não soma no teto
+  conjunto de sessões extras por head: as rodadas de análise do commit seguem sendo 6, e o teto
+  delas segue em ressalva. Medido em 23/12/2026: com a aquisição Git do repositório presa, um PR
+  gastou 6 sessões em 36 minutos em cada commit e, no teto, saiu APPROVE com ressalva sem
+  avaliação técnica nenhuma. O ambiente que não volta tem teto próprio (`TETO_DE_AMBIENTE`,
+  `lib/engine/espera-prova.js`): 6 relançamentos, cerca de 20 horas com o recuo, e então o
+  COMMENT neutro do desfecho sem mesa, nunca a ressalva do teto de análise, porque nada foi
+  avaliado; depois dele só commit novo reabre a revisão. No pior caso o commit gasta 6 sessões
+  de ambiente além das de análise. A avaliação que a sessão entregou fora do formato
+  (`assessmentIssues`) não é ambiente: é lacuna de análise, relança na hora com as pendências e
+  conta no teto. A lacuna de análise de verdade (a avaliação rodou e faltou fechar) segue
+  relançando na hora; a falha de declaração e o repositório sem declaração seguem como estavam.
+  Travado em `test/espera-prova.test.js`;
 - **a rodada complementar fecha só o que faltou.** Ela herda, no mesmo commit, a leitura provada
   por arquivo com o alcance (`lib/engine/analysis-source.js`), o checkpoint de verificação e a
   memória das rodadas (os bloqueios anteriores, que a sessão responde um a um), e desde 22/12/2026 também as avaliações técnicas que o audit já

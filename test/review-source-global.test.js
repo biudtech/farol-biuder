@@ -13,6 +13,7 @@ import io from '../lib/io.js';
 import { recoveryProcesses } from '../lib/review-source/recovery-owner.js';
 import { processProbe } from '../lib/technical-review/material-process.js';
 import { orphanMemo, orphanProof } from '../lib/review-source/recovery-orphans.js';
+import { gitProprio } from '../lib/review-source/git-proprio.js';
 
 // SO simulado por teste: dono de outro PID ausente e lista de Git controlada.
 function soSimulado(t, git, vivos = {}) {
@@ -226,11 +227,13 @@ test('lease e reserva de dono encerrado sem Git anterior vivo são recuperadas s
   assert.ok(livro.reservations.semDono, 'reserva sem dono gravado só sai com boot posterior');
 });
 
-test('reserva de dono vivo, de término não confirmado e lease deste processo não são tocadas', async t => {
+test('reserva de dono vivo, de término não confirmado e lease deste processo com Git em curso não são tocadas', async t => {
   const { first } = await fixture(t);
   const inicio = Date.now() - 3600e3;
   soSimulado(t, [], { 4242: inicio - 25 });
   const lease = await first.acquire({});
+  // o Git deste processo ainda roda: é o registro em memória que segura a lease (git-proprio.js)
+  gitProprio.comecou(lease); t.after(() => gitProprio.terminou(lease, true));
   await first.protectedGit(lease, true);
   const budgetFile = path.join(first.base, 'storage-budget.json');
   const budget = JSON.parse(await fs.readFile(budgetFile, 'utf8').catch(() => '{"schema":1,"reservations":{}}'));
@@ -240,7 +243,7 @@ test('reserva de dono vivo, de término não confirmado e lease deste processo n
     terminationUnconfirmed: true, owner: { instance: 'outra', pid: 999999, startedAt: inicio } };
   await fs.writeFile(budgetFile, JSON.stringify(budget));
   const prova = await orphanProof(first.base, recoveryProcesses.list, async () => 1);
-  assert.equal(prova, null, 'nada a recuperar: dono de outro PID vivo, término não confirmado e Git pendente deste processo');
+  assert.equal(prova, null, 'nada a recuperar: dono de outro PID vivo, término não confirmado e Git em curso deste processo');
   assert.equal(JSON.parse(await fs.readFile(path.join(first.root, 'leases', lease + '.json'), 'utf8')).gitProcessPending, true);
 });
 

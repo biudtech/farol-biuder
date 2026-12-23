@@ -52,6 +52,7 @@ const { technicalReport } = await import('./helpers/technical-proof.js');
 const { intervaloDaProva } = await import('../lib/engine/recuperacao-prova.js');
 const { VERSAO_DAS_REGRAS } = await import('../lib/technical-review/verdict.js');
 const { MAX_TENTATIVAS_POR_HEAD } = await import('../lib/engine/busca-da-prova.js');
+const semMesa = (await import('../lib/engine/desfecho-sem-mesa.js')).default;
 const finishReal = technicalRuntime.finishTechnicalReview;
 const publicationReal = technicalPublication.approvalRefusal;
 
@@ -468,6 +469,134 @@ test('rodada que conclui depois de interrupções relança na hora; a interrupç
   assert.equal(depois.esperaProva.interrupcoes, 2);
   const espera2 = depois.esperaProva.proximaEm - Date.now();
   assert.ok(espera2 > 29 * 60_000 && espera2 <= 30 * 60_000, 'a segunda interrupção recua 30 minutos');
+});
+
+// 23/12/2026, sustainability-trails#65 (motor 3.2.2): com a aquisição Git do repositório presa, a
+// avaliação técnica não rodou em nenhuma rodada, a sessão concluiu com análise incompleta e o
+// relançamento na hora gastou 6 sessões em 36 minutos por commit; no teto saiu APPROVE com ressalva.
+const NAO_RODOU = { schema: 1, verdict: 'not-run', failure: 'material', error: 'Término de processo Git anterior não confirmado; nova aquisição adiada.' };
+const passarORecuo = async (e, d) => { d.esperaProva.proximaEm = Date.now() - 1; return esperaProva.reverQuandoAProvaMudar(e); };
+const minutosAte = (d) => (d.esperaProva.proximaEm - Date.now()) / 60_000;
+
+test('avaliação técnica que não rodou por ambiente é interrupção: recua e não gasta o teto do commit', async () => {
+  const e = motor();
+  technicalRuntime.finishTechnicalReview = async () => NAO_RODOU;
+  let d = await revisado(e, INCOMPLETA);
+  assert.equal(d.esperaProva.interrupcoes, 1, 'a rodada sem avaliação técnica por ambiente conta como interrupção');
+  assert.ok(minutosAte(d) > 14 && minutosAte(d) <= 15, 'a primeira recua 15 minutos');
+  assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 0, 'dentro do recuo nada relança');
+  for (const [interrupcoes, minutos] of [[2, 30], [3, 60], [4, 120]]) {
+    assert.equal(await passarORecuo(e, d), 1, 'passado o recuo, relança sozinho');
+    d = await revisado(e, INCOMPLETA);
+    assert.equal(d.esperaProva.interrupcoes, interrupcoes);
+    assert.equal(d.esperaProva.tentativas, 0, 'rodada sem avaliação técnica por ambiente não é rodada de análise');
+    assert.ok(minutosAte(d) > minutos - 1 && minutosAte(d) <= minutos, `o recuo dobra: ${minutos} minutos`);
+  }
+  assert.deepEqual(envios, [], 'nada é publicado enquanto o ambiente não deixa avaliar');
+  // o ambiente voltou e a sessão ainda não fechou a análise: é lacuna de análise, relança na hora
+  technicalRuntime.finishTechnicalReview = finishReal;
+  assert.equal(await passarORecuo(e, d), 1);
+  d = await revisado(e, INCOMPLETA);
+  assert.equal(d.esperaProva.tentativas, 1, 'a rodada de análise de verdade conta');
+  assert.equal(d.esperaProva.interrupcoes, 4);
+  assert.ok(d.esperaProva.proximaEm <= Date.now(), 'lacuna de análise segue sem recuo');
+});
+
+test('ambiente que não volta: as rodadas param no teto conjunto de sessões e sai o comentário neutro, nunca aprovação', async () => {
+  const e = motor();
+  technicalRuntime.finishTechnicalReview = async () => NAO_RODOU;
+  let d = await revisado(e, INCOMPLETA), sessoes = 0;
+  while (d?.esperaProva && sessoes < 2 * MAX_TENTATIVAS_POR_HEAD) {
+    await passarORecuo(e, d);
+    if (!pendente(e)?.esperaProva || pendente(e).blockedKind !== 'stale_head') break;
+    sessoes++;
+    d = await revisado(e, INCOMPLETA);
+  }
+  assert.equal(sessoes, MAX_TENTATIVAS_POR_HEAD, 'o teto próprio das rodadas de ambiente segura os relançamentos');
+  assert.deepEqual(envios.map(x => x.event), ['COMMENT'], 'sem avaliação técnica por ambiente sai só o comentário neutro');
+  assert.equal(pendente(e), undefined, 'a pendência é encerrada');
+  assert.equal(semMesa.sessoesExtras(e, PR.key, HEAD), 0, 'rodada de ambiente não gasta o teto conjunto de sessões do commit');
+});
+
+// Revisão de 23/12/2026: o teto do commit tinha duas contas. A busca da prova somava a rodada de
+// ambiente e, com cinco rodadas de análise antes, dispensava a análise incompleta como ressalva:
+// saía APPROVE sem avaliação técnica nenhuma, e a espera (que não soma) nem era armada.
+test('rodada de ambiente depois de cinco rodadas de análise não chega ao teto: recua, sem aprovação', async () => {
+  const e = motor();
+  let d = await revisado(e, INCOMPLETA);
+  for (let n = 1; n < MAX_TENTATIVAS_POR_HEAD; n++) {
+    await esperaProva.reverQuandoAProvaMudar(e);
+    d = await revisado(e, INCOMPLETA);
+  }
+  assert.equal(d.esperaProva.tentativas, MAX_TENTATIVAS_POR_HEAD - 1);
+  technicalRuntime.finishTechnicalReview = async () => NAO_RODOU;
+  await esperaProva.reverQuandoAProvaMudar(e);
+  d = await revisado(e, INCOMPLETA);
+  assert.deepEqual(envios, [], 'a rodada sem avaliação técnica por ambiente não vira ressalva do teto');
+  assert.equal(d.esperaProva.tentativas, MAX_TENTATIVAS_POR_HEAD - 1, 'ela não soma no teto do commit');
+  assert.equal(d.esperaProva.interrupcoes, 1);
+  assert.notEqual(d.provaNoTeto, true);
+  assert.ok(minutosAte(d) > 14 && minutosAte(d) <= 15, 'e recua como interrupção');
+  // o ambiente voltou: a sexta rodada de análise é a do teto, com a ressalva de sempre
+  technicalRuntime.finishTechnicalReview = finishReal;
+  assert.equal(await passarORecuo(e, d), 1);
+  await revisado(e, INCOMPLETA);
+  assert.equal(pendente(e), undefined);
+  assert.deepEqual(envios.map(x => x.event), ['APPROVE']);
+});
+
+test('rodadas de ambiente antes da análise não tiram rodada de análise do commit: as 6 seguem e o teto sai em ressalva', async () => {
+  const e = motor();
+  technicalRuntime.finishTechnicalReview = async () => NAO_RODOU;
+  let d = await revisado(e, INCOMPLETA);
+  for (let n = 0; n < 2; n++) { assert.equal(await passarORecuo(e, d), 1); d = await revisado(e, INCOMPLETA); }
+  assert.equal(d.esperaProva.interrupcoes, 3);
+  technicalRuntime.finishTechnicalReview = finishReal;
+  let analises = 0;
+  while (d?.esperaProva && analises < 2 * MAX_TENTATIVAS_POR_HEAD) {
+    assert.equal(await passarORecuo(e, d), 1, `relança depois de ${analises} rodada(s) de análise`);
+    analises++;
+    d = await revisado(e, INCOMPLETA);
+    if (d) assert.equal(d.esperaProva.tentativas, analises);
+  }
+  assert.equal(analises, MAX_TENTATIVAS_POR_HEAD, 'as rodadas de ambiente não gastaram rodada de análise');
+  assert.equal(pendente(e), undefined);
+  assert.deepEqual(envios.map(x => x.event), ['APPROVE'], 'no teto de análise, a ressalva de sempre');
+});
+
+test('sessão que cai depois de uma rodada de ambiente volta a contar no teto conjunto', async () => {
+  const e = motor();
+  technicalRuntime.finishTechnicalReview = async () => NAO_RODOU;
+  const d = await revisado(e, INCOMPLETA);
+  assert.equal(await passarORecuo(e, d), 1);
+  assert.equal(semMesa.sessoesExtras(e, PR.key, HEAD), 0, 'o relançamento da rodada de ambiente não conta');
+  // a sessão relançada não concluiu: rodada órfã, reagendada como interrupção de execução
+  e.reReviewLaunched[PR.key] = { head: HEAD, at: 1 };
+  assert.equal(await esperaProva.reverQuandoAProvaMudar(e), 1);
+  assert.equal(await passarORecuo(e, d), 1);
+  assert.equal(semMesa.sessoesExtras(e, PR.key, HEAD), 1, 'a isenção vale só para o relançamento que a rodada de ambiente pediu');
+});
+
+test('armar: só a falha de ambiente da avaliação técnica recua; declaração, sem declaração e lacuna de análise não', () => {
+  const e = motor();
+  const rodada = (technicalReview) => ({ headSha: HEAD, verdict: 'approve', analysisStatus: 'incomplete', approvalEvidence: [], reasons: [], technicalReview });
+  const marca = (technicalReview) => esperaProva.armar(e, PR, 'analise_incompleta', rodada(technicalReview), []).extra.esperaProva;
+  for (const failure of ['profile', 'tool', 'target', 'material', 'objections', 'assessment']) {
+    const m = marca({ schema: 1, verdict: 'not-run', failure, error: 'x', assessmentIssues: [] });
+    assert.equal(m.interrupcoes, 1, failure);
+    assert.ok(m.proximaEm - Date.now() > 14 * 60_000, `${failure} recua`);
+  }
+  for (const [nome, report] of [
+    // a sessão entregou a avaliação fora do formato: o ambiente está são, é lacuna de análise
+    ['avaliação entregue em formato inválido', { schema: 1, verdict: 'not-run', failure: 'assessment', error: 'formato das avaliações técnicas inválido', assessmentIssues: ['technicalAssessments[0]: ruleVersion ausente'] }],
+    ['falha de declaração', { schema: 1, verdict: 'not-run', failure: 'declaration', error: 'x' }],
+    ['repositório sem declaração', { schema: 1, verdict: 'not-run', error: 'x', semDeclaracao: true }],
+    ['avaliação que rodou', technicalReport(HEAD, PR.repo)],
+  ]) {
+    const m = marca(report);
+    assert.equal(m.interrupcoes, 0, nome);
+    assert.ok(m.proximaEm <= Date.now(), `${nome} segue sem recuo`);
+  }
 });
 
 test('análise incompleta por falha do verificador se recupera e aprova sem decisão humana', async () => {
