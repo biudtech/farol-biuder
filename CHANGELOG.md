@@ -7,6 +7,16 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.8 (23/12/2026)
+
+O reinício do motor não atrasa mais a rodada de commit novo.
+
+### Re-revisão
+
+- **Relógio de head quieto em disco:** a espera de 5 minutos antes da rodada de commit novo
+  ficava só na memória, e cada reinício do motor a recomeçava para todos os PRs que estavam
+  nela. Agora o relógio é gravado em `head-quieto.json` e lido quando o motor sobe (#106).
+
 ## 3.2.7 (23/12/2026)
 
 O teto de revisões ao mesmo tempo sobe de 12 para 16.
