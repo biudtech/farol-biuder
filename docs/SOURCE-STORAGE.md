@@ -22,8 +22,9 @@ valor tem de ser inteiro positivo; o que não for fica no padrão (`limitsFor`,
 | `monitorIntervalMs` | 250 ms | Intervalo do monitor de uma operação em andamento |
 | `timeoutMs` | 120 s | Teto dos comandos Git |
 | `fetchTimeoutMs` | 10 min | Teto do fetch e do repack |
+| `writerLockWaitMs` | 2 min | Espera da `writer.lock` do escopo quando outro processo a segura |
 
-A tabela traz os oito campos de quota e de tempo. `DEFAULTS` tem quinze, e os outros sete
+A tabela traz os nove campos de quota e de tempo. `DEFAULTS` tem dezesseis, e os outros sete
 aceitam valor do mesmo jeito: `maxFileBytes` (1 MiB), `maxFiles` (20.000), `concurrency` (1; o
 valor informado vai no máximo a 2), `maxQueued` (32, para caber o teto de 12 revisões ao mesmo tempo), `lockWaitMs` (5.000), `maxTreeDepth` (64)
 e `maxReleasedLeases` (64). O que cada um limita está em `lib/review-source/contract.js` e em
@@ -61,6 +62,21 @@ uma quota física do sistema operacional.
 - A trava global é disputada entre processos: a consulta às fontes de cada sessão roda em
   processo próprio. A transação da quota espera por ela até `lockWaitMs` (5 s) antes de adiar
   (`lib/review-source/storage-budget.js`).
+- A `writer.lock` também é disputada entre processos: o motor a segura durante o preparo do Git
+  de um PR inteiro (fetch, `fsck` e repack, para nunca haver dois Git no mesmo `repository.git`
+  nem leitura no meio de um repack), e cada consulta às fontes a toma a cada leitura. Toda
+  transação do escopo espera por ela até `writerLockWaitMs` (2 min), com recuo de 25 ms a 1 s, e
+  o cancelamento interrompe a espera; além do limite adia com "Cache ocupado ou com escritor
+  interrompido", como antes (`transaction`, `lib/review-source/store.js`). Até a 3.2.4 a recusa
+  era imediata. Quem espera não segura trava nenhuma, e trava de dono vivo nunca é tomada. O
+  fetch frio (até `fetchTimeoutMs`) pode passar do limite: a consulta daquele intervalo é adiada.
+- Ordem das travas: `writer.lock` primeiro, `storage-budget.lock` depois (a reserva, a marca do
+  Git e a amostra são tomadas de dentro da transação do escopo). No sentido contrário, quem
+  segura a global só tenta a `writer.lock` (`tryWithLock`: recuperação e despejo de outros
+  escopos) e desiste na hora se ela estiver ocupada, então não há espera cruzada.
+- A consulta às fontes solta o próprio consumidor sem rodar Git nem medir o `repository.git` e
+  os materiais do escopo: ela não prepara Git nem materializa, e a medição ficava sob a
+  `writer.lock` (`somenteLeitura`, `lib/review-source/index.js`).
 - A marca `gitProcessPending` da lease é ligada antes de cada Git que escreve (fetch, repack,
   `worktree add`) e desligada quando ele termina, as duas sob a trava global. Se a marca ou a
   reserva sobrarem com o motor vivo (a trava ocupada além do prazo no fim do fetch, medido em

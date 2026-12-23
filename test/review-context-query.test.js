@@ -124,3 +124,17 @@ test('busca mascara segredo antes do corte visual e mascara a consulta devolvida
   assert.ok(!result.matches[0].text.includes(secret.slice(0, 10)));
   assert.equal(result.query, mascararSegredos(secret));
 });
+test('consulta solta o consumidor sem rodar Git nem medir os materiais do escopo', async t => {
+  const fx = await fixture(t);
+  const store = await new SourceStore(fx.manifest.scope).initialize();
+  // Cache Git já preparado pelo motor: até a 3.2.4 a consulta apagava refs e media tudo sob a writer.lock.
+  await fs.mkdir(path.join(store.root, 'repository.git'), { recursive: true });
+  await fs.writeFile(path.join(store.root, 'repository.git', 'HEAD'), 'ref: refs/heads/main\n');
+  const result = await queryPrepared('read', fx.manifestFile, 'src/value.js');
+  assert.equal(result.status, 'available');
+  assert.ok(fx.calls.every(c => c.args[0] === 'api' || c.endpoint), 'só gh');
+  await assert.rejects(fs.access(path.join(store.root, 'git-usage.json')), { code: 'ENOENT' });
+  const leases = await fs.readdir(path.join(store.root, 'leases'));
+  for (const name of leases) assert.equal(JSON.parse(await fs.readFile(path.join(store.root, 'leases', name), 'utf8')).state, 'released');
+  await assert.rejects(fs.access(path.join(store.root, 'writer.lock')), { code: 'ENOENT' });
+});
