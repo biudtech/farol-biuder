@@ -7,6 +7,28 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.6 (23/12/2026)
+
+A tela Sistema mostra o modelo exato da última revisão e deixa escolher a versão exata.
+
+### Modelo
+
+- **Modelo em uso:** junto do ajuste Modelo, a tela escreve o rótulo, o id e a hora da última
+  sessão de revisão concluída, lidos do que o motor mediu. O registro de consumo passa a guardar
+  o id que o Claude Code reporta no início da sessão (#102).
+- **Versão exata:** o ajuste Modelo oferece Opus 5.6 (`claude-opus-5-6`) e Opus 5.5
+  (`claude-opus-5-5`), além dos apelidos, que continuam valendo a versão que o Claude Code
+  instalado decide. O modo Auto não muda (#102).
+- **Aviso de divergência:** quando a seleção gravada fixa uma versão e a última sessão rodou em
+  outra, a tela avisa (#102).
+
+### Tela
+
+- **Selo da versão:** quando mostra também a versão do motor, o selo desce inteiro para a linha
+  de baixo em vez de quebrar em três linhas (#102).
+- **Menu do Sistema:** em tela média o menu dos assuntos deixa de cobrir o assunto na rolagem
+  (#102).
+
 ## 3.2.5 (23/12/2026)
 
 Revisões do mesmo repositório deixam de se atrapalhar na leitura do código.
