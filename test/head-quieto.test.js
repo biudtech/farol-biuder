@@ -6,6 +6,8 @@ import path from 'node:path';
 
 process.env.FAROL_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'farol-quieto-'));
 const { Engine } = await import('../server.js');
+const { lerHeadQuieto, salvarHeadQuieto } = await import('../lib/engine/head-novo.js');
+const { STATE_DIR } = await import('../lib/paths.js');
 
 // O FAROL_HOME de teste e apagado no fim. Sem isto cada rodada da suite deixa um
 // diretorio para tras: medido em 6 por rodada, somando mais de mil na maquina.
@@ -56,8 +58,6 @@ test('head vazio (indeterminado) não carimba nem apaga o carimbo anterior', asy
 });
 
 // O relógio gravado em disco (23/12/2026): o reinício do motor não recomeça a espera.
-const { lerHeadQuieto, salvarHeadQuieto } = await import('../lib/engine/head-novo.js');
-const { STATE_DIR } = await import('../lib/paths.js');
 const ARQUIVO = path.join(STATE_DIR, 'head-quieto.json');
 const gravado = () => JSON.parse(fs.readFileSync(ARQUIVO, 'utf8'));
 
