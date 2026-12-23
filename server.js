@@ -612,6 +612,8 @@ class Engine extends EventEmitter {
       // relançava a sessão fadada à mesma falha, que estacionava de novo: loop pago
       // de 30 em 30 segundos, o próprio G15 reaberto (revisão final da onda 3).
       this._podarEstacionamento(panorama, ownersOk, monitoredOwners);
+      // quem não respondeu neste ciclo: a poda do relógio de head quieto poupa os PRs dessas organizações (review.js)
+      this.ownersSemResposta = new Set([...monitoredOwners].filter(o => !ownersOk.has(o)));
       // o registro do pedido retirado (a tela De fora) some junto com o PR. Mesmo
       // compromisso do reReviewLaunched, e por isso a mesma fonte (o panorama deste ciclo).
       podarSegurados(this, new Set(panorama.map(p => p.key)));
