@@ -195,7 +195,7 @@ describe('textos', () => {
   });
 
   it('o paralelismo válido e a nota do limite total', () => {
-    expect([0, 1, 12, 13, 2.5].map(paraleloValido)).toEqual([false, true, true, false, false]);
+    expect([0, 1, 16, 17, 2.5].map(paraleloValido)).toEqual([false, true, true, false, false]);
     expect(notaDoLimiteTotal(0)).toBeNull();
     expect(notaDoLimiteTotal(undefined)).toBeNull();
     expect(notaDoLimiteTotal(1)).toContain('1 sessão');

@@ -27,7 +27,7 @@ valor tem de ser inteiro positivo; o que não for fica no padrão (`limitsFor`,
 
 A tabela traz os dez campos de quota e de tempo. `DEFAULTS` tem dezessete, e os outros sete
 aceitam valor do mesmo jeito: `maxFileBytes` (1 MiB), `maxFiles` (20.000), `concurrency` (1; o
-valor informado vai no máximo a 2), `maxQueued` (32, para caber o teto de 12 revisões ao mesmo tempo), `lockWaitMs` (5.000), `maxTreeDepth` (64)
+valor informado vai no máximo a 2), `maxQueued` (48, para caber o teto de 16 revisões ao mesmo tempo), `lockWaitMs` (5.000), `maxTreeDepth` (64)
 e `maxReleasedLeases` (64). O que cada um limita está em `lib/review-source/contract.js` e em
 quem o lê.
 

@@ -1,8 +1,8 @@
 // Escalonador headless com paralelismo POR CONTA opt-in (config.parallelReviews):
 // o padrão continua 1 (série dentro da conta, contas diferentes em paralelo, como
-// sempre foi), e quem pede mais ganha até 12 revisões simultâneas da MESMA conta.
+// sempre foi), e quem pede mais ganha até 16 revisões simultâneas da MESMA conta.
 // headlessBusyAccounts virou Map de contagem (conta -> revisões rodando); o teto é
-// lido a cada volta do loop e clampado em 1..12 no próprio escalonador (defesa em
+// lido a cada volta do loop e clampado em 1..16 no próprio escalonador (defesa em
 // profundidade, mesmo padrão do buildModelFlags: config torta nunca vira loop nem 0).
 import os from 'node:os';
 import path from 'node:path';
@@ -65,21 +65,21 @@ test('contas diferentes continuam independentes, cada uma com o próprio teto', 
   assert.deepEqual(e.ran, ['org/app#1@a', 'org/app#2@a', 'org/app#4@b']);
 });
 
-test('config torta clampa: 0/negativo/lixo viram 1, exagero vira 12', () => {
-  for (const [cfg, esperado] of [[0, 1], [-3, 1], ['banana', 1], [8, 8], [99, 12], ['3', 3]]) {
-    const e = engineSched(cfg, Array.from({ length: 15 }, (_, i) => pr(i + 1)));
+test('config torta clampa: 0/negativo/lixo viram 1, exagero vira 16', () => {
+  for (const [cfg, esperado] of [[0, 1], [-3, 1], ['banana', 1], [8, 8], [99, 16], ['3', 3]]) {
+    const e = engineSched(cfg, Array.from({ length: 20 }, (_, i) => pr(i + 1)));
     reviewMod.processHeadless(e);
     assert.equal(e.ran.length, esperado, `parallelReviews=${JSON.stringify(cfg)}`);
   }
 });
 
-test('os saneadores aceitam a faixa nova: por conta de 1 a 12, total de 0 a 12', async () => {
+test('os saneadores aceitam a faixa nova: por conta de 1 a 16, total de 0 a 16', async () => {
   const { sanitizeParallelReviews, sanitizeGlobalParallelReviews } = (await import('../lib/parse.js')).default;
-  assert.deepEqual([0, 1, 8, 12, 99, 'x'].map(sanitizeParallelReviews), [1, 1, 8, 12, 12, null]);
-  assert.deepEqual([-1, 0, 8, 12, 99, 'x'].map(sanitizeGlobalParallelReviews), [0, 0, 8, 12, 12, null]);
+  assert.deepEqual([0, 1, 8, 16, 99, 'x'].map(sanitizeParallelReviews), [1, 1, 8, 16, 16, null]);
+  assert.deepEqual([-1, 0, 8, 16, 99, 'x'].map(sanitizeGlobalParallelReviews), [0, 0, 8, 16, 16, null]);
 });
 
-test('o preparo das fontes comporta 12 revisões disparadas juntas', async () => {
+test('o preparo das fontes comporta 16 revisões disparadas juntas', async () => {
   const { limitsFor } = await import('../lib/review-source/contract.js');
-  assert.ok(limitsFor({}).maxQueued >= 12 * 2, 'a fila de fontes precisa de folga acima do teto de revisões');
+  assert.ok(limitsFor({}).maxQueued >= 16 * 2, 'a fila de fontes precisa de folga acima do teto de revisões');
 });
