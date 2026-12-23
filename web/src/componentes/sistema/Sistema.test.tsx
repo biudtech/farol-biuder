@@ -663,9 +663,10 @@ describe('Sistema: conta revisora e política', () => {
     montar();
     await assentar();
     const descricao = (elemento: HTMLElement): string => {
-      const id = elemento.getAttribute('aria-describedby');
-      expect(id).toBeTruthy();
-      return document.getElementById(id ?? '')?.textContent ?? '';
+      const ids = elemento.getAttribute('aria-describedby');
+      expect(ids).toBeTruthy();
+      // o campo Modelo aponta para dois textos: a explicação e a linha do modelo em uso
+      return (ids ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
     };
     expect(descricao(na(CONTA_E_POLITICA).getByLabelText('Revisão automática'))).toContain('Desligada: o PR pedido à conta só entra na fila');
     expect(descricao(campo('Revisão limpa'))).toContain('Esperar (definido no motor)');
@@ -739,6 +740,44 @@ describe('Sistema: automação', () => {
     expect([...campo('Esforço').options].map((o) => o.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh']);
     expect(na(AUTOMACAO).getByText(/Vira a flag --model/)).toBeTruthy();
     expect(na(AUTOMACAO).queryByText(/alteraç(ão|ões) por salvar\./)).toBeNull();
+  });
+
+  it('sem sessão de revisão medida, o ajuste Modelo diz que ainda não há modelo em uso', async () => {
+    montar();
+    await assentar();
+    expect(na(AUTOMACAO).getByText(/^Em uso: ainda não há sessão de revisão medida\./)).toBeTruthy();
+    expect(na(AUTOMACAO).queryByText(/^Atenção: a seleção pede/)).toBeNull();
+  });
+
+  it('mostra o modelo exato que a última revisão mediu, e oferece as versões exatas do catálogo', async () => {
+    const claude = [...BRUTO.modelos.claude, { valor: 'claude-opus-5-6', rotulo: 'Opus 5.6 (versão exata: claude-opus-5-6)', nome: 'Opus 5.6', auto: false, exato: true, aceitaEsforco: true }];
+    const t = montar({ bruto: { ...BRUTO, modelos: { ...BRUTO.modelos, claude, emUso: { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: 1766509500000 } } }, aoPostar: gravou({ ...CONFIG, reviewModel: 'claude-opus-5-6' }) });
+    await assentar();
+    expect(na(AUTOMACAO).getByText(/^Em uso: Opus 5\.5 \(claude-opus-5-5\), na última sessão de revisão, em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}\.$/)).toBeTruthy();
+    // a seleção gravada é o apelido: não há divergência a dizer
+    expect(na(AUTOMACAO).queryByText(/^Atenção: a seleção pede/)).toBeNull();
+    expect([...campo('Modelo').options].map((o) => o.value)).toContain('claude-opus-5-6');
+    mudar(campo('Modelo'), 'claude-opus-5-6');
+    await clicarEm(na(AUTOMACAO), SALVAR);
+    await assentar();
+    expect(t.envios()).toEqual([['/api/settings', { reviewModel: 'claude-opus-5-6' }]]);
+  });
+
+  it('seleção fixada em versão exata e sessão medida em outra: a divergência aparece em texto', async () => {
+    montar({ bruto: { ...BRUTO, config: { ...CONFIG, reviewModel: 'claude-opus-5-6' }, modelos: { ...BRUTO.modelos, emUso: { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: 1766509500000 } } } });
+    await assentar();
+    expect(na(AUTOMACAO).getByText(/^Atenção: a seleção pede claude-opus-5-6, e a última sessão de revisão rodou em Opus 5\.5 \(claude-opus-5-5\)\./)).toBeTruthy();
+    // o campo Modelo aponta para a explicação e para a linha do modelo em uso, com o aviso dentro
+    const descritos = (campo('Modelo').getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(descritos).toHaveLength(2);
+    expect(descritos[0]).toContain('Vira a flag --model da sessão.');
+    expect(descritos[1]).toMatch(/^Em uso: Opus 5\.5 \(claude-opus-5-5\).*Atenção: a seleção pede claude-opus-5-6/);
+  });
+
+  it('sem o catálogo do motor, o ajuste Modelo não afirma nada sobre o modelo em uso', async () => {
+    montar({ bruto: { ...BRUTO, modelos: undefined } });
+    await assentar();
+    expect(na(AUTOMACAO).queryByText(/^Em uso:/)).toBeNull();
   });
 
   it('não tem o controle da espera do CI: o único interruptor é o modo rápido, e nenhum texto de CI antes de aprovar', async () => {

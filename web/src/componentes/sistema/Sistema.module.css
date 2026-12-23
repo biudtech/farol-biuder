@@ -357,3 +357,9 @@
 .assunto > :nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
 .assunto > :nth-child(4) { animation-delay: calc(var(--passo-cascata) * 3); }
 .assunto > :nth-child(n+5) { animation-delay: calc(var(--passo-cascata) * 4); }
+
+/* Entre o celular e a tela larga o assunto não cabe ao lado do menu e desce para baixo dele: ali o
+   menu não gruda no topo, senão passaria por cima do assunto na rolagem. */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .menu { position: static; }
+}

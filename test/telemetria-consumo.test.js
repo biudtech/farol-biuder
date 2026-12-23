@@ -103,6 +103,25 @@ test('recentes: as N mais novas, a mais nova primeiro, como o slice(-N).reverse(
   } finally { banco.fecharBanco(h); }
 });
 
+test('a última revisão concluída no SQL é a mesma régua de revisaoConcluida sobre o diário inteiro', async () => {
+  const { revisaoConcluida } = await import('../lib/engine/modelo-em-uso.js');
+  const h = abrir();
+  try {
+    assert.equal(consumo.ultimaRevisaoConcluida(h), null);
+    const base = { kind: 'review', status: 'ok', model: 'Opus 5.5', provider: 'claude' };
+    const linhas = [
+      { ...base, id: 'a-1', at: 1, modelId: 'claude-opus-5-5' }, { ...base, id: 'a-2', at: 2, provider: '' }, { id: 'a-3', at: 3, kind: 'review', status: 'ok', model: 'Opus 5.5' },
+      { ...base, id: 'a-4', at: 4, status: 'erro' }, { ...base, id: 'a-5', at: 5, provider: 'agy' }, { ...base, id: 'a-6', at: 6, model: 'desconhecido' },
+      { ...base, id: 'a-7', at: 7, model: '' }, { ...base, id: 'pb-8', at: 8, kind: 'pushback' }, { id: 'a-9', at: 9, kind: 'review', status: 'ok', provider: 'claude' },
+    ];
+    for (let i = 0; i < linhas.length; i++) {
+      consumo.inserirSessao(h, linhas[i]);
+      assert.deepEqual(consumo.ultimaRevisaoConcluida(h), linhas.slice(0, i + 1).findLast(revisaoConcluida) ?? null, linhas[i].id);
+    }
+    assert.equal(consumo.ultimaRevisaoConcluida(h).id, 'a-3');
+  } finally { banco.fecharBanco(h); }
+});
+
 test('marcar o desfecho corrige só a linha mais recente com aquele id', () => {
   const h = abrir();
   try {

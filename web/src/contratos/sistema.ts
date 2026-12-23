@@ -222,14 +222,27 @@ export const lerSaude: Leitor<Saude | null> = (valor) => {
   });
 };
 
-// ---------- `modelos`: o catálogo e a versão do Claude Code ----------
+// ---------- `modelos`: o catálogo, a versão do Claude Code e o modelo em uso ----------
 
 export interface SelecaoDeModelo {
   // o que vai em `reviewModel`; vazio é o padrão do Claude Code
   valor: string;
   rotulo?: string;
   auto?: boolean;
+  // a seleção fixa a versão: o valor é o id completo do modelo (`exato`, lib/modelos.js)
+  exato?: boolean;
   aceitaEsforco?: boolean;
+}
+
+// O modelo que a última sessão de revisão concluída mediu (modeloEmUso,
+// lib/engine/modelo-em-uso.js): o rótulo, o id e a hora da sessão. O id é o do evento
+// system/init, que o registro de consumo guarda desde 23/12/2026; no registro anterior é a chave
+// da conta por modelo com o mesmo rótulo, e falta quando o registro não tem essa conta (o antigo
+// e a sessão retomada sem base).
+export interface ModeloEmUso {
+  id?: string;
+  rotulo: string;
+  em?: number;
 }
 
 // avaliarVersao, lib/engine/versao-claude.js
@@ -245,12 +258,25 @@ export interface VersaoDoCli {
 
 export interface Modelos {
   cli?: VersaoDoCli;
+  // ausente: o motor ainda não mediu sessão de revisão concluída
+  emUso?: ModeloEmUso;
   claude: SelecaoDeModelo[];
+}
+
+// O formato do nome completo de modelo (MODEL_FULL_RE, lib/parse.js): o id fora dele não é lido.
+// Cópia conferida por teste contra o motor (src/sistema/automacao.test.ts).
+const ID_DE_MODELO = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function lerModeloEmUso(v: unknown): ModeloEmUso | undefined {
+  if (!ehObjeto(v)) return undefined;
+  const rotulo = textoSeguro(v.rotulo);
+  if (!rotulo) return undefined;
+  return semAusentes({ id: ehTexto(v.id) && ID_DE_MODELO.test(v.id) ? v.id : undefined, rotulo, em: ehNumero(v.em) && v.em > 0 ? v.em : undefined });
 }
 
 const lerSelecao: LeitorDeItem<SelecaoDeModelo> = (v) => {
   if (!ehObjeto(v) || !ehTexto(v.valor)) return undefined;
-  return semAusentes({ valor: v.valor, rotulo: campo(v.rotulo, ehTexto) || undefined, auto: campo(v.auto, ehBooleano), aceitaEsforco: campo(v.aceitaEsforco, ehBooleano) });
+  return semAusentes({ valor: v.valor, rotulo: campo(v.rotulo, ehTexto) || undefined, auto: campo(v.auto, ehBooleano), exato: campo(v.exato, ehBooleano), aceitaEsforco: campo(v.aceitaEsforco, ehBooleano) });
 };
 
 export const lerModelos: Leitor<Modelos> = (valor) => {
@@ -265,7 +291,7 @@ export const lerModelos: Leitor<Modelos> = (valor) => {
       indisponivel: campo(valor.cli.indisponivel, ehBooleano),
     })
     : undefined;
-  return semAusentes({ cli, claude: lerItens(valor.claude, lerSelecao)?.itens ?? [] });
+  return semAusentes({ cli, emUso: lerModeloEmUso(valor.emUso), claude: lerItens(valor.claude, lerSelecao)?.itens ?? [] });
 };
 
 // ---------- `claudePerfis`: problemas e uso do plano ----------

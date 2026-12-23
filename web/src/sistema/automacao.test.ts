@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { SelecaoDeModelo } from '@/contratos/sistema';
 import {
   CHAVES_DA_AUTOMACAO, ESFORCOS, NOME_DO_CAMPO_DE_ESFORCO, PARALELO_MAXIMO, PARALELO_MINIMO, aceitaEsforco, automacaoDe, conflitosDaAutomacao, corpoDaAutomacao,
-  diferencasDaAutomacao, marcaDaAutomacao, notaDoLimiteTotal, paraleloValido, resumoDaAutomacao, rotuloDoEsforco, rotuloDoModelo, textoDaAutomacao,
+  diferencasDaAutomacao, divergenciaDoModelo, marcaDaAutomacao, notaDoLimiteTotal, paraleloValido, resumoDaAutomacao, rotuloDoEsforco, rotuloDoModelo, textoDaAutomacao, textoDoModeloEmUso,
   type Automacao,
 } from './automacao';
 
@@ -37,6 +37,58 @@ describe('os valores permitidos são os do motor', () => {
   it('cada chave é lida onde a tela diz', () => {
     expect(raiz('lib/engine/headless-fila.js')).toContain('parallelReviews');
     expect(raiz('lib/engine/session.js')).toMatch(/--model \$\{model\}[\s\S]*--effort \$\{effort\}/);
+  });
+});
+
+describe('o modelo exato em uso', () => {
+  const COM_EXATAS: SelecaoDeModelo[] = [...SELECOES, { valor: 'claude-opus-5-6', rotulo: 'Opus 5.6 (versão exata: claude-opus-5-6)', exato: true, aceitaEsforco: true }];
+  const MEDIDO = { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: Date.UTC(2026, 11, 23, 17, 5) };
+  const FUSO = 'America/Sao_Paulo';
+
+  it('diz o rótulo, o id e quando: a última sessão de revisão, com dia e hora', () => {
+    expect(textoDoModeloEmUso(MEDIDO, FUSO)).toBe('Em uso: Opus 5.5 (claude-opus-5-5), na última sessão de revisão, em 23/12/2026 às 14:05.');
+  });
+
+  it('sem sessão medida, diz isso; sem id ou sem hora, diz só o que o motor mediu', () => {
+    expect(textoDoModeloEmUso(undefined, FUSO)).toBe('Em uso: ainda não há sessão de revisão medida. O modelo exato aparece aqui depois da primeira revisão concluída.');
+    expect(textoDoModeloEmUso({ rotulo: 'Opus 5.5', em: MEDIDO.em }, FUSO)).toBe('Em uso: Opus 5.5 (o registro dessa sessão não guarda o id do modelo), na última sessão de revisão, em 23/12/2026 às 14:05.');
+    expect(textoDoModeloEmUso({ id: 'claude-opus-5-5', rotulo: 'Opus 5.5' }, FUSO)).toBe('Em uso: Opus 5.5 (claude-opus-5-5), na última sessão de revisão.');
+  });
+
+  it('seleção fixada em versão exata e sessão que rodou em outra: a divergência é dita', () => {
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', MEDIDO)).toBe('Atenção: a seleção pede claude-opus-5-6, e a última sessão de revisão rodou em Opus 5.5 (claude-opus-5-5). Se a seleção foi gravada depois dessa sessão, a próxima revisão mostra aqui o modelo novo.');
+    // nome completo fixado no arquivo, fora do catálogo, também é versão exata
+    expect(divergenciaDoModelo(SELECOES, 'claude-fable-5-2', MEDIDO)).toMatch(/^Atenção: a seleção pede claude-fable-5-2, e a última sessão de revisão rodou em Opus 5\.5/);
+  });
+
+  it('sem divergência: a sessão rodou na versão pedida, a seleção é apelido, ou não há id medido', () => {
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6', rotulo: 'Opus 5.6' })).toBeNull();
+    // o id com a data do snapshot é a mesma versão (modelLabel, lib/format.js, trata igual)
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6-20261201', rotulo: 'Opus 5.6' })).toBeNull();
+    expect(divergenciaDoModelo(SELECOES, 'claude-opus-5-5', { ...MEDIDO, id: 'claude-opus-5-5-20261001' })).toBeNull();
+    // outra versão que só começa igual continua divergente
+    expect(divergenciaDoModelo(SELECOES, 'claude-opus-5', MEDIDO)).toMatch(/^Atenção: a seleção pede claude-opus-5, /);
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { ...MEDIDO, id: 'claude-opus-5-6-1', rotulo: 'Opus 5.6' })).toMatch(/^Atenção/);
+    expect(divergenciaDoModelo(COM_EXATAS, 'opus', MEDIDO)).toBeNull();
+    expect(divergenciaDoModelo(COM_EXATAS, 'auto', MEDIDO)).toBeNull();
+    expect(divergenciaDoModelo(COM_EXATAS, '', MEDIDO)).toBeNull();
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', { rotulo: 'Opus 5.5' })).toBeNull();
+    expect(divergenciaDoModelo(COM_EXATAS, 'claude-opus-5-6', undefined)).toBeNull();
+  });
+
+  it('o catálogo do motor tem as versões exatas que a tela oferece, com a marca', () => {
+    const fonte = raiz('lib/modelos.js');
+    for (const id of ['claude-opus-5-6', 'claude-opus-5-5']) expect(fonte).toMatch(new RegExp(`valor: '${id}',[^\\n]*modelo: '${id}',[^\\n]*exato: true`));
+    expect(fonte).toMatch(/exato: !!s\.exato/);
+    expect(raiz('server.js')).toMatch(/modelos: catalogoDeModelos\([^\n]*modeloEmUso\(/);
+  });
+
+  it('o formato do id que o contrato lê é o MODEL_FULL_RE, em lib/parse.js', () => {
+    const doMotor = /const MODEL_FULL_RE = (\/.+\/);/.exec(raiz('lib/parse.js'));
+    const daTela = /const ID_DE_MODELO = (\/.+\/);/.exec(raiz('web/src/contratos/sistema.ts'));
+    expect(doMotor).not.toBeNull();
+    expect(daTela?.[1]).toBe(doMotor?.[1]);
+    expect(raiz('lib/engine/modelo-em-uso.js')).toContain("import { MODEL_FULL_RE } from '../parse.js';");
   });
 });
 

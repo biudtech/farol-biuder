@@ -1159,7 +1159,7 @@ do `@media` do CSS), e `/sistema/<assunto>` mostra só o assunto, com o link Vol
 | Conta revisora | `ContaEPolitica.tsx` | `accounts` do snapshot; a política explicada em frase (`fraseDaPolitica`, `src/sistema/politica.ts`); as três regras fixas do motor, como texto | organizações e os quatro campos da política, por `POST /api/accounts/edit` |
 | Regras | `Regras.tsx` | `accounts[].reviewRules` (lido em `regras`, `src/contratos/sistema.ts`) | cria, troca o modo e remove uma regra por vez, por `POST /api/accounts/edit` com `tipo: "regra-review"` |
 | Padrões do time | `Padroes.tsx` | `accounts[].padroesRevisao` (lido em `padroes`, com o trecho em formato de credencial trocado) | o texto inteiro, por `POST /api/accounts/edit` com `campos.padroesRevisao` |
-| Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
+| Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` e `modelos.emUso` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
 | Jira | `Jira.tsx`, `CredencialDoJira.tsx` | `jiraSites` e, dos últimos cards lidos, `decisions.resolved` do snapshot | Testar (`POST /api/jira/test`) e Trocar credencial (`POST /api/jira/credential`) |
 | Ritmo | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume` e `autoPushback`, por `POST /api/settings` |
 | Sessões | `Sessoes.tsx` | `POST /api/auth/sessions` | Sair (a sessão deste navegador) e Revogar (as outras), por `POST /api/auth/revoke` |
@@ -1199,9 +1199,21 @@ O contrato, lido do motor:
   revisor nunca espera o CI) e também voltam em `ignoradas`.
 - **`reviewModel` aceita dois formatos** (`sanitizeModel`, `lib/parse.js`): um apelido do
   catálogo (`auto`, `best`, `opus`, `sonnet`, `fable`) ou um nome completo `claude-...`, só com
-  letras minúsculas, dígitos e hífen, que é a escotilha para modelo novo. O seletor oferece só
-  o catálogo que o motor manda; o nome completo entra pelo arquivo de configuração e aparece
-  na tela como opção extra, dita como fixada no arquivo. Qualquer nome com `haiku` é recusado.
+  letras minúsculas, dígitos e hífen. O seletor oferece só o catálogo que o motor manda, que
+  desde 23/12/2026 traz também versões exatas (`claude-opus-5-6` e `claude-opus-5-5`, com
+  `exato: true`); outro nome completo entra pelo arquivo de configuração e aparece na tela como
+  opção extra, dita como fixada no arquivo. Qualquer nome com `haiku` é recusado.
+- **O modelo exato em uso** (`modelos.emUso`, lido por `lerModelos`, `src/contratos/sistema.ts`):
+  `{ id, rotulo, em }` da última sessão de revisão concluída, como o motor mediu; ausente sem
+  sessão medida. Junto do ajuste Modelo a tela escreve "Em uso: Opus 5.5 (claude-opus-5-5), na
+  última sessão de revisão, em 23/12/2026 às 14:05." (`textoDoModeloEmUso`,
+  `src/sistema/automacao.ts`), ou que ainda não há sessão medida. Quando a seleção gravada fixa
+  uma versão exata e a sessão rodou em outra, vem a linha "Atenção: a seleção pede ..."
+  (`divergenciaDoModelo`); a sessão pode ser anterior à troca, e o texto diz. O id medido com a
+  data do snapshot no fim (`claude-opus-5-5-20261001`) é a mesma versão, sem aviso. Do id só
+  passa o formato de nome completo (`ID_DE_MODELO`, cópia conferida por teste contra o
+  `MODEL_FULL_RE` do motor). O campo Modelo aponta por `aria-describedby` para a explicação e
+  para essa linha.
 - **`POST /api/accounts/edit`** (`aplicarEdicao`, `lib/engine/contas-config.js`) recebe uma de
   duas operações sobre a conta que o motor tem:
   - `{ tipo: "editar", user, campos }`: cada campo troca o valor, e `owners` troca a lista inteira

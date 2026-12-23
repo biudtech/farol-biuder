@@ -270,10 +270,33 @@ lugares: no construtor da `Engine` (config editada à mão; inválido vira `""`)
 testes (`FAROL_HEADLESS_CMD`) ela devolve vazio.
 
 **Modelos** (o catálogo é `SELECOES_CLAUDE`, em `lib/modelos.js`): `""` (padrão do CLI),
-`auto`, `best`, `opus`, `sonnet`, `fable`. Haiku e qualquer nome com `haiku` são recusados
-(`MODELO_FRACO`), inclusive pelo nome completo; config antiga com ele cai no padrão. Nome
-completo no formato `claude-...` escrito à mão no arquivo é aceito (`MODEL_FULL_RE`), como
-escotilha para modelo novo, mas não aparece no seletor.
+`auto`, `best`, `opus`, `sonnet`, `fable` e, desde 23/12/2026, as versões exatas
+`claude-opus-5-6` (Opus 5.6) e `claude-opus-5-5` (Opus 5.5). Haiku e qualquer nome com `haiku`
+são recusados (`MODELO_FRACO`), inclusive pelo nome completo; config antiga com ele cai no
+padrão. Outro nome completo no formato `claude-...` escrito à mão no arquivo é aceito
+(`MODEL_FULL_RE`), como escotilha para modelo novo, mas não aparece no seletor.
+
+**Apelido ou versão exata.** `opus`, `sonnet` e `fable` são apelidos de família: quem decide a
+versão é o Claude Code instalado, e ela muda quando ele é atualizado (com o Claude Code 2.1.353,
+`opus` roda em `claude-opus-5-5`). A versão exata vai inteira no `--model` e não muda com o
+CLI; ela é reconhecida pela família (`familiaDe`), e por isso segue a mesma regra de esforço, de
+rótulo e de limite do plano do apelido. Para usar o Opus 5.6, escolha "Opus 5.6" no seletor
+Modelo da tela Sistema, ou grave `"reviewModel": "claude-opus-5-6"`. O Claude Code que ainda não
+conhece o id o aceita e escreve um aviso `[claude-code:unrecognized_model]` no stderr.
+
+**O modelo exato em uso.** O snapshot leva em `modelos.emUso` o que a última sessão de revisão
+concluída mediu, `{ id, rotulo, em }`, ou `null` sem sessão medida
+(`lib/engine/modelo-em-uso.js`), e não o que a config pede. O id é o que o Claude Code reportou
+no evento `system/init`, que o registro de consumo guarda em `modelId` desde 23/12/2026 (só no
+formato de nome completo). No registro anterior a isso, o id é a chave da conta por modelo do
+resultado da sessão (`modelUsage`) com o mesmo rótulo do modelo do init; quando o registro não
+tem essa conta (o antigo e a sessão retomada sem base de contabilidade), sai com o `id` vazio e
+só o rótulo. A leitura olha primeiro as 100 sessões mais recentes do diário e, se a revisão
+concluída já saiu dessa janela, busca a mais recente no diário inteiro (`ultimaRevisao`,
+`lib/engine/usage-diario.js`). A tela Sistema mostra isso junto do ajuste Modelo, e avisa quando
+a seleção fixa uma versão e a sessão rodou em outra; o id com a data do snapshot no fim
+(`claude-opus-5-5-20261001`) conta como a mesma versão. É só leitura: não entra em gate, fila
+nem postagem.
 
 **`auto` é do Farol, não do CLI.** O roteador (`lib/engine/model-router.js`) revisa todo PR
 com o Opus no esforço herdado e sobe para `--effort xhigh` em repositório crítico, caminho
