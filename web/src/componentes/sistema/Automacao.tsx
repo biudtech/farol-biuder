@@ -1,7 +1,8 @@
 'use client';
 
 // O bloco de modelo e sessões do assunto Claude: revisões ao mesmo tempo, modelo, esforço e
-// modo rápido. Os modelos vêm do catálogo do motor (`modelos` do snapshot); os níveis de
+// modo rápido. Os modelos vêm do catálogo do motor (`modelos` do snapshot), e junto do ajuste
+// Modelo vai o modelo exato que a última sessão de revisão mediu (`modelos.emUso`); os níveis de
 // esforço e a faixa do paralelismo são cópia conferida por teste contra o motor
 // (src/sistema/automacao.ts). O salvar manda a POST /api/settings só as chaves que a pessoa
 // alterou nesta edição, e a resposta é conferida. A espera do CI antes de aprovar não está
@@ -14,7 +15,7 @@ import type { ConfigDoSistema, Modelos } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import {
   EFEITO_DO_ESFORCO, EFEITO_DO_MODELO, EFEITO_DO_MODO_RAPIDO, EFEITO_DO_PARALELO, ESFORCOS, NOME_DO_CAMPO_DE_ESFORCO, PARALELO_MAXIMO, PARALELO_MINIMO, aceitaEsforco,
-  automacaoDe, conflitosDaAutomacao, corpoDaAutomacao, marcaDaAutomacao, notaDoLimiteTotal, paraleloValido, rotuloDoEsforco, rotuloDoModelo, selecaoDe,
+  automacaoDe, conflitosDaAutomacao, corpoDaAutomacao, divergenciaDoModelo, marcaDaAutomacao, notaDoLimiteTotal, paraleloValido, rotuloDoEsforco, rotuloDoModelo, selecaoDe, textoDoModeloEmUso,
   type Automacao as Chaves,
 } from '@/sistema/automacao';
 import { refazerCampos } from '@/sistema/rascunho';
@@ -56,6 +57,9 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
   const acao: Acao | null = Object.keys(corpo).length ? { tipo: 'automacao', alvo: ALVO_DA_AUTOMACAO, nome: 'a automação', corpo } : null;
   const comEsforco = aceitaEsforco(selecoes, rascunho.reviewModel);
   const nota = notaDoLimiteTotal(limiteTotal);
+  // o que o motor mediu contra a seleção GRAVADA (não o rascunho): é ela que as sessões usam
+  const divergencia = divergenciaDoModelo(selecoes, chaves.reviewModel, modelos?.emUso);
+  const emUso = <>{textoDoModeloEmUso(modelos?.emUso)}{divergencia ? <><br /><span>{divergencia}</span></> : null}</>;
 
   return (
     <>
@@ -67,7 +71,7 @@ function EditorDaAutomacao({ chaves, modelos, limiteTotal, controle, impedimento
           </NativeSelect>
         </LinhaDeAjuste>
 
-        <LinhaDeAjuste rotulo="Modelo" htmlFor={idDoModelo} explicacao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
+        <LinhaDeAjuste rotulo="Modelo" htmlFor={idDoModelo} descricao={emUso} explicacao={EFEITO_DO_MODELO} idDaDescricao={`${idDoModelo}-efeito`} largo>
           <NativeSelect id={idDoModelo} size="sm" value={rascunho.reviewModel} aria-describedby={`${idDoModelo}-efeito`} onChange={(evento) => editar({ ...rascunho, reviewModel: evento.target.value })}>
             {selecoes.map((s) => <option key={s.valor} value={s.valor}>{rotuloDoModelo(selecoes, s.valor)}</option>)}
             {!selecaoDe(selecoes, rascunho.reviewModel) ? <option value={rascunho.reviewModel}>{rotuloDoModelo(selecoes, rascunho.reviewModel)}</option> : null}

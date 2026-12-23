@@ -191,6 +191,23 @@ describe('leitores do snapshot', () => {
       claude: [{ valor: '', rotulo: 'Padrão', auto: false, aceitaEsforco: true }, { valor: 'auto', rotulo: 'Auto', auto: true, aceitaEsforco: false }],
     });
     expect(lerModelos({ cli: null, claude: 'x' }, vi.fn())).toEqual({ claude: [] });
+  });
+
+  it('modelos: o modelo em uso que o motor mediu e a marca de versão exata da seleção', () => {
+    const claude = [{ valor: 'opus', rotulo: 'Opus', exato: false }, { valor: 'claude-opus-5-6', rotulo: 'Opus 5.6', exato: true }, { valor: 'sonnet', exato: 'sim' }];
+    expect(lerModelos({ emUso: { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: 1766500000000, apiKey: CHAVE_DA_ANTHROPIC }, claude }, vi.fn())).toEqual({
+      emUso: { id: 'claude-opus-5-5', rotulo: 'Opus 5.5', em: 1766500000000 },
+      claude: [{ valor: 'opus', rotulo: 'Opus', exato: false }, { valor: 'claude-opus-5-6', rotulo: 'Opus 5.6', exato: true }, { valor: 'sonnet' }],
+    });
+    // sem sessão medida o motor manda null; o que não tem rótulo não é medição
+    expect(lerModelos({ emUso: null, claude: [] }, vi.fn())).toEqual({ claude: [] });
+    expect(lerModelos({ emUso: { id: 'claude-opus-5-5' }, claude: [] }, vi.fn())).toEqual({ claude: [] });
+    expect(lerModelos({ emUso: { id: 'claude-opus-5-5', rotulo: '' }, claude: [] }, vi.fn())).toEqual({ claude: [] });
+    // id fora do formato de nome completo e hora que não é número contam como ausentes
+    expect(lerModelos({ emUso: { id: 'Opus 5.5 <b>', rotulo: 'Opus 5.5', em: 'ontem' }, claude: [] }, vi.fn())).toEqual({ emUso: { rotulo: 'Opus 5.5' }, claude: [] });
+    expect(lerModelos({ emUso: { id: '', rotulo: 'Opus 5.5', em: 0 }, claude: [] }, vi.fn())).toEqual({ emUso: { rotulo: 'Opus 5.5' }, claude: [] });
+    // rótulo com cara de credencial não chega à tela
+    expect(lerModelos({ emUso: { rotulo: TOKEN_DO_GITHUB }, claude: [] }, vi.fn())).toEqual({ claude: [] });
     expect(lerModelos([], vi.fn())).toBeUndefined();
   });
 

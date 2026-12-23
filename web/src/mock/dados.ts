@@ -692,10 +692,12 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
     app: { name: 'Farol', version: '3.1.0-mock', platform: 'linux' },
     modelos: {
       cli: { instalada: '2.4.0', maisRecente: '2.4.0', atualizada: true, atrasada: false },
+      ...(vazio ? {} : { emUso: { id: 'claude-opus-4-5', rotulo: 'Opus 4.5', em: agora - 12 * MINUTO_MS } }),
       claude: [
         { valor: '', rotulo: 'Padrão do Claude Code', auto: true },
         { valor: 'sonnet', rotulo: 'Sonnet 4.5', aceitaEsforco: true },
         { valor: 'opus', rotulo: 'Opus 4.5', aceitaEsforco: true },
+        { valor: 'claude-opus-4-5', rotulo: 'Opus 4.5 (versão exata: claude-opus-4-5)', exato: true, aceitaEsforco: true },
       ],
     },
     claudePerfis: {

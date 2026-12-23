@@ -6,7 +6,8 @@
 // cada uma passa pelo saneador dela (SETTINGS, lib/settings.js). Por isso o corpo leva só o
 // que foi editado, e a resposta é conferida contra ele: valor que o motor não aceita não é
 // recusado, o motor mantém o anterior ou ajusta para a faixa.
-import type { ConfigDoSistema, SelecaoDeModelo } from '@/contratos/sistema';
+import type { ConfigDoSistema, ModeloEmUso, SelecaoDeModelo } from '@/contratos/sistema';
+import { dia, horaCurta } from '@/radar/formato';
 
 // Os níveis de esforço (EFFORT_LEVELS, lib/parse.js). Vazio é "não manda a flag". O teste ao
 // lado confere contra o motor.
@@ -76,6 +77,25 @@ export function rotuloDoModelo(selecoes: readonly SelecaoDeModelo[], valor: stri
   return valor ? `${valor} (fixado no arquivo de configuração; não está no catálogo)` : 'Padrão do Claude Code';
 }
 
+// O modelo exato em uso: o que a última sessão de revisão concluída mediu (`modelos.emUso`), e
+// não o que a seleção pede. O `fuso` existe para o teste.
+export function textoDoModeloEmUso(emUso: ModeloEmUso | undefined, fuso?: string): string {
+  if (!emUso) return 'Em uso: ainda não há sessão de revisão medida. O modelo exato aparece aqui depois da primeira revisão concluída.';
+  const quando = dia(emUso.em, fuso);
+  const id = emUso.id || 'o registro dessa sessão não guarda o id do modelo';
+  return `Em uso: ${emUso.rotulo} (${id}), na última sessão de revisão${quando ? `, em ${quando} às ${horaCurta(emUso.em, fuso)}` : ''}.`;
+}
+
+// A seleção gravada fixa uma versão exata (a do catálogo com `exato`, ou o nome completo escrito
+// no arquivo) e a última sessão medida rodou em outra. Com apelido não há o que comparar: quem
+// decide a versão é o Claude Code. A sessão pode ser anterior à troca da seleção, e o texto diz.
+export function divergenciaDoModelo(selecoes: readonly SelecaoDeModelo[], reviewModel: string, emUso: ModeloEmUso | undefined): string | null {
+  const selecao = selecaoDe(selecoes, reviewModel);
+  const exata = selecao ? selecao.exato === true : reviewModel.startsWith('claude-');
+  if (!exata || !emUso?.id || emUso.id === reviewModel) return null;
+  return `Atenção: a seleção pede ${reviewModel}, e a última sessão de revisão rodou em ${emUso.rotulo} (${emUso.id}). Se a seleção foi gravada depois dessa sessão, a próxima revisão mostra aqui o modelo novo.`;
+}
+
 export function rotuloDoEsforco(valor: string): string {
   if (valor === '') return 'Padrão do Claude Code (não manda a flag)';
   return Object.hasOwn(ROTULO_DO_ESFORCO, valor) ? (ROTULO_DO_ESFORCO[valor] as string) : `${valor} (valor que esta tela não conhece)`;
@@ -84,7 +104,7 @@ export function rotuloDoEsforco(valor: string): string {
 // O efeito de cada chave, numa linha, como o motor a usa (os arquivos são da raiz):
 // parallelLimit (lib/engine/headless-fila.js) e buildModelFlags (lib/engine/session.js).
 export const EFEITO_DO_PARALELO = `Quantas sessões de revisão a conta roda ao mesmo tempo, de ${PARALELO_MINIMO} a ${PARALELO_MAXIMO}. Mais sessões esvaziam a fila mais rápido e gastam o plano mais depressa.`;
-export const EFEITO_DO_MODELO = 'Vira a flag --model da sessão. No Auto, o motor escolhe modelo e effort pelo PR; a versão exata é a do Claude Code instalado.';
+export const EFEITO_DO_MODELO = 'Vira a flag --model da sessão. No Auto, o motor escolhe modelo e effort pelo PR. O apelido (Opus, Sonnet, Fable) roda na versão que o Claude Code instalado decide; a versão exata fixa o modelo.';
 export const EFEITO_DO_ESFORCO = 'Vira a flag --effort da sessão de revisão. Mais effort deixa a sessão mais longa e mais cara.';
 // lib/engine/review.js (modo rápido) e lib/modelos.js: corta o tempo sem afrouxar gate nenhum
 export const EFEITO_DO_MODO_RAPIDO = 'Revisão mais curta, com effort medium. Nenhum gate fica mais frouxo: o que não dá para provar a tempo vira lacuna.';
