@@ -7,6 +7,30 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.3 (23/12/2026)
+
+Um repositório deixa de ficar sem avaliação técnica quando uma aquisição de código fica presa, e a
+revisão para de relançar em rajada quando o problema é de ambiente.
+
+### Revisor
+
+- **Avaliação técnica sem ambiente recua:** a rodada cuja avaliação técnica não rodou por falha de
+  ambiente (fontes indisponíveis, aquisição adiada, ferramenta que não concluiu) conta como
+  interrupção. A nova rodada espera de 15 minutos a 6 horas, não gasta o teto das rodadas de
+  análise e tem teto próprio de 6 relançamentos. A análise que rodou e voltou incompleta segue
+  relançando na hora (#96).
+- **Ambiente que não volta:** depois do teto próprio sai o comentário neutro, e não mais a
+  aprovação com ressalva sem avaliação técnica (#96).
+
+### Cache de código
+
+- **Aquisição presa se solta sozinha:** a marca de Git em andamento que ficava ligada com o motor
+  vivo e sem processo Git bloqueava toda aquisição do repositório até reiniciar. O motor agora
+  registra os Git que lança e solta a marca quando prova que não há mais nenhum vivo; com Git em
+  curso ou de outra instância viva, nada é solto (#96).
+- **Trava da quota:** a trava global passa a ser esperada por até 5 segundos, em vez de recusada na
+  hora quando a consulta de uma sessão a segura (#96).
+
 ## 3.2.2 (23/12/2026)
 
 A revisão deixa de ficar horas sem postar quando a análise volta incompleta.
