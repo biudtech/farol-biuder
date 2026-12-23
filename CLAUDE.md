@@ -228,8 +228,10 @@ toda tentativa, até o teto de 6 rodadas complementares por commit (`lib/engine/
 recuo crescente (15 minutos até seis horas, `lib/engine/recuperacao-prova.js`) ficou só para o
 que é de ambiente: a execução interrompida, as pausas e, desde 23/12/2026, a rodada em que a
 avaliação técnica não rodou por falha de preparo ou de execução (`naoRodouPorAmbiente`,
-`lib/technical-review/verdict.js`), que conta como interrupção e não gasta o teto de rodadas do
-commit. A rodada complementar aproveita o que a
+`lib/technical-review/verdict.js`), que conta como interrupção: não soma no teto de rodadas de
+análise do commit nem no teto conjunto de sessões extras, e tem teto próprio de 6 relançamentos,
+que termina no COMMENT neutro (nunca em aprovação). A avaliação que a sessão entregou fora do
+formato não é ambiente: segue como lacuna de análise. A rodada complementar aproveita o que a
 anterior confirmou no mesmo commit (a leitura provada, o checkpoint, os achados e as avaliações
 técnicas já aceitas pelo audit, `lib/technical-review/avaliacoes-aceitas.js`, só com todas as
 identidades medidas conferindo) e fecha o que faltou. Isso não dispensa item que faltou nem

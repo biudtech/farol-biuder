@@ -13,6 +13,7 @@ import { GitSource } from '../lib/review-source/git.js';
 import { recoveryProcesses } from '../lib/review-source/recovery-owner.js';
 import { orphanMemo } from '../lib/review-source/recovery-orphans.js';
 import { processProbe } from '../lib/technical-review/material-process.js';
+import { gitProprio } from '../lib/review-source/git-proprio.js';
 
 const OUTRO_PID = 4242, INICIO_DO_OUTRO = Date.now() - 3600e3;
 
@@ -73,6 +74,7 @@ test('lease desta instância com o Git já encerrado é solta na aquisição seg
   assert.equal(lease.recovered.proof, 'own-git-ended');
   assert.equal(lease.state, 'active', 'a lease segue ativa: só a pendência sai');
   assert.deepEqual(Object.keys((await f.store.budget.state()).reservations), [seguinte], 'a reserva que sobrou saiu do livro');
+  assert.equal(gitProprio.estado(f.lease), 'sem-registro', 'a lease solta sai do registro em memória');
   await f.store.release(f.lease);
 });
 
@@ -121,4 +123,23 @@ test('lease com Git pendente de outra instância viva nunca é solta', async t =
   await fs.writeFile(file, JSON.stringify({ ...await f.store.lease(f.lease), instance: 'outra', pid: OUTRO_PID, startedAt: INICIO_DO_OUTRO }));
   await assert.rejects(f.store.budget.reserve('git-acquisition', 1), /não confirmado/);
   assert.equal((await f.store.lease(f.lease)).gitProcessPending, true);
+});
+
+// `io.run` não lança por contrato, mas o `execFile` recusa opção inválida antes de criar o filho.
+// Sem a baixa, a lease ficaria "em curso" neste processo para sempre e a autocura nunca a soltaria.
+test('Git que nem chegou a ser lançado não fica em curso: a lease sai pela lista do SO', async t => {
+  const f = await fixture(t);
+  io.run = async () => { throw new Error('fixture: spawn recusado'); };
+  await assert.rejects(f.fetch(), /spawn recusado/);
+  assert.equal(gitProprio.estado(f.lease), 'incerto');
+  assert.equal((await f.store.lease(f.lease)).gitProcessPending, true);
+  await f.store.budget.reserve('git-acquisition', 1);
+  assert.equal((await f.store.lease(f.lease)).recovered.proof, 'own-interruption-without-git');
+});
+
+test('marca que não pôde ser ligada não deixa entrada no registro em memória', async t => {
+  const f = await fixture(t);
+  f.store.protectedGit = async () => { throw new Error('fixture: marca recusada'); };
+  await assert.rejects(f.git.run(['fetch']), /marca recusada/);
+  assert.equal(gitProprio.estado(f.lease), 'sem-registro');
 });
