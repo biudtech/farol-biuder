@@ -39,7 +39,7 @@ test('cache corrompido não vira contabilidade vazia ou fonte válida', async t 
   await assert.rejects(store.usage(), /corrompido/);
 });
 test('escritor interrompido permanece diagnosticável e não é removido por prazo', async t => {
-  const { store } = await fixture(t);
+  const { store } = await fixture(t, { writerLockWaitMs: 60 });
   await fs.writeFile(path.join(store.root, 'writer.lock'), 'unknown owner');
   await assert.rejects(store.acquire({}), /interrompido/);
   assert.equal(await fs.readFile(path.join(store.root, 'writer.lock'), 'utf8'), 'unknown owner');
