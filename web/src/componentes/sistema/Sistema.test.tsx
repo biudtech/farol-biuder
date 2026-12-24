@@ -1512,7 +1512,7 @@ describe('Sistema: economia de token', () => {
     await assentar();
     const economia = na(RITMO).getByLabelText('Economia de token');
     expect(economia.getAttribute('aria-checked')).toBe('false');
-    expect(na(RITMO).getByText(/Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta mais token\. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos\./)).toBeTruthy();
+    expect(na(RITMO).getByText(/Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base, relança a rodada de commit novo também no rascunho e revisa o commit novo sem esperar os 5 minutos de commit parado, e gasta mais token\. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão, o commit novo espera 5 minutos parado antes da rodada e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos\./)).toBeTruthy();
     act(() => { fireEvent.click(economia); });
     await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
     await assentar();

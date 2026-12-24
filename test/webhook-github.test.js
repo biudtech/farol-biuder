@@ -32,8 +32,10 @@ function pedido(corpo, cabecalhos = {}) {
   return req;
 }
 const aviso = (acao, extra = {}) => JSON.stringify({ action: acao, before: H1, repository: { full_name: 'acme/app' }, pull_request: { number: 7, head: { sha: H2 } }, ...extra });
-function engine() {
-  const e = { panorama: [{ key: 'Acme/App#7' }], headQuietoDesde: {}, ciclos: 0 };
+// `economiaDeToken: true`: a espera de head quieto que o aviso agenda só vale com a economia
+// ligada (24/12/2026); o estado desligado tem os casos próprios, mais abaixo.
+function engine(config = { economiaDeToken: true }) {
+  const e = { panorama: [{ key: 'Acme/App#7' }], headQuietoDesde: {}, ciclos: 0, config };
   e.checkNow = () => { e.ciclos += 1; };
   return e;
 }
@@ -98,6 +100,28 @@ test('commit novo num PR do panorama carimba o relógio na hora do aviso e agend
   assert.equal(r.agendado, AGORA + TEMPOS.HEAD_QUIETO_MS + FOLGA_DO_RELOGIO_MS);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(STATE_DIR, 'head-quieto.json'), 'utf8')), e.headQuietoDesde);
   assert.equal(e.ciclos, 0, 'o aviso nunca roda o ciclo na hora');
+});
+
+test('economia desligada: commit novo carimba o relógio e o ciclo sai em seguida, sem a espera de head quieto', async () => {
+  for (const config of [{ economiaDeToken: false }, {}, undefined]) {
+    const e = engine(config);
+    if (config === undefined) delete e.config;
+    const r = await entregar(e, aviso('synchronize'));
+    assert.deepEqual([r.status, r.body], [200, { ok: true }]);
+    assert.deepEqual(e.headQuietoDesde, { 'Acme/App#7': { head: H2, at: AGORA } }, 'o carimbo segue: o ciclo confere o head por ele');
+    assert.equal(r.agendado, AGORA + ESPERA_CURTA_MS);
+    // a segunda tentativa cobre o ciclo que ainda leu o head anterior no GitHub
+    assert.deepEqual(e.pedidosVistos, [AGORA + ESPERA_CURTA_MS, AGORA + ESPERA_CURTA_MS + INTERVALO_MINIMO_MS]);
+    assert.equal(e.ciclos, 0, 'o aviso nunca roda o ciclo na hora');
+  }
+});
+
+test('economia desligada: aviso repetido do mesmo head não mexe no carimbo e só adianta o ciclo', async () => {
+  const e = engine({ economiaDeToken: false });
+  e.headQuietoDesde['Acme/App#7'] = { head: H2, at: AGORA - 200000 };
+  const r = await entregar(e, aviso('synchronize'));
+  assert.equal(e.headQuietoDesde['Acme/App#7'].at, AGORA - 200000);
+  assert.equal(r.agendado, AGORA + ESPERA_CURTA_MS);
 });
 
 test('aviso repetido do mesmo head não reinicia o relógio que o ciclo já carimbou', async () => {

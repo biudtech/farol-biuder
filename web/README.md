@@ -1189,7 +1189,7 @@ O contrato, lido do motor:
   | `intervalSeconds` | o número de segundos | fora de 180 a 3600 vai para a ponta; o que não é número vira 300 | o ciclo de checagem; salvar faz o motor checar na hora |
   | `reReviewResume` | o booleano | só `false` desliga | a retomada da sessão na rodada nova, `lib/engine/review.js` |
   | `autoPushback` | o booleano | qualquer valor vira booleano | `scanPushbacks`, `lib/engine/pushback.js` |
-  | `economiaDeToken` | o booleano | só `true` liga | as travas de economia: a espera do conflito com a base (`lib/engine/espera-conflito.js`), o conflito declarado só pela sessão (`lib/engine/desfecho-da-revisao.js`), o rascunho e a espera longa do round (`lib/engine/review.js`); salvar faz o motor checar na hora |
+  | `economiaDeToken` | o booleano | só `true` liga | as travas de economia: a espera do conflito com a base (`lib/engine/espera-conflito.js`), o conflito declarado só pela sessão (`lib/engine/desfecho-da-revisao.js`), o rascunho, a espera de head quieto e a espera longa do round (`lib/engine/review.js`, e o ciclo que o aviso do GitHub agenda, `lib/engine/webhook-github.js`); salvar faz o motor checar na hora |
   | `claudeProfileId` e `claudeProfiles` | o padrão e a lista INTEIRA, só do Subir na ordem | perfil incompleto sai da lista | `candidatosDaConta`, `lib/engine/perfil-claude.js` |
   | `people` | o mapa INTEIRO (tela Time) | valor fora da taxonomia é descartado | `personProfileBlock`, `lib/engine/review-prompt.js` |
   | `jiraSites` | a lista INTEIRA (o front não manda) | site inválido ou repetido sai da lista | `lib/engine/jira.js` |
@@ -1200,10 +1200,11 @@ O contrato, lido do motor:
   revisor nunca espera o CI) e também voltam em `ignoradas`.
 - **Economia de token** (24/12/2026, pedido do dono): o Switch do assunto Ritmo edita
   `economiaDeToken`, desligada por padrão. Desligada, o Farol não segura revisão por economia:
-  revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta
-  mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova
-  depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe
-  para 30 minutos. A primeira revisão do rascunho sai nos dois estados, e a regra manual, o
+  revisa o PR em conflito com a base, relança a rodada de commit novo também no rascunho e revisa
+  o commit novo sem esperar os 5 minutos de commit parado, e gasta mais token. Ligada, o PR em
+  conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão,
+  o commit novo espera 5 minutos parado antes da rodada e, depois de três rodadas atropeladas por
+  commit novo, a espera sobe para 30 minutos. A primeira revisão do rascunho sai nos dois estados, e a regra manual, o
   automático desligado, o pedido retirado e o limite do plano valem nos dois. Salvar faz o motor
   checar em seguida. A
   chave é opcional na leitura (`ritmoDe`, `src/sistema/ritmo.ts`): o motor anterior a ela não a
