@@ -1,6 +1,6 @@
 {
   "name": "farol-biuder",
-  "version": "3.2.9",
+  "version": "3.2.10",
   "description": "Revisor autônomo de pull requests da BIUD",
   "type": "module",
   "engines": {
