@@ -88,8 +88,16 @@ test('reReviewTargets: aprovação stale TAMBÉM relança (autonomia cobre os do
 
 test('reReviewTargets: PR em rascunho não relança sozinho (G10, chip manual segue cobrindo)', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // o rascunho só segura com a economia de token ligada (24/12/2026)
   e.panorama[0].isDraft = true;
   assert.deepEqual(targets(e), []);
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): o rascunho não segura o round.
+test('reReviewTargets: com a economia de token desligada, PR em rascunho relança sozinho', () => {
+  const e = engineBase();
+  e.panorama[0].isDraft = true;
+  assert.deepEqual(targets(e).map(p => p.key), [KEY]);
 });
 
 test('reReviewTargets: espelho, PR fora de rascunho continua armando (G10)', () => {

@@ -329,8 +329,15 @@ describe('Sistema: o menu e a rota', () => {
     await assentar();
     const mascarados = camposMascarados().map((campo) => (campo.labels?.[0]?.textContent ?? ''));
     expect(mascarados.sort()).toEqual(['Código da página de login', 'Token de API do Atlassian']);
-    // nenhum outro rótulo pede segredo
-    const rotulos = [...t.container.querySelectorAll('label')].map((l) => l.textContent ?? '').filter((r) => !mascarados.includes(r));
+    // nenhum outro rótulo pede segredo. A única palavra da lista fora de campo digitável é a do
+    // liga e desliga "Economia de token" (24/12/2026): sai da varredura só depois de provado que o
+    // controle dele é um Switch, onde não se digita nada.
+    const economia = [...t.container.querySelectorAll('label')].filter((l) => l.textContent === 'Economia de token');
+    expect(economia).toHaveLength(1);
+    const controleDaEconomia = t.container.ownerDocument.getElementById(economia[0]?.htmlFor ?? '');
+    expect(controleDaEconomia?.getAttribute('role')).toBe('switch');
+    expect(['INPUT', 'TEXTAREA']).not.toContain(controleDaEconomia?.tagName);
+    const rotulos = [...t.container.querySelectorAll('label')].filter((l) => l !== economia[0]).map((l) => l.textContent ?? '').filter((r) => !mascarados.includes(r));
     for (const rotulo of rotulos) expect(rotulo).not.toMatch(/token|chave de api|senha|credencial|api key|código/i);
   });
 
@@ -1495,6 +1502,49 @@ describe('Sistema: ritmo da revisão', () => {
     await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
     await assentar();
     expect(regiao().textContent).toContain('Erro: O motor gravou diferente do pedido: retomada na rodada nova ficou ligada, e o pedido era desligada.');
+  });
+});
+
+// 24/12/2026 (pedido do dono): a chave das travas de economia, desligada por padrão.
+describe('Sistema: economia de token', () => {
+  it('o Switch nasce desligado, diz os dois estados, e ligar manda só a chave e confere', async () => {
+    const t = montar({ bruto: { ...BRUTO, config: { ...CONFIG, economiaDeToken: false } }, aoPostar: (rota) => (rota === '/api/settings' ? corpo({ ok: true, ignoradas: [], config: { ...CONFIG, economiaDeToken: true } }) : undefined) });
+    await assentar();
+    const economia = na(RITMO).getByLabelText('Economia de token');
+    expect(economia.getAttribute('aria-checked')).toBe('false');
+    expect(na(RITMO).getByText(/Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta mais token\. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos\./)).toBeTruthy();
+    act(() => { fireEvent.click(economia); });
+    await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
+    await assentar();
+    expect(t.envios()).toEqual([['/api/settings', { economiaDeToken: true }]]);
+    expect(regiao().textContent).toContain('O motor gravou: economia de token: ligada.');
+  });
+
+  it('ligada no motor aparece ligada, e desligar manda false', async () => {
+    const t = montar({ bruto: { ...BRUTO, config: { ...CONFIG, economiaDeToken: true } }, aoPostar: (rota) => (rota === '/api/settings' ? corpo({ ok: true, ignoradas: [], config: { ...CONFIG, economiaDeToken: false } }) : undefined) });
+    await assentar();
+    const economia = na(RITMO).getByLabelText('Economia de token');
+    expect(economia.getAttribute('aria-checked')).toBe('true');
+    act(() => { fireEvent.click(economia); });
+    await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
+    await assentar();
+    expect(t.envios()).toEqual([['/api/settings', { economiaDeToken: false }]]);
+    expect(regiao().textContent).toContain('O motor gravou: economia de token: desligada.');
+  });
+
+  it('motor sem a chave não derruba o assunto Ritmo: o Switch aparece desligado, e o pedido que o motor ignora é erro', async () => {
+    const t = montar({ aoPostar: (rota) => (rota === '/api/settings' ? corpo({ ok: true, ignoradas: ['economiaDeToken'], config: CONFIG }) : undefined) });
+    await assentar();
+    expect(Object.keys(CONFIG)).not.toContain('economiaDeToken');
+    expect(na(RITMO).queryByText(/o motor não mandou as chaves do ritmo/)).toBeNull();
+    expect(na(RITMO).getByLabelText('Checar o GitHub a cada')).toBeTruthy();
+    const economia = na(RITMO).getByLabelText('Economia de token');
+    expect(economia.getAttribute('aria-checked')).toBe('false');
+    act(() => { fireEvent.click(economia); });
+    await clicarEm(na(RITMO), 'Salvar o ritmo da revisão');
+    await assentar();
+    expect(t.envios()).toEqual([['/api/settings', { economiaDeToken: true }]]);
+    expect(regiao().textContent).toContain('Erro: O motor ignorou economiaDeToken: não foi gravado.');
   });
 });
 

@@ -47,6 +47,7 @@ test('PR em conflito memorizado na fila não chega aos gates que gastam gh', asy
   const e = new Engine();
   e.token = 'tok';
   e.config.conta = { user: 'revisora', owners: ['acme'] };
+  e.config.economiaDeToken = true; // a espera do conflito só vale com a economia ligada (24/12/2026)
   e.autoReviewFor = () => true;
   e.saveDecisions = () => {};
   e.pushState = () => {};

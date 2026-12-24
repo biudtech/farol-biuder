@@ -79,8 +79,10 @@ beforeEach(() => {
 
 // a conta em automático nas três classes, a não ser que o teste diga outra coisa. O revisor nunca
 // espera o CI (17/11/2026): `checks` é só o estado que a revisão lê, como informação.
-function motor({ checks = [], aprova = 'approve', reprova = 'request_changes' } = {}) {
+function motor({ checks = [], aprova = 'approve', reprova = 'request_changes', economia = false } = {}) {
   const e = new Engine();
+  // a pendência muda do conflito só existe com a economia de token ligada (24/12/2026)
+  if (economia) e.config.economiaDeToken = true;
   e.token = 'token-falso';
   // política da conta gravada por extenso e lida pelos métodos reais do motor (contas-config.js)
   e.config.conta = { user: 'eu', owners: ['acme'], autoReview: true, onClean: aprova, onCaveats: aprova, onReject: reprova };
@@ -893,7 +895,7 @@ test('violação técnica confirmada continua reprovando sem olhar causa', async
 const COM_DATA = { requested: true, updatedAt: '2026-11-05T10:00:00Z' };
 
 test('bloqueio só de conflito vai à espera do conflito, sem postar', async () => {
-  const e = motor();
+  const e = motor({ economia: true });
   await revisar(e, 75, { marcas: COM_DATA, extra: reprovando(['conflito']) });
   assert.deepEqual(envios, [], 'nada vai ao PR, nem APPROVE nem REQUEST_CHANGES');
   const d = pendente(e, 75);
@@ -923,7 +925,7 @@ test('conflito declarado com o GitHub dizendo MERGEABLE aprova pela política, s
 for (const mergeable of ['CONFLICTING', 'UNKNOWN']) {
   test(`conflito declarado com o GitHub dizendo ${mergeable} segue na espera do conflito`, async () => {
     gh.mergeable = mergeable;
-    const e = motor();
+    const e = motor({ economia: true });
     await revisar(e, 85, { marcas: COM_DATA, extra: reprovando(['conflito']) });
     assert.deepEqual(envios, []);
     assert.equal(pendente(e, 85).blockedKind, 'conflito');
@@ -933,13 +935,68 @@ for (const mergeable of ['CONFLICTING', 'UNKNOWN']) {
 }
 
 test('ci e conflito: a espera do conflito segura, e o CI não decide', async () => {
-  const e = motor();
+  const e = motor({ economia: true });
   await revisar(e, 83, { extra: reprovando(['ci', 'conflito']) });
   assert.deepEqual(envios, []);
   const d = pendente(e, 83);
   assert.equal(d.esperaCi, undefined);
   assert.equal(d.blockedKind, 'conflito');
   semMesa(e);
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): o conflito que só a sessão declarou
+// não vira pendência muda nem gasta rodada extra no mesmo commit (ela leria o mesmo conflito).
+// É desfecho definitivo: o COMMENT neutro sai já nesta rodada, pelos portões de sempre, dizendo a
+// quem abriu o PR que ele está em conflito com a base.
+function comentouOConflito(e, n) {
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT'], 'um COMMENT neutro, nunca REQUEST_CHANGES sustentado só pelo conflito');
+  assert.equal(envios[0].commit_id, HEAD);
+  assert.match(envios[0].body, /o PR está em conflito com a base, e a revisão do código vem no commit que resolver o conflito/);
+  assert.match(envios[0].body, /não aprovo nem peço mudanças/);
+  assert.deepEqual(publicReviewLanguageIssues(envios[0]), [], 'passa a trava de linguagem');
+  assert.equal(pendente(e, n), undefined, 'sem pendência: nenhuma rodada extra armada');
+  const r = resolvida(e, n);
+  assert.equal(r.status, 'commented_inconclusive');
+  assert.equal(r.action, 'comment');
+  assert.ok(textos(r).some((t) => /não em defeito do código/.test(t)), textos(r).join(' | '));
+  assert.equal((e.esperaConflito || {})[`acme/app#${n}`], undefined, 'nenhuma marca de conflito');
+  assert.deepEqual(e.decisions.sessoesExtras || {}, {}, 'nenhuma sessão extra contada');
+  semMesa(e);
+}
+
+test('economia desligada: conflito que o GitHub confirma (CONFLICTING) recebe o COMMENT neutro com a causa, na primeira rodada', async () => {
+  gh.mergeable = 'CONFLICTING';
+  const e = motor();
+  await revisar(e, 86, { marcas: COM_DATA, extra: reprovando(['conflito']) });
+  comentouOConflito(e, 86);
+});
+
+// só o conflito confirmado vira frase pública: com UNKNOWN o motor não afirma o que não leu
+test('economia desligada: conflito declarado com o GitHub dizendo UNKNOWN segue o desfecho sem mesa geral, sem afirmar o conflito', async () => {
+  gh.mergeable = 'UNKNOWN';
+  const e = motor();
+  await revisar(e, 89, { marcas: COM_DATA, extra: reprovando(['conflito']) });
+  assert.deepEqual(envios, []);
+  const d = pendente(e, 89);
+  assert.equal(d.blockedKind, undefined);
+  assert.equal(d.semMesa?.motivo, 'bloqueio_de_estado');
+  assert.equal((e.esperaConflito || {})['acme/app#89'], undefined);
+});
+
+test('economia desligada: ci e conflito recebem o COMMENT neutro do conflito, e o CI não decide', async () => {
+  gh.mergeable = 'CONFLICTING';
+  const e = motor();
+  await revisar(e, 87, { extra: reprovando(['ci', 'conflito']) });
+  comentouOConflito(e, 87);
+  assert.equal(resolvida(e, 87).esperaCi, undefined);
+});
+
+test('economia desligada: o conflito que o GitHub desmente (MERGEABLE) não recebe o COMMENT do conflito', async () => {
+  gh.mergeable = 'MERGEABLE';
+  const e = motor();
+  await revisar(e, 88, { marcas: COM_DATA, extra: reprovando(['conflito']) });
+  assert.equal(envios.some((p) => /em conflito com a base/.test(p.body || '')), false, JSON.stringify(envios));
+  assert.notEqual(pendente(e, 88)?.semMesa?.motivo, 'conflito_com_a_base');
 });
 
 for (const causa of ['dependencia', 'fora_do_diff']) {
@@ -974,7 +1031,7 @@ test('envelope legado (findings undefined) com verdict request_changes não post
 });
 
 test('pendência do conflito vira revisão nova quando chega commit', async () => {
-  const e = motor();
+  const e = motor({ economia: true });
   await revisar(e, 81, { extra: reprovando(['conflito']) });
   e.headSha = async () => HEAD_NOVO;
   const { marcarCommitNovo } = await import('../lib/engine/pendencia-commit-novo.js');

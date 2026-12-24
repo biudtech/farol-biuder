@@ -108,6 +108,13 @@ test('preferências conhecidas atravessam como vieram', () => {
   assert.deepEqual(saida, { intervalSeconds: 600, port: 47180, reviewFast: true, instanciaIsoladaPosta: true, aguardarMergeavelParaRevisar: false });
 });
 
+// A economia de token (24/12/2026) é chave da tabela: atravessa a carga como veio, ao lado da
+// chave só de arquivo da espera do conflito.
+test('economiaDeToken atravessa a carga do config.json', () => {
+  assert.deepEqual(normalizarConfig({ economiaDeToken: true, aguardarMergeavelParaRevisar: false }), { economiaDeToken: true, aguardarMergeavelParaRevisar: false });
+  assert.deepEqual(normalizarConfig({ economiaDeToken: false }), { economiaDeToken: false });
+});
+
 test('config vazia: objeto sem conta, e não lança', () => {
   const saida = normalizarConfig({});
   assert.deepEqual(saida, {});

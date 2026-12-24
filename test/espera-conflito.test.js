@@ -3,10 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { seguraPorConflito, limparConflito, marcarConflito } = await import('../lib/engine/espera-conflito.js');
+const { seguraPorConflito, limparConflito, marcarConflito, marcaSegura: marcaSeguraDireta, marcasParaFora } = await import('../lib/engine/espera-conflito.js');
 
 const PR = { key: 'acme/api#7', url: 'https://github.com/acme/api/pull/7', updatedAt: '2026-11-05T10:00:00Z', headSha: 'h1' };
-const fake = (config = {}) => { const toasts = []; return { config, toasts, emit: (n, p) => { if (n === 'toast') toasts.push(p); } }; };
+// A espera só vale com a economia de token ligada (24/12/2026): o fake nasce com ela ligada, e
+// os casos da economia desligada ficam no fim do arquivo.
+const fake = (config = { economiaDeToken: true }) => { const toasts = []; return { config, toasts, emit: (n, p) => { if (n === 'toast') toasts.push(p); } }; };
 const leitor = (...vals) => { const f = async () => { f.n++; return vals.length > 1 ? vals.shift() : vals[0]; }; f.n = 0; return f; };
 
 test('CONFLICTING segura, UNKNOWN e null não seguram, MERGEABLE limpa a marca', async () => {
@@ -62,7 +64,7 @@ test('toast sai uma vez por PR e head', async () => {
 test('clique manual atravessa e a chave em false desliga', async () => {
   const ler = leitor('CONFLICTING');
   assert.equal(await seguraPorConflito(fake(), { ...PR, manual: true }, { agora: 1, ler }), false);
-  assert.equal(await seguraPorConflito(fake({ aguardarMergeavelParaRevisar: false }), PR, { agora: 1, ler }), false);
+  assert.equal(await seguraPorConflito(fake({ economiaDeToken: true, aguardarMergeavelParaRevisar: false }), PR, { agora: 1, ler }), false);
   assert.equal(ler.n, 0);
 });
 
@@ -72,4 +74,41 @@ test('marcar e limpar são a via da tarefa seguinte', () => {
   assert.deepEqual(e.esperaConflito[PR.key], { at: 3, head: 'h1', updatedAt: 'u1' });
   limparConflito(e, PR.key);
   assert.equal(e.esperaConflito[PR.key], undefined);
+});
+
+// Economia de token (24/12/2026, pedido do dono): em período de adaptação o Farol não segura a
+// revisão do PR em conflito. Desligada é o padrão: chave ausente, false ou valor torto.
+test('economia desligada: CONFLICTING não segura, não marca, não avisa e nem lê o GitHub', async () => {
+  for (const config of [{}, { economiaDeToken: false }, { economiaDeToken: 'true' }, { economiaDeToken: 1 }]) {
+    const e = fake(config); const ler = leitor('CONFLICTING');
+    assert.equal(await seguraPorConflito(e, PR, { agora: 1, ler }), false, JSON.stringify(config));
+    assert.equal(e.esperaConflito?.[PR.key], undefined);
+    assert.deepEqual(e.toasts, []);
+    assert.equal(ler.n, 0, 'sem a espera não há por que gastar a leitura');
+  }
+});
+
+test('economia ligada: CONFLICTING segura e marca como sempre', async () => {
+  const e = fake({ economiaDeToken: true });
+  assert.equal(await seguraPorConflito(e, PR, { agora: 7, ler: leitor('CONFLICTING') }), true);
+  assert.deepEqual(e.esperaConflito[PR.key], { at: 7, head: 'h1', updatedAt: PR.updatedAt });
+  assert.equal(marcaSeguraDireta(e, PR), true);
+  assert.deepEqual(marcasParaFora(e), { [PR.key]: { at: 7, head: 'h1', updatedAt: PR.updatedAt } });
+});
+
+test('marca antiga com a economia desligada não segura nem vai ao snapshot, e volta a valer ligando', async () => {
+  const e = fake({ economiaDeToken: true });
+  await seguraPorConflito(e, PR, { agora: 7, ler: leitor('CONFLICTING') });
+  e.config = { economiaDeToken: false };
+  assert.equal(marcaSeguraDireta(e, PR), false, 'a trava síncrona (round e lote) não segura');
+  assert.deepEqual(marcasParaFora(e), {}, 'o Radar não mostra a espera de uma trava desligada');
+  e.config = { economiaDeToken: true };
+  assert.equal(marcaSeguraDireta(e, PR), true);
+  e.config = { economiaDeToken: true, aguardarMergeavelParaRevisar: false };
+  assert.equal(marcaSeguraDireta(e, PR), false, 'a chave só de arquivo segue desligando a espera');
+  // a nota do conflito no snapshot só a economia esconde: com ela ligada a marca que o desfecho
+  // da revisão grava segue indo ao Radar, como ia antes de 24/12/2026
+  assert.deepEqual(marcasParaFora(e), { [PR.key]: { at: 7, head: 'h1', updatedAt: PR.updatedAt } });
+  e.config = { economiaDeToken: false, aguardarMergeavelParaRevisar: false };
+  assert.deepEqual(marcasParaFora(e), {});
 });

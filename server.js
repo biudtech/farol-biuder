@@ -15,6 +15,7 @@ import { iniciarManutencaoDoEngine } from './lib/technical-review/material-sessi
 import { snapshotDecisions, snapshotReviewActions } from './lib/engine/snapshot-decisions.js';
 import { snapshotUsage } from './lib/engine/snapshot-usage.js';
 import { deForaParaTela, emRetentativaParaTela } from './lib/engine/de-fora.js';
+import { marcasParaFora } from './lib/engine/espera-conflito.js';
 import { podarSegurados } from './lib/engine/segurado-por-gente.js';
 import { iniciarChecagem, buscarOrganizacao, checagemParaTela } from './lib/engine/checagem-em-curso.js';
 
@@ -672,7 +673,10 @@ class Engine extends EventEmitter {
       this.setStatus('error');
     } finally {
       this.checking = false; this.checagemEmCurso = null;
-      this.schedule();
+      // pedido de ciclo que chegou com este em curso (checkNow): roda outro logo, uma vez, em vez
+      // de esperar o polling. A marca cai antes, e o ciclo seguinte só repete com pedido novo.
+      const pedido = this.cicloPedido === true; this.cicloPedido = false;
+      this.schedule(pedido);
       this.pushState();
     }
   }
@@ -860,15 +864,21 @@ class Engine extends EventEmitter {
 
   setStatus(s) { this.status = s; this.pushState(); }
 
-  schedule() {
+  // `jaJa`: o ciclo pedido durante o anterior, num timer de zero (fora da pilha do que terminou).
+  schedule(jaJa = false) {
     clearTimeout(this.timer);
-    const ms = Math.max(180, this.config.intervalSeconds) * 1000;
+    const ms = jaJa ? 0 : Math.max(180, this.config.intervalSeconds) * 1000;
     this.nextCheckAt = Date.now() + ms;
     this.timer = setTimeout(() => this.check('timer'), ms);
     if (this.timer.unref) this.timer.unref();
   }
 
-  checkNow() { clearTimeout(this.timer); this.check('manual'); }
+  // Com um ciclo em curso o check() voltaria na primeira linha e o pedido se perderia até o
+  // polling seguinte (24/12/2026): fica a marca, e o fim do ciclo em curso roda outro.
+  checkNow() {
+    if (this.checking) { this.cicloPedido = true; return; }
+    clearTimeout(this.timer); this.check('manual');
+  }
 
   // Re-requests de review: PRs pedidos a mim DE NOVO (mine) que EU já revisei.
   // Sinal do GitHub: revisar te remove dos pedidos; estar pedido de novo = o autor
@@ -1120,11 +1130,14 @@ class Engine extends EventEmitter {
       if (k === 'intervalSeconds') intervalChanged = true;
       this.config[k] = this.sanearPreferencia(k, patch[k]);
     }
+    // A economia de token mudou (24/12/2026): um ciclo na hora, para o PR que a trava segurava
+    // (ou passa a segurar) não esperar o polling.
+    const economiaMudou = (this.config.economiaDeToken === true) !== (previous.economiaDeToken === true);
     try { this.saveConfig(); }
     catch (error) { this.config = previous; throw error; }
     contasConfig.registrarMudancas(this, contasConfig.mudancasDePolitica(politicaAntes, contasConfig.retratoDaPolitica(this.config)), origem);
     env.setDebugSpawns(this.config.debugSpawns); // liga/desliga o logger depois de salvar
-    if (intervalChanged) this.checkNow();
+    if (intervalChanged || economiaMudou) this.checkNow();
     // perfil (lista ou padrão global) mudou: o badge do perfil de chave de API (doctor.claudeAuth)
     // fica desatualizado até o próximo boot ou clique em "Reverificar" - recalcula na hora
     // pra badge refletir o estado real logo após salvar.
@@ -1196,8 +1209,9 @@ class Engine extends EventEmitter {
       buscasPausadas: limiteGhMod.buscasPausadas(this),
       queue: this.queue,
       inicioAutomatico: this.inicioAutomaticoDaFila(),
-      // PRs em conflito com a base: { key: { at, head } }, sem sessão nem label (lib/engine/espera-conflito.js)
-      esperaConflito: Object.fromEntries(Object.entries(this.esperaConflito || {}).map(([k, v]) => [k, { at: v.at, head: v.head, updatedAt: v.updatedAt }])),
+      // PRs em conflito com a base: { key: { at, head } }, sem sessão nem label; vazio com a
+      // economia de token desligada (lib/engine/espera-conflito.js)
+      esperaConflito: marcasParaFora(this),
       // PRs da fila que estacionaram (falha, cancelamento, label retirada): o card mostra
       // quando e por quê, senão "nunca revisou" e "revisou e caiu" são idênticos na tela
       parked: this.parkedParaUi(),

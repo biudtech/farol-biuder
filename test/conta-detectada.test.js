@@ -149,6 +149,7 @@ test('os padrões de Automação da instalação nova: retomada ligada, sem chav
   comecar(null);
   const e = motor();
   assert.equal(e.config.reReviewResume, true);
+  assert.equal(e.config.economiaDeToken, false, 'a economia de token nasce desligada (24/12/2026)');
   assert.equal('aguardarCiParaAprovar' in e.config, false, 'o revisor nunca espera o CI: a chave não existe');
   assert.equal('aguardarCiParaRevisar' in e.config, false);
   assert.equal('esquemaConfig' in gravada(), false, 'o marcador das migrações antigas saiu com elas');

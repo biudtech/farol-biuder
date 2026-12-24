@@ -247,10 +247,67 @@ test('a pendência da mesa gravada antes é adotada na varredura e não fica par
 
 test('pendência com caminho automático não é adotada', () => {
   const e = motor();
+  // a pendência do conflito só tem caminho automático com a economia de token ligada (24/12/2026)
+  e.config.economiaDeToken = true;
   const casos = [{ esperaProva: {} }, { esperaCi: {} }, { postRetry: { event: 'approve' } }, { semMesa: { head: HEAD } },
     { blockedKind: 'stale_head' }, { blockedKind: 'conflito' }, { blockedKind: 'technical_recheck' }];
   e.decisions.pending = casos.map((c, i) => mesaAntiga(20 + i, c));
   assert.equal(semMesa.adotar(e), 0);
+});
+
+test('economia desligada: as outras pendências com caminho automático seguem sem adoção', () => {
+  const e = motor();
+  assert.notEqual(e.config.economiaDeToken, true);
+  const casos = [{ esperaProva: {} }, { esperaCi: {} }, { postRetry: { event: 'approve' } }, { semMesa: { head: HEAD } },
+    { blockedKind: 'stale_head' }, { blockedKind: 'technical_recheck' }];
+  e.decisions.pending = casos.map((c, i) => mesaAntiga(40 + i, c));
+  assert.equal(semMesa.adotar(e), 0);
+});
+
+// 24/12/2026: a pendência muda do conflito (gravada antes, ou com a economia de token ligada)
+// espera o commit novo sem resposta pública. Com a economia desligada a varredura a entrega como
+// definitiva: o COMMENT neutro com a causa, sem sessão nova. Ligada, fica intocada.
+test('economia desligada: a pendência antiga do conflito recebe o COMMENT neutro com a causa, sem sessão nova', async () => {
+  const e = motor();
+  assert.notEqual(e.config.economiaDeToken, true);
+  e.decisions.pending.push(mesaAntiga(26, { blockedKind: 'conflito', verdict: 'request_changes' }));
+  assert.equal(semMesa.adotar(e), 1);
+  const d = pendente(e, 26);
+  assert.equal(d.semMesa.motivo, 'conflito_com_a_base');
+  assert.equal(d.semMesa.rodadas, semMesa.RODADAS_EXTRAS, 'definitiva: nenhuma rodada extra');
+  assert.equal(d.blockedKind, undefined);
+  assert.equal(semMesa.adotar(e), 0, 'uma vez só');
+  assert.equal(await semMesa.varrer(e), 0, 'anda na varredura seguinte, nunca na mesma');
+  assert.deepEqual(envios, []);
+  d.semMesa.proximaEm = 0;
+  assert.equal(await semMesa.varrer(e), 1);
+  assert.deepEqual(envios.map((p) => p.event), ['COMMENT']);
+  assert.equal(envios[0].commit_id, HEAD);
+  assert.match(envios[0].body, /o PR está em conflito com a base, e a revisão do código vem no commit que resolver o conflito/);
+  assert.deepEqual(publicReviewLanguageIssues(envios[0]), []);
+  assert.equal(resolvida(e, 26).status, 'commented_inconclusive');
+  assert.equal(pendente(e, 26), undefined);
+  assert.deepEqual(e.decisions.sessoesExtras || {}, {}, 'nenhuma sessão extra contada');
+  assert.equal(e.linhas.some((l) => /relançou a revisão/.test(l)), false);
+});
+
+test('economia ligada: a pendência do conflito fica intocada na varredura', async () => {
+  const e = motor();
+  e.config.economiaDeToken = true;
+  e.decisions.pending.push(mesaAntiga(27, { blockedKind: 'conflito', verdict: 'request_changes' }));
+  const antes = JSON.stringify(pendente(e, 27));
+  assert.equal(semMesa.adotar(e), 0);
+  assert.equal(await semMesa.varrer(e), 0);
+  assert.equal(JSON.stringify(pendente(e, 27)), antes);
+  assert.deepEqual(envios, []);
+});
+
+test('economia desligada: a pendência do conflito que já tem outra espera segue com ela', () => {
+  const e = motor();
+  const casos = [{ esperaProva: {} }, { esperaCi: {} }, { postRetry: { event: 'approve' } }, { semMesa: { head: HEAD } }];
+  e.decisions.pending = casos.map((c, i) => mesaAntiga(50 + i, { blockedKind: 'conflito', ...c }));
+  assert.equal(semMesa.adotar(e), 0);
+  assert.ok(e.decisions.pending.every((d) => d.blockedKind === 'conflito'));
 });
 
 test('revisão automática desligada para o PR: encerra sem postar', async () => {

@@ -44,11 +44,13 @@ export interface ConfigDoSistema {
   aguardarCiParaAprovar?: boolean;
   parallelReviews?: number;
   // o modo rápido da revisão e o ritmo: o intervalo da checagem, a retomada da sessão na
-  // rodada nova e a análise automática da contestação do autor (lib/settings.js, na raiz)
+  // rodada nova e a análise automática da contestação do autor (lib/settings.js, na raiz).
+  // `economiaDeToken` (24/12/2026) é a chave das travas de economia; motor antigo não a manda.
   reviewFast?: boolean;
   intervalSeconds?: number;
   reReviewResume?: boolean;
   autoPushback?: boolean;
+  economiaDeToken?: boolean;
   globalParallelReviews?: number;
   reviewModel?: string;
   reviewEffort?: string;
@@ -82,6 +84,7 @@ export function lerConfigDoSistema(valor: unknown, registrar: Registrar): Config
     intervalSeconds: campo(valor.intervalSeconds, ehNumero),
     reReviewResume: campo(valor.reReviewResume, ehBooleano),
     autoPushback: campo(valor.autoPushback, ehBooleano),
+    economiaDeToken: campo(valor.economiaDeToken, ehBooleano),
     globalParallelReviews: campo(valor.globalParallelReviews, ehNumero),
     reviewModel: campo(valor.reviewModel, ehTexto),
     reviewEffort: campo(valor.reviewEffort, ehTexto),

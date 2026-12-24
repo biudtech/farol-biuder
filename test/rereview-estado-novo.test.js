@@ -102,12 +102,35 @@ test('cada trava que segura o round vira um motivo nomeado, nunca silêncio', ()
   ];
   for (const [motivo, prepara] of casos) {
     const e = engineBase();
+    e.config = { ...e.config, economiaDeToken: true }; // o rascunho só segura com a economia ligada (24/12/2026)
     e.decisions.pending.push(pendStale({ createdAt: AGORA - 20 * MIN }));
     prepara(e);
     const r = explica(e);
     assert.equal(r.estado, 'parado', motivo);
     assert.equal(r.motivo, motivo);
     assert.equal(reviewMod.classificaReRound(e, { ...e.panorama[0] }, new Set(), AGORA), null, `${motivo} nunca relança`);
+  }
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): o rascunho deixa de segurar, e as
+// travas que não são de economia seguem com o mesmo motivo nomeado.
+test('economia desligada: rascunho relança; conta, token e âncora seguem segurando', () => {
+  const e = engineBase();
+  e.decisions.pending.push(pendStale({ createdAt: AGORA - 20 * MIN }));
+  e.panorama[0].isDraft = true;
+  assert.equal(explica(e).estado, 'relanca');
+  assert.equal(reviewMod.classificaReRound(e, { ...e.panorama[0] }, new Set(), AGORA), 'relanca');
+  const casos = [
+    ['auto_desligado', (f) => { f.autoReviewFor = () => false; }],
+    ['sem_token', (f) => { f.tokenFor = () => ''; }],
+    ['ancora', (f) => { f.reReviewLaunched[KEY] = { head: H2, dia: '2026-09-09', rodadas: 1 }; }],
+  ];
+  for (const [motivo, prepara] of casos) {
+    const f = engineBase();
+    f.decisions.pending.push(pendStale({ createdAt: AGORA - 20 * MIN }));
+    f.panorama[0].isDraft = true;
+    prepara(f);
+    assert.deepEqual([explica(f).estado, explica(f).motivo], ['parado', motivo]);
   }
 });
 
@@ -139,11 +162,25 @@ test('sem teto diário local: 3 rodadas hoje num head NOVO ainda relançam', () 
 
 test('3 rodadas seguidas presas: a espera passa a 30 min de PR quieto, e depois relança sozinho', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera longa só vale com a economia ligada (24/12/2026)
   e.decisions.pending.push(pendStale({ createdAt: AGORA - 10 * MIN, rodadasPresas: reviewMod.MAX_RODADAS_PRESAS }));
   const r = explica(e);
   assert.equal(r.estado, 'espera_longa');
   assert.equal(r.aPartirDe, AGORA - 10 * MIN + TEMPOS.HEAD_QUIETO_LONGO_MS);
   assert.equal(explica(e, new Set(), AGORA + 21 * MIN).estado, 'relanca');
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): sem espera longa. O debounce de head
+// quieto de 5 min continua valendo, com ou sem rodadas presas.
+test('economia desligada: 3 rodadas presas não viram espera longa, só o debounce de head quieto', () => {
+  const e = engineBase();
+  e.decisions.pending.push(pendStale({ createdAt: AGORA - 10 * MIN, rodadasPresas: reviewMod.MAX_RODADAS_PRESAS }));
+  assert.equal(explica(e).estado, 'relanca', 'head quieto há 10 min: passou do debounce');
+  const f = engineBase();
+  f.decisions.pending.push(pendStale({ createdAt: AGORA - MIN, rodadasPresas: reviewMod.MAX_RODADAS_PRESAS }));
+  const r = explica(f);
+  assert.equal(r.estado, 'aguardando', 'dentro do debounce segue esperando, sem o nome da espera longa');
+  assert.equal(r.aPartirDe, AGORA - MIN + TEMPOS.HEAD_QUIETO_MS);
 });
 
 test('recordDecision conta as rodadas presas em sequência e zera quando uma rodada conclui', () => {

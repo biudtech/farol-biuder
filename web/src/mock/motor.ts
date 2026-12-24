@@ -7,7 +7,7 @@
 import type { Cenario } from './cenario';
 import { csvDoConsumo, pedidoDoConsumo, relatorioDoConsumo } from './consumo';
 import {
-  CONTA, DIA_MS, ETAPAS, MINUTO_MS, PREFIXO_DA_SESSAO, arquivosDoPr, cardDo, detalheDaRevisao, diaDoMotor, itemDaFila, linhaDoFeed, mundo,
+  CONTA, DIA_MS, ETAPAS, MINUTO_MS, PREFIXO_DA_SESSAO, arquivosDoPr, cardDo, detalheDaRevisao, diaDoMotor, esperaConflitoDoMock, itemDaFila, linhaDoFeed, mundo,
   prFicticio, progresso, sessaoAtiva, sessoesPareadas,
   type Mundo, type PrFicticio, type RevisaoCrua, type SnapshotCru, type TentativaCrua,
 } from './dados';
@@ -44,7 +44,7 @@ const json = (corpo: unknown, status = 200): Resposta => ({ status, json: corpo 
 const NAO_ACHEI = json({ error: 'not found' }, 404);
 
 // As chaves de `POST /api/settings` que o front edita (lib/settings.js); o resto volta em `ignoradas`.
-const PREFERENCIAS = ['parallelReviews', 'reviewModel', 'reviewEffort', 'reviewFast', 'intervalSeconds', 'reReviewResume', 'autoPushback', 'people', 'claudeProfiles', 'claudeProfileId', 'globalParallelReviews'];
+const PREFERENCIAS = ['parallelReviews', 'reviewModel', 'reviewEffort', 'reviewFast', 'intervalSeconds', 'reReviewResume', 'autoPushback', 'economiaDeToken', 'people', 'claudeProfiles', 'claudeProfileId', 'globalParallelReviews'];
 
 const RECADOS = [
   { kind: 'info', text: 'Checagem concluída: nenhum PR novo pedido à conta.' },
@@ -368,6 +368,12 @@ export function criarMotorDeMentira(cenario: Cenario, agora: () => number = Date
       } else c[chave] = valor;
     }
     s.config = { ...s.config };
+    // 24/12/2026: a troca da economia de token vale em seguida, como no motor. Ligada, o PR em
+    // conflito que ainda espera na fila passa a ser segurado; desligada, nenhum fica.
+    if ('economiaDeToken' in corpo) {
+      const naEspera = m.emConflito !== null && s.queue.some((q) => q.key === m.emConflito) && !andamentos.some((a) => a.pr.key === m.emConflito);
+      s.esperaConflito = esperaConflitoDoMock(s.config.economiaDeToken === true, naEspera ? m.emConflito : null, agora());
+    }
     return json({ ok: true, config: s.config, ...(ignoradas.length ? { ignoradas } : {}) });
   }
 
