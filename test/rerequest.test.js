@@ -130,3 +130,42 @@ test('registro legado sem horário não fica preso na carência (comporta como a
   const reReq = e.markReRequests(new Set(['o/r#52']));
   assert.ok(reReq.has('o/r#52'), 'sem carimbo, o sinal de pedido vale como sempre valeu');
 });
+
+// 24/12/2026, biudtech/integrations#79: a rodada do pedido repetido terminou sem review novo (o
+// COMMENT neutro já estava no commit), o pedido ficou aberto no GitHub e a carência apagava a
+// marca: passados os 10 minutos, o mesmo pedido relançava a revisão, em laço.
+test('a carência não apaga a marca: o pedido já respondido não relança a revisão de novo', () => {
+  const e = freshEngine();
+  resolve(e, 'o/r#60', 'commented_inconclusive', 'comment');
+  e.seen.add('o/r#60');
+  e.markReRequests(new Set(['o/r#60']));
+  assert.equal(e.seen.has('o/r#60'), false, 'o pedido repetido volta à fila uma vez');
+  // a rodada rodou: visto de novo, e enquanto a pendência dela existe a marca fica
+  e.seen.add('o/r#60');
+  e.decisions.pending.push({ key: 'o/r#60', createdAt: Date.now() });
+  e.markReRequests(new Set(['o/r#60']));
+  assert.ok(e.reReviewedKeys.has('o/r#60'), 'a pendência não apaga a marca');
+  e.decisions.pending = [];
+  // fechou agora, sem review novo: o PR segue pedido
+  resolve(e, 'o/r#60', 'commented_inconclusive', 'comment', Date.now());
+  assert.equal(e.markReRequests(new Set(['o/r#60'])).has('o/r#60'), false, 'na carência não é rotulado');
+  assert.ok(e.reReviewedKeys.has('o/r#60'), 'mas a marca fica');
+  // carência vencida, o mesmo pedido continua aberto
+  e.decisions.resolved[0].resolvedAt = Date.now() - 11 * 60 * 1000;
+  e.markReRequests(new Set(['o/r#60']));
+  assert.equal(e.seen.has('o/r#60'), true, 'não volta à fila pelo mesmo pedido');
+  // o PR saiu dos pedidos: a marca sai, e um pedido futuro vale de novo
+  e.markReRequests(new Set());
+  assert.equal(e.reReviewedKeys.has('o/r#60'), false);
+});
+
+test('a marca do pedido repetido sobrevive ao reinício do motor', () => {
+  const e = freshEngine();
+  resolve(e, 'o/r#61', 'posted', 'approve');
+  e.seen.add('o/r#61');
+  e.markReRequests(new Set(['o/r#61']));
+  const depois = new Engine();
+  assert.ok(depois.reReviewedKeys.has('o/r#61'), 'lida do disco');
+  e.markReRequests(new Set());
+  assert.equal(new Engine().reReviewedKeys.has('o/r#61'), false, 'e a saída dos pedidos também é gravada');
+});

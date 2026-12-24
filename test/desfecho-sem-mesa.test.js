@@ -154,6 +154,13 @@ test('armar: até RODADAS_EXTRAS rodadas no mesmo commit, com recuo; motivo defi
   assert.ok(semMesa.armar(e, pr, { headSha: HEAD_NOVO, reasons: [] }, 'origem_desconhecida'), 'commit novo zera a conta');
   assert.equal(semMesa.armar(motor(), pr, r, 'inventario_no_limite'), null, 'outra rodada não muda nada');
   assert.equal(semMesa.armar(motor(), pr, r, 'texto'), null);
+  // 24/12/2026: o protegido sem projeção também não seria lido na rodada seguinte
+  const comProtegido = { headSha: HEAD, reasons: [], protegidosSemLeitura: ['deploy/credentials.json'], inventarioDiff: { files: [{ path: 'deploy/credentials.json', representation: null }] } };
+  assert.equal(semMesa.armar(motor(), pr, comProtegido, 'analise_incompleta'), null, 'vai direto ao COMMENT');
+  assert.ok(semMesa.armar(motor(), pr, comProtegido, 'origem_desconhecida'), 'outro motivo segue com as rodadas');
+  assert.ok(semMesa.armar(motor(), pr, { ...comProtegido, protegidosSemLeitura: [] }, 'analise_incompleta'), 'protegido lido ou herdado não corta as rodadas');
+  assert.ok(semMesa.armar(motor(), pr, { ...comProtegido, inventarioDiff: { files: [{ path: 'deploy/credentials.json' }] } }, 'analise_incompleta'), 'inventário de reserva não diz se há projeção');
+  assert.ok(semMesa.armar(motor(), pr, { ...comProtegido, protegidosSemLeitura: ['src/credentials/a.ts'], inventarioDiff: { files: [{ path: 'src/credentials/a.ts', representation: null }] } }, 'analise_incompleta'), 'código não é protegido');
   assert.equal(semMesa.armar(motor(), pr, { reasons: [] }, 'origem_desconhecida'), null, 'sem commit lido não há rodada a ancorar');
 });
 

@@ -8,3 +8,8 @@ test('fonte sensível, travessia e dado pessoal são recusados no contrato de co
   assert.throws(() => safeText('GITHUB_TOKEN=ghp_' + 'a'.repeat(35), 2000, 'Nota'));
   assert.throws(() => safeText('contato: private@example.com', 2000, 'Nota'));
 });
+
+test('sourceRef aceita código em pasta credentials e recusa o arquivo de credencial (24/12/2026)', () => {
+  assert.equal(sourceRef({ path: 'src/credentials/credential.service.ts', start: 1, end: 3 }).path, 'src/credentials/credential.service.ts');
+  for (const p of ['deploy/credentials.json', 'secrets.yaml', 'src/secrets/db', '.codex/credentials.ts', 'config/secrets.ts']) assert.throws(() => sourceRef({ path: p, start: 1, end: 1 }), p);
+});

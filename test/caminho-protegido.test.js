@@ -433,3 +433,33 @@ test('protegido sem patch não ganha marcador no disco: não há o que ler', () 
   assert.match(scopeBlock(r), /\.env\.example.*sem projeção/);
   assert.match(blocoDosRedigidos(r.redigidos, r.semProjecao), /coverage\.missing/);
 });
+
+/* ---------- pasta e arquivo de código com nome de segredo (24/12/2026, integrations#79) ---------- */
+
+test('código-fonte em pasta ou arquivo chamado credentials ou secrets é fonte comum', () => {
+  for (const p of ['apps/integrations/src/credentials/credential.service.ts', 'apps/integrations/src/credentials/credentials.module.ts',
+    'test/credentials/support/fake-db.ts', 'src/secrets/secret-manager.py', 'lib/CredentialsProvider.java', 'web/secrets-panel.tsx', 'pkg/secret/store.go']) {
+    assert.equal(caminhoProtegido(p), false, p);
+    assert.equal(nomeMaterializado(p), p, 'fica no lugar comum do escopo');
+    assert.equal(leituraInteiraPermitida(p), true, p);
+    const politica = politicaDoPatch(p, null, PATCH_COMUM);
+    assert.equal(politica.patchAvailable, true, p);
+    assert.equal(politica.politica, null, p);
+  }
+});
+
+test('o que não é código continua protegido pelo nome, e o resto da régua não mudou', () => {
+  for (const p of ['deploy/credentials.json', 'credentials', 'secrets.yaml', 'config/secrets/db', 'src/credentials/prod.json', 'secrets/notas.md',
+    'credentials.sh', 'src/credentials/.env', 'secrets/chave.pem', '.aws/credentials', 'src/.ssh/credentials.ts', 'node_modules/credentials/index.js',
+    'credentials.ts/segredo', '.env.credentials.ts', 'src/id_rsa',
+    // o arquivo cujo nome inteiro é o do depósito, mesmo com extensão de código
+    'config/secrets.ts', 'credentials.py', 'lib/Credentials.java', 'web/secret.tsx', 'src/credentials/credentials.ts']) {
+    assert.equal(caminhoProtegido(p), true, p);
+  }
+});
+
+test('segredo escrito no arquivo de código de credentials segue barrado pelo conteúdo', () => {
+  const politica = politicaDoPatch('src/credentials/credential.service.ts', null, `@@ -1 +1 @@\n-a\n+const t = '${SEGREDO}';\n`);
+  assert.equal(politica.patchAvailable, false);
+  assert.equal(politica.politica, 'sensitive-content');
+});
