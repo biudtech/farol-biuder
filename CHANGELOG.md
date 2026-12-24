@@ -7,6 +7,21 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.10 (24/12/2026)
+
+Corrige um laço em que o motor revisava o mesmo commit sem parar e nunca concluía.
+
+### Revisão
+
+- **Pasta de código chamada `credentials` ou `secrets` volta a ser lida:** o nome só protege o que
+  não é código-fonte (`deploy/credentials.json`, `secrets.yaml`). Antes, um PR que mexia em
+  `src/credentials/` ficava com esses arquivos fora da leitura e a análise nunca fechava. O arquivo cujo nome inteiro é o do depósito (`secrets.ts`, `credentials.py`) continua protegido (#110).
+- **Pedido de revisão repetido não relança a revisão sem fim:** depois de um comentário
+  inconclusivo, o pedido que continuava aberto fazia o motor recomeçar a cada duas horas, no mesmo
+  commit. Agora o pedido repetido relança uma vez, e a marca vale também depois do reinício (#110).
+- **Arquivo protegido sem leitura vai direto ao comentário:** a análise incompleta por arquivo que
+  a sessão não pode ler não gasta mais duas rodadas extras antes do comentário neutro (#110).
+
 ## 3.2.9 (23/12/2026)
 
 O motor passa a ser avisado pelo GitHub quando um PR muda, em vez de só perceber no ciclo seguinte.
