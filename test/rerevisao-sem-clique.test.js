@@ -79,6 +79,7 @@ test('1: o leitor do meu último review aceita DISMISSED, e o commit dele diz qu
 
 test('1: aprovação dispensada com commit novo relança sozinha, depois do PR quieto', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   e.staleInfo[KEY] = { stale: true, head: H2, lastState: 'DISMISSED' };
   e.headQuietoDesde[KEY] = { head: H2, at: AGORA - 1000 };
   assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0, 'head fresco ainda espera o debounce');
@@ -123,9 +124,23 @@ test('2: pendência viva com head novo vira stale_head, com o head novo e o rel�
 
 test('2: e a partir daí o gatilho B relança depois do PR quieto, sem clique', async () => {
   const e = comPendencia();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   await marcarCommitNovo(e, null, AGORA);
   assert.equal(e.reReviewTargets(semInflight, AGORA + 1000).length, 0, 'rajada de push ainda em curso espera');
   const alvos = e.reReviewTargets(semInflight, AGORA + TEMPOS.HEAD_QUIETO_MS + 1000);
+  assert.equal(alvos.length, 1);
+  assert.equal(alvos[0]._headRound, H2);
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): não há espera de head quieto.
+test('economia desligada: a dispensada e a pendência com commit novo relançam sem esperar o PR quieto', async () => {
+  const e = engineBase();
+  e.staleInfo[KEY] = { stale: true, head: H2, lastState: 'DISMISSED' };
+  e.headQuietoDesde[KEY] = { head: H2, at: AGORA - 1000 };
+  assert.equal(e.reReviewTargets(semInflight, AGORA).length, 1);
+  const f = comPendencia();
+  await marcarCommitNovo(f, null, AGORA);
+  const alvos = f.reReviewTargets(semInflight, AGORA + 1000);
   assert.equal(alvos.length, 1);
   assert.equal(alvos[0]._headRound, H2);
 });

@@ -64,6 +64,7 @@ test('pendência VIVA (sem blockedKind) continua segurando o round: julgamento �
 
 test('debounce: head visto agora NÃO relança; visto há HEAD_QUIETO_MS relança', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
   e.headQuietoDesde['acme/r#1'] = { head: H2, at: AGORA - 1000 };
   assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0, 'head fresco espera');
@@ -73,8 +74,41 @@ test('debounce: head visto agora NÃO relança; visto há HEAD_QUIETO_MS relanç
 
 test('pendência stale_head fresca (createdAt recente) também espera o debounce', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   e.decisions.pending.push({ key: 'acme/r#1', blockedKind: 'stale_head', blockedHead: H2, createdAt: AGORA - 1000 });
   assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0);
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): o commit novo relança sem esperar o
+// head ficar parado, nos dois gatilhos. O que segura o MESMO head continua sendo a âncora.
+test('economia desligada: head visto agora relança sem esperar, pelo review stale e pela pendência', () => {
+  const e = engineBase();
+  e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
+  e.headQuietoDesde['acme/r#1'] = { head: H2, at: AGORA - 1000 };
+  const alvos = e.reReviewTargets(semInflight, AGORA);
+  assert.equal(alvos.length, 1);
+  assert.equal(alvos[0]._headRound, H2);
+  const f = engineBase();
+  f.decisions.pending.push({ key: 'acme/r#1', blockedKind: 'stale_head', blockedHead: H2, createdAt: AGORA - 1000 });
+  assert.equal(f.reReviewTargets(semInflight, AGORA).length, 1);
+});
+
+test('economia desligada: a âncora segue segurando o mesmo head (um round por commit), e o head novo reabre', () => {
+  const e = engineBase();
+  e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
+  e.headQuietoDesde['acme/r#1'] = { head: H2, at: AGORA - 1000 };
+  e.reReviewLaunched['acme/r#1'] = { head: H2, dia: diaLocal(AGORA), rodadas: 1 };
+  assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0, 'este head já teve o round dele');
+  e.reReviewLaunched['acme/r#1'] = { head: H1, dia: diaLocal(AGORA), rodadas: 1 };
+  assert.equal(e.reReviewTargets(semInflight, AGORA).length, 1, 'commit novo abre o round na hora');
+});
+
+test('economia desligada: sem carimbo deste head o round ainda espera um ciclo (falta de dado nunca dispara)', () => {
+  const e = engineBase();
+  e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
+  assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0, 'sem carimbo');
+  e.headQuietoDesde['acme/r#1'] = { head: H1, at: QUIETO };
+  assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0, 'carimbo de outro head');
 });
 
 // O teto diário local (3 rodadas por PR por dia) caiu na v2.59.3: o 4º push do dia

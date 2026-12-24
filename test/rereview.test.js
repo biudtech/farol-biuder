@@ -127,6 +127,19 @@ test('reReviewTargets: head já relançado não repete; head mais novo reabre', 
   assert.deepEqual(targets(e).map(p => p.key), [KEY], 'push novo reabre o gate');
 });
 
+// A espera de head quieto só vale com a economia de token ligada (24/12/2026, pedido do dono).
+test('reReviewTargets: head visto agora relança com a economia desligada e espera com ela ligada', () => {
+  const e = engineBase();
+  e.headQuietoDesde[KEY] = { head: 'sha-novo', at: Date.now() };
+  assert.deepEqual(targets(e).map(p => p.key), [KEY], 'desligada: commit novo relança sem esperar');
+  e.reReviewLaunched[KEY] = 'sha-novo';
+  assert.deepEqual(targets(e), [], 'desligada: a âncora segura o mesmo head');
+  const f = engineBase();
+  f.config = { economiaDeToken: true };
+  f.headQuietoDesde[KEY] = { head: 'sha-novo', at: Date.now() };
+  assert.deepEqual(targets(f), [], 'ligada: espera o head ficar parado');
+});
+
 // Pendência VIVA (sem blockedKind) continua segurando: julgamento é seu. Pendência
 // bloqueada por stale_head NÃO segura mais (v2.53.0): ela é o sintoma que o gatilho
 // B existe pra resolver, ver classificaReRound.

@@ -88,6 +88,39 @@ test('gatilho B (pendência stale_head): knownHead vem do blockedHead', async ()
   assert.equal(enfileirados[0].knownHead, H2);
 });
 
+// Economia de token desligada (24/12/2026, pedido do dono): o commit novo relança sem esperar
+// o head ficar parado. A âncora por head segue valendo: um round por commit.
+test('economia desligada: head visto agora enfileira no mesmo ciclo, e o ciclo seguinte não repete o mesmo head', async () => {
+  const enfileirados = [];
+  const e = engineBase();
+  e.enqueueHeadless = (p) => enfileirados.push(p);
+  e.emit = () => {};
+  e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
+  e.headQuietoDesde['acme/r#1'] = { head: H2, at: Date.now() };
+
+  await e.launchReReviews();
+  assert.equal(enfileirados.length, 1);
+  assert.equal(enfileirados[0].knownHead, H2);
+  assert.equal(e.reReviewLaunched['acme/r#1'].head, H2);
+
+  await e.launchReReviews();
+  assert.equal(enfileirados.length, 1, 'a âncora segura o mesmo head');
+});
+
+test('economia ligada: o mesmo head visto agora espera o head quieto e não enfileira', async () => {
+  const enfileirados = [];
+  const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true };
+  e.enqueueHeadless = (p) => enfileirados.push(p);
+  e.emit = () => {};
+  e.staleInfo['acme/r#1'] = { stale: true, head: H2, lastState: 'CHANGES_REQUESTED' };
+  e.headQuietoDesde['acme/r#1'] = { head: H2, at: Date.now() };
+
+  await e.launchReReviews();
+  assert.equal(enfileirados.length, 0);
+  assert.equal(e.reReviewLaunched['acme/r#1'], undefined, 'round que não saiu não queima a âncora');
+});
+
 test('toast de relançamento não menciona mais só pedido de mudanças', async () => {
   const eventos = [];
   const e = engineBase();

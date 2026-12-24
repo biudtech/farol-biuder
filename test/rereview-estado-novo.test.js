@@ -73,6 +73,7 @@ const explica = (e, inflight = new Set(), agora = AGORA) => reviewMod.explicaReR
 
 test('pendência stale_head fresca: aguardando, com a hora em que o round pode sair', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   e.decisions.pending.push(pendStale());
   const r = explica(e);
   assert.equal(r.estado, 'aguardando');
@@ -170,17 +171,34 @@ test('3 rodadas seguidas presas: a espera passa a 30 min de PR quieto, e depois 
   assert.equal(explica(e, new Set(), AGORA + 21 * MIN).estado, 'relanca');
 });
 
-// Economia de token desligada (24/12/2026, pedido do dono): sem espera longa. O debounce de head
-// quieto de 5 min continua valendo, com ou sem rodadas presas.
-test('economia desligada: 3 rodadas presas não viram espera longa, só o debounce de head quieto', () => {
+// Economia de token desligada (24/12/2026, pedido do dono): sem espera longa e, pela regra do
+// mesmo dia, sem o debounce de head quieto de 5 min: o commit novo relança sem esperar, com ou
+// sem rodadas presas.
+test('economia desligada: 3 rodadas presas não viram espera longa nem esperam o head quieto', () => {
   const e = engineBase();
   e.decisions.pending.push(pendStale({ createdAt: AGORA - 10 * MIN, rodadasPresas: reviewMod.MAX_RODADAS_PRESAS }));
-  assert.equal(explica(e).estado, 'relanca', 'head quieto há 10 min: passou do debounce');
+  assert.equal(explica(e).estado, 'relanca', 'head quieto há 10 min');
   const f = engineBase();
   f.decisions.pending.push(pendStale({ createdAt: AGORA - MIN, rodadasPresas: reviewMod.MAX_RODADAS_PRESAS }));
-  const r = explica(f);
-  assert.equal(r.estado, 'aguardando', 'dentro do debounce segue esperando, sem o nome da espera longa');
-  assert.equal(r.aPartirDe, AGORA - MIN + TEMPOS.HEAD_QUIETO_MS);
+  assert.equal(explica(f).estado, 'relanca', 'commit de um minuto atrás também relança: não há janela');
+});
+
+test('economia desligada: pendência stale_head fresca relança na hora, e a âncora segura o mesmo head', () => {
+  const e = engineBase();
+  e.decisions.pending.push(pendStale({ createdAt: AGORA }));
+  const r = explica(e);
+  assert.equal(r.estado, 'relanca');
+  assert.equal(r.headRound, H2);
+  e.reReviewLaunched[KEY] = { head: H2, dia: '', rodadas: 1, at: AGORA };
+  const depois = explica(e, new Set(), AGORA + MIN);
+  assert.equal(depois.estado, 'parado');
+  assert.equal(depois.motivo, 'ancora', 'um round por commit');
+});
+
+test('economia desligada: o headQuietoDesde da pendência não segura mais o round', () => {
+  const e = engineBase();
+  e.decisions.pending.push(pendStale({ createdAt: AGORA - 30 * MIN, headQuietoDesde: AGORA - MIN }));
+  assert.equal(explica(e).estado, 'relanca');
 });
 
 test('recordDecision conta as rodadas presas em sequência e zera quando uma rodada conclui', () => {
@@ -197,6 +215,7 @@ test('recordDecision conta as rodadas presas em sequência e zera quando uma rod
 
 test('debounce do gatilho B respeita headQuietoDesde da pendência quando é mais novo que o createdAt', () => {
   const e = engineBase();
+  e.config = { ...e.config, economiaDeToken: true }; // a espera de head quieto só vale com a economia ligada (24/12/2026)
   e.decisions.pending.push(pendStale({ createdAt: AGORA - 30 * MIN, headQuietoDesde: AGORA - MIN }));
   const r = explica(e);
   assert.equal(r.estado, 'aguardando');

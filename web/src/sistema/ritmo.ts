@@ -4,7 +4,8 @@
 // preferências de topo de `config` (SETTINGS, lib/settings.js, na raiz), e POST /api/settings
 // mescla por chave: o corpo leva só o que a pessoa alterou, e a resposta é conferida contra ele.
 // As três primeiras não mudam o que o motor publica no GitHub; a economia de token muda quando a
-// revisão sai: desligada (o padrão), o PR em conflito com a base ou em rascunho é revisado mesmo assim.
+// revisão sai: desligada (o padrão), o PR em conflito com a base ou em rascunho é revisado mesmo
+// assim, e o commit novo é revisado sem esperar os 5 minutos de commit parado.
 import type { ConfigDoSistema } from '@/contratos/sistema';
 
 // A faixa de `intervalSeconds` (o saneador da tabela, lib/settings.js): fora dela o motor ajusta
@@ -60,10 +61,11 @@ export const EFEITO_DA_RETOMADA = 'Na rodada de um commit novo, a sessão contin
 export const EFEITO_DA_CONTESTACAO = 'Quando o autor responde discordando de um apontamento, o motor abre uma sessão curta para classificar quem tinha razão e guarda isso no dossiê dele. Desligado, não gasta sessão com isso. Nada é publicado no PR por causa dela.';
 // Regra de 24/12/2026 (pedido do dono): em período de adaptação o Farol não segura revisão por
 // economia. O texto diz os dois estados para quem opera, e só o que a chave muda no motor: o PR
-// em conflito com a base, a rodada de commit novo no rascunho e a espera de 30 minutos depois de
-// três rodadas atropeladas. A primeira revisão do rascunho sai nos dois estados, e a regra manual,
+// em conflito com a base, a rodada de commit novo no rascunho, a espera de 5 minutos de commit
+// parado antes da rodada de commit novo e a espera de 30 minutos depois de três rodadas
+// atropeladas. A primeira revisão do rascunho sai nos dois estados, e a regra manual,
 // o automático desligado, o pedido retirado e o limite do plano valem nos dois.
-export const EFEITO_DA_ECONOMIA = 'Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos. Salvar faz o motor checar em seguida.';
+export const EFEITO_DA_ECONOMIA = 'Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base, relança a rodada de commit novo também no rascunho e revisa o commit novo sem esperar os 5 minutos de commit parado, e gasta mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão, o commit novo espera 5 minutos parado antes da rodada e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos. Salvar faz o motor checar em seguida.';
 
 const NOME_DA_CHAVE: Record<ChaveDoRitmo, string> = {
   intervalSeconds: 'checagem do GitHub',

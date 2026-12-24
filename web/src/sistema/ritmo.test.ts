@@ -45,8 +45,8 @@ describe('o ritmo da revisão', () => {
     // o motor anterior à chave responde sem ela: o pedido não foi gravado, e a tela diz
     expect(diferencasDoRitmo({ economiaDeToken: true }, {})).toEqual(['economia de token ficou sem valor na resposta, e o pedido era ligada']);
     // 24/12/2026: o texto diz só o que a chave muda no motor (conflito com a base, rodada de commit
-    // novo no rascunho e a espera de 30 minutos), sem prometer que o rascunho deixa de ser revisado
-    expect(EFEITO_DA_ECONOMIA).toBe('Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos. Salvar faz o motor checar em seguida.');
+    // novo no rascunho, a espera de 5 minutos de commit parado e a espera de 30 minutos), sem prometer que o rascunho deixa de ser revisado
+    expect(EFEITO_DA_ECONOMIA).toBe('Desligada, o Farol não segura revisão por economia: revisa o PR em conflito com a base, relança a rodada de commit novo também no rascunho e revisa o commit novo sem esperar os 5 minutos de commit parado, e gasta mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova depois da primeira revisão, o commit novo espera 5 minutos parado antes da rodada e, depois de três rodadas atropeladas por commit novo, a espera sobe para 30 minutos. Salvar faz o motor checar em seguida.');
     expect(EFEITO_DA_ECONOMIA).not.toContain('tirar o PR do rascunho');
     expect(EFEITO_DA_ECONOMIA).not.toContain('revisa todo PR');
   });

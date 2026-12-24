@@ -804,25 +804,28 @@ pendente para o PR (quem relança é o retry); pendência viva que não é `stal
 automática ou o desfecho sem mesa, que é quem a move); e a âncora por head, pela qual cada head
 relança no máximo uma vez.
 
-Depois disso vale o relógio: a rodada espera o head ficar quieto por
-`TEMPOS.HEAD_QUIETO_MS` (5 minutos), contra rajada de pushes, e depois de três rodadas presas
-seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos), só com a economia de token
-ligada. Carimbo ausente espera um
-ciclo: falta de dado não dispara. O relógio conta de quando o motor viu o commit, não do push, e
+Depois disso vale o relógio, só com a economia de token ligada (abaixo): a rodada espera o head
+ficar quieto por `TEMPOS.HEAD_QUIETO_MS` (5 minutos), contra rajada de pushes, e depois de três
+rodadas presas seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos). Com a
+economia desligada (24/12/2026, pedido do dono) a janela é zero: o commit novo relança sem
+esperar o head ficar parado, e quem garante uma rodada por commit segue sendo a âncora por head.
+Carimbo ausente espera um ciclo nos dois estados: falta de dado não dispara. O relógio conta de quando o motor viu o commit, não do push, e
 desde 23/12/2026 fica gravado em `head-quieto.json`: o reinício do motor não recomeça a espera.
 Com o aviso do GitHub configurado (`POST /api/webhook/github`,
 [`docs/CONFIGURATION.md`](CONFIGURATION.md#o-aviso-do-github)), o motor vê o commit na hora do
-push e roda o ciclo quando a espera vence, em vez de esperar o ciclo seguinte nas duas pontas.
+push e roda o ciclo quando a espera vence, em vez de esperar o ciclo seguinte nas duas pontas;
+com a economia desligada não há espera a vencer, e o aviso adianta o ciclo.
 
 **Economia de token** (pedido do dono de 24/12/2026, `lib/engine/economia-de-token.js`). Em
 período de adaptação o Farol não segura revisão de PR pedido à conta por motivo de economia:
-revisa mesmo assim. A chave `economiaDeToken` nasce desligada e, desligada, caem só quatro
+revisa mesmo assim. A chave `economiaDeToken` nasce desligada e, desligada, caem só cinco
 travas: a espera do conflito com a base antes da sessão (`ligado`, `lib/engine/espera-conflito.js`:
 nada é lido nem marcado, e a marca antiga não segura a rodada, o Revisar tudo nem vai ao
 snapshot); o conflito que só a sessão declarou, que deixa de virar a pendência `conflito` sem
 parecer público (`esperaDeEstado`, `lib/engine/desfecho-da-revisao.js`); o rascunho em
-`travaDoRound`; e a espera longa das rodadas presas em `relogioDoRound`. Ligada, as quatro valem
-como antes.
+`travaDoRound`; a espera longa das rodadas presas em `relogioDoRound`; e a espera de head quieto
+de 5 minutos, no mesmo `relogioDoRound` e no ciclo que o aviso do GitHub agenda
+(`lib/engine/webhook-github.js`). Ligada, as cinco valem como antes.
 
 Com a economia desligada, o conflito que a sessão declarou e o GitHub confirma (`mergeable` igual a `CONFLICTING`; com `UNKNOWN` ou leitura que falha segue o desfecho sem mesa geral) é desfecho definitivo do desfecho sem mesa, com motivo próprio
 (`conflito_com_a_base`, em `DEFINITIVOS` de `lib/engine/desfecho-sem-mesa.js`): outra rodada no
@@ -838,11 +841,12 @@ pedido que chega com uma checagem em curso fica marcado e roda quando ela termin
 
 Nenhum portão de
 postagem lê a chave: o pedido de mudanças sustentado só pelo conflito continua sem sair, e o
-dedup por head, a âncora por head, a espera de head quieto de 5 minutos, o pedido de revisão
+dedup por head, a âncora por head, o pedido de revisão
 retirado, a regra manual, o estacionamento, o limite do plano, o PR próprio, o PR fechado e os
 tetos de rodadas valem nos dois estados. Travado em `test/espera-conflito.test.js`,
 `test/espera-conflito-ciclo.test.js`, `test/decisao-sem-mesa.test.js`,
-`test/desfecho-sem-mesa.test.js`, `test/rereview-estado-novo.test.js`, `test/rereview.test.js`, `test/rereview-autonomo.test.js` e
+`test/desfecho-sem-mesa.test.js`, `test/rereview-estado-novo.test.js`, `test/rereview.test.js`, `test/rereview-autonomo.test.js`,
+`test/rereview-launch.test.js`, `test/rerevisao-sem-clique.test.js`, `test/webhook-github.test.js` e
 `test/economia-de-token.test.js`.
 
 A rodada relançada passa por tudo de novo: gate, dedup por head, política da conta.

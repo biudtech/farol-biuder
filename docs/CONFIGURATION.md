@@ -248,7 +248,7 @@ do front fica no navegador.
 **Economia de token** (`economiaDeToken`, pedido do dono de 24/12/2026). Em período de adaptação
 o Farol não segura revisão de PR pedido à conta por motivo de economia: revisa mesmo assim. A
 chave nasce desligada, e só o booleano `true` liga (valor torto vale como desligada). Ligada,
-valem as quatro travas abaixo, como valiam até essa data; desligada, as quatro caem
+valem as cinco travas abaixo, como valiam até essa data; desligada, as cinco caem
 (`lib/engine/economia-de-token.js`):
 
 | trava | com a economia ligada | com a economia desligada |
@@ -256,10 +256,12 @@ valem as quatro travas abaixo, como valiam até essa data; desligada, as quatro 
 | Espera do conflito com a base (`lib/engine/espera-conflito.js`) | PR em conflito não abre sessão automática até o conflito sair | o PR em conflito é revisado como qualquer outro; a marca gravada antes não segura nem aparece no Radar |
 | Conflito que só a sessão declarou (`lib/engine/desfecho-da-revisao.js`) | vira pendência sem parecer público, até chegar commit novo | quem abriu o PR recebe, já na primeira rodada, um COMMENT neutro dizendo que o PR está em conflito com a base; sem rodada extra no mesmo commit |
 | Rascunho (`travaDoRound`, `lib/engine/review.js`) | PR em rascunho não recebe rodada automática depois da primeira revisão | o rascunho recebe a rodada de commit novo e as rodadas extras |
-| Espera longa (`relogioDoRound`, `lib/engine/review.js`) | depois de três rodadas presas seguidas, a espera de head quieto sobe para 30 minutos | fica só a espera de head quieto de 5 minutos |
+| Espera de head quieto (`relogioDoRound`, `lib/engine/review.js`, e o ciclo do aviso do GitHub, `lib/engine/webhook-github.js`) | a rodada de commit novo espera o commit ficar 5 minutos parado, contra rajada de pushes | o commit novo relança a revisão sem esperar: cada commit visto pelo motor abre a rodada dele, e o aviso do GitHub adianta o ciclo em vez de agendá-lo para o fim da espera |
+| Espera longa (`relogioDoRound`, `lib/engine/review.js`) | depois de três rodadas presas seguidas, a espera de head quieto sobe para 30 minutos | não há espera: o commit novo relança em seguida |
 
-O custo de deixar desligada é sessão: uma revisão por PR em conflito e por commit quieto em
-rascunho. O pedido de mudanças sustentado só pelo conflito continua sem sair nos dois estados
+O custo de deixar desligada é sessão: uma revisão por PR em conflito, por commit em rascunho e
+por commit de uma rajada de pushes que o motor chegar a ver (a sessão em curso continua sendo
+cancelada pelo commit novo, e a âncora por head segue dando no máximo uma rodada por commit). O pedido de mudanças sustentado só pelo conflito continua sem sair nos dois estados
 (bloqueio só de estado não reprova). Com a economia desligada, o conflito que a sessão declarou
 e o GitHub confirma (`mergeable` igual a `CONFLICTING`; com `UNKNOWN` ou leitura que falha segue o desfecho sem mesa geral) é desfecho definitivo: o motor
 posta um COMMENT neutro, que não aprova nem pede mudanças, dizendo que o PR está em conflito com
@@ -267,8 +269,8 @@ a base e que a revisão do código vem no commit que resolver o conflito. Sai na
 primeira rodada, sem as rodadas extras do desfecho sem mesa (elas leriam o mesmo conflito). A
 pendência do conflito gravada antes (por uma versão anterior, ou com a chave ligada) recebe o
 mesmo COMMENT na varredura seguinte, sem sessão nova; com a chave ligada ela segue esperando o
-commit novo. Nos dois estados continuam valendo, sem ler a chave: a
-espera de head quieto de 5 minutos, o dedup e a âncora por head, a marca do pedido de revisão
+commit novo. Nos dois estados continuam valendo, sem ler a chave: o
+dedup e a âncora por head, a marca do pedido de revisão
 repetido, o pedido de revisão retirado, a regra manual e o `autoReview` desligado, o
 estacionamento, o limite do plano, o PR próprio, o PR fechado e os tetos de rodadas. Mudar a
 chave por `POST /api/settings` dispara um ciclo na hora, sem esperar o intervalo; se houver uma
@@ -648,9 +650,10 @@ alguém subir o teto lá ou trocar o perfil), a pausa das buscas pelo limite de 
 GitHub e o teto de revisões simultâneas (`parallelReviews` e `globalParallelReviews`).
 
 Efeito para quem opera: a nova rodada por commit não tem contagem diária nem limite de gasto.
-O que a segura é a espera de 5 minutos com o head quieto (`HEAD_QUIETO_MS`) e, depois de 3
-rodadas presas seguidas (`MAX_RODADAS_PRESAS`, `lib/engine/review.js`), a espera de 30 minutos
-(`HEAD_QUIETO_LONGO_MS`). Um autor que empurra commit o dia todo gera rodadas o dia todo.
+O que a segura, só com a economia de token ligada (acima), é a espera de 5 minutos com o head
+quieto (`HEAD_QUIETO_MS`) e, depois de 3 rodadas presas seguidas (`MAX_RODADAS_PRESAS`,
+`lib/engine/review.js`), a espera de 30 minutos (`HEAD_QUIETO_LONGO_MS`); com ela desligada, que
+é o padrão, o commit novo relança sem esperar. Um autor que empurra commit o dia todo gera rodadas o dia todo.
 
 ## Avaliação técnica dos PRs revisados
 
@@ -887,7 +890,7 @@ assinatura válida responde 200, inclusive para o `ping` e para evento que ele n
 
 | aviso | o que o motor faz |
 |---|---|
-| commit novo (`synchronize`) num PR que ele acompanha | carimba o relógio de head quieto na hora e agenda um ciclo para o fim dos 5 minutos. Aviso atrasado ou reentregue de um commit antigo não reinicia a espera |
+| commit novo (`synchronize`) num PR que ele acompanha | carimba o relógio de head quieto na hora. Com a economia de token ligada, agenda um ciclo para o fim dos 5 minutos; desligada (o padrão, desde 24/12/2026), adianta o próximo ciclo em 5 segundos, com uma segunda tentativa 1 minuto depois. Aviso atrasado ou reentregue de um commit antigo não reinicia a espera |
 | PR aberto, reaberto, pronto para revisão ou com revisão pedida | adianta o próximo ciclo em 5 segundos, com uma segunda tentativa 1 minuto depois |
 | qualquer outro | nada |
 
