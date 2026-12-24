@@ -7,6 +7,33 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.11 (24/12/2026)
+
+Chave nova na tela Sistema: Economia de token. Ela nasce desligada, e desligada o Farol não segura
+revisão por economia.
+
+### Sistema
+
+- **Economia de token (assunto Ritmo):** junta num botão as travas que existem só para poupar
+  sessão. Desligada (o padrão, para o período de adaptação), o Farol revisa o PR em conflito com a
+  base, relança a rodada de commit novo também no rascunho e não aplica a espera de 30 minutos
+  depois de três rodadas atropeladas por commit novo. Ligada, tudo volta a valer como na 3.2.10.
+  Salvar faz o motor checar em seguida (#112).
+
+### Revisão
+
+- **PR em conflito com a base recebe resposta:** com a economia desligada, quando a única objeção
+  da revisão é o conflito e o GitHub o confirma, sai um comentário neutro na primeira rodada dizendo
+  que o PR está em conflito com a base. Os PRs que já estavam parados por conflito recebem o mesmo
+  comentário, sem sessão nova (#112).
+- **O que não muda nos dois estados:** a espera de 5 minutos com o commit parado, o commit já
+  revisado, o pedido de revisão retirado, a regra manual, o estacionamento e o limite do plano.
+
+### Atenção ao subir
+
+- A chave nasce desligada: os PRs hoje segurados por conflito entram na fila na primeira checagem
+  depois da troca de versão. Para manter o comportamento da 3.2.10, ligue a chave em Sistema.
+
 ## 3.2.10 (24/12/2026)
 
 Corrige um laço em que o motor revisava o mesmo commit sem parar e nunca concluía.
