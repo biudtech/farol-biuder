@@ -7,6 +7,18 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.12 (24/12/2026)
+
+Com a Economia de token desligada, o commit novo é revisado sem esperar.
+
+### Revisão
+
+- **Sem a espera de 5 minutos com o commit parado:** com a Economia de token desligada (o padrão),
+  o commit novo relança a revisão em seguida. O aviso do GitHub puxa o ciclo em segundos, em vez
+  de agendar para o fim da espera. Ligada, a espera de 5 minutos volta a valer (#114).
+- **Continua uma revisão por commit:** se chegar outro commit no meio, a sessão em curso é
+  encerrada e a do commit novo começa. Em rajada de pushes isso gasta mais sessões do que antes.
+
 ## 3.2.11 (24/12/2026)
 
 Chave nova na tela Sistema: Economia de token. Ela nasce desligada, e desligada o Farol não segura
