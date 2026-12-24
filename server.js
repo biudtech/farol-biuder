@@ -121,6 +121,7 @@ const PARSERS = {
 // trade-off: um re-request REAL feito dentro da janela entra com atraso máximo de
 // carência + 1 intervalo de polling.
 const REREQ_GRACE_MS = 10 * 60 * 1000;
+const REREQ_FILE = path.join(STATE_DIR, 'rerequests-vistos.json');
 
 // A poda do ESTACIONAMENTO segue a mesma régua (v2.57.4): uma ausência do panorama não
 // prova PR fechado, e aqui a poda errada custa mais do que na autoanálise, porque
@@ -246,7 +247,9 @@ class Engine extends EventEmitter {
     carregarConsumo(this, warn);
     this.seen = new Set();
     this.reviewedKeys = new Set(); // PRs abertos que eu ja revisei (gh --reviewed-by)
-    this.reReviewedKeys = new Set(); // re-requests que ja voltaram pra fila (evita re-surgir todo ciclo)
+    // re-requests que ja voltaram pra fila (evita re-surgir todo ciclo). Gravado em disco desde
+    // 24/12/2026: o reinício zerava a marca, e o pedido já respondido relançava a revisão
+    this.reReviewedKeys = new Set([readJson(REREQ_FILE, [], warn)].flat().filter((k) => typeof k === 'string'));
     // keys pedidos a mim no último ciclo BOM: preserva fila e "é meu" quando as buscas
     // --review-requested falham (falha parcial não zera o radar). De propósito NÃO é
     // persistido: após reinício, um 1º ciclo já com falha preserva um Set vazio, igual
@@ -472,6 +475,11 @@ class Engine extends EventEmitter {
     ensureDir(STATE_DIR);
     const arr = [...(this.ignorados || [])];
     writeTextAtomic(IGNORED_FILE, arr.join('\n') + (arr.length ? '\n' : ''));
+  }
+
+  saveReReviewedKeys() {
+    try { writeJsonAtomic(REREQ_FILE, [...this.reReviewedKeys]); }
+    catch { /* best-effort: sem o arquivo, o reinício relança uma vez o pedido já respondido */ }
   }
 
   saveSeen() {
@@ -886,20 +894,29 @@ class Engine extends EventEmitter {
     if (mineKeys === null) return new Set(this.reReviewedKeys);
     const actions = this.reviewActions(); // histórico indisponível: o rótulo do último ciclo, sem rearmar nem esquecer
     if (historicoIndisponivel(this)) return new Set(this.reReviewedKeys);
-    const reReq = new Set();
+    const reReq = new Set(), emCarencia = new Set(), antes = this.reReviewedKeys.size;
+    let mudou = false;
     const now = Date.now();
     for (const key of mineKeys) {
       const a = actions[key];
-      if (!a || a.kind === 'pending') continue;
+      if (!a) continue;
+      // rodada em curso (pendência: rodada extra, reenvio, espera): não é pedido novo, e a marca fica
+      if (a.kind === 'pending') { emCarencia.add(key); continue; }
       // eco do índice: review MEU recém-postado ainda aparece nos pedidos; não é
       // re-request (ver REREQ_GRACE_MS). Sem carimbo (registro legado), vale o sinal.
-      if (a.at && (now - a.at) < REREQ_GRACE_MS) continue;
+      if (a.at && (now - a.at) < REREQ_GRACE_MS) { emCarencia.add(key); continue; }
       reReq.add(key);
     }
     for (const key of reReq) {
-      if (this.seen.has(key) && !this.reReviewedKeys.has(key)) { this.unsee(key); this.reReviewedKeys.add(key); }
+      if (this.seen.has(key) && !this.reReviewedKeys.has(key)) { this.unsee(key); this.reReviewedKeys.add(key); mudou = true; }
     }
-    for (const k of [...this.reReviewedKeys]) if (!reReq.has(k)) this.reReviewedKeys.delete(k);
+    // A marca só sai quando o PR sai dos pedidos. A carência e a pendência não a apagam (24/12/2026,
+    // biudtech/integrations#79): a rodada do pedido repetido que termina sem review novo (o
+    // COMMENT neutro que já estava no commit não é postado de novo) deixa o pedido aberto no
+    // GitHub, e a marca apagada na carência fazia o mesmo pedido relançar a revisão a cada
+    // rodada, sem fim. Depois de review postado o PR sai dos pedidos, e o pedido seguinte vale.
+    for (const k of [...this.reReviewedKeys]) if (!reReq.has(k) && !emCarencia.has(k)) this.reReviewedKeys.delete(k);
+    if (mudou || this.reReviewedKeys.size !== antes) this.saveReReviewedKeys();
     return reReq;
   }
 

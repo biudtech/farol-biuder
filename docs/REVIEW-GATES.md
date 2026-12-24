@@ -349,6 +349,17 @@ do `postReview`), e a varredura reconfere a revisão em curso logo antes de post
 mesmo head não publicam o COMMENT duas vezes. O COMMENT neutro leva a retirada pendente do pedido
 anterior, para a varredura retirar o CHANGES_REQUESTED depois.
 
+**Análise incompleta com arquivo protegido sem projeção que ficou sem leitura e sem herança** vai
+direto ao COMMENT neutro, sem as rodadas extras (24/12/2026): a rodada seguinte também não leria o
+arquivo. Com o inventário de reserva, que não diz se há projeção, as rodadas seguem.
+
+**O pedido de revisão repetido** no mesmo commit relança a revisão uma vez. Se essa rodada termina
+sem review novo (o COMMENT neutro de texto igual já está no commit e não é postado de novo), o
+pedido continua aberto no GitHub e não relança outra: a marca do pedido já respondido só sai quando
+o PR sai dos pedidos, e fica em `rerequests-vistos.json` para valer depois do reinício
+(`markReRequests`, `server.js`; até 24/12/2026 a pendência da rodada e a carência de 10 minutos apagavam a marca e o mesmo
+pedido relançava a revisão sem fim).
+
 **Depois do COMMENT neutro**, commit novo no PR abre a rodada automática sozinho: sem review
 decisivo da conta, `staleForReview` (`lib/engine/rereview-stale.js`) usa o head da última decisão
 `commented_inconclusive` (estado `INCONCLUSIVO` no gatilho A de `explicaReRound`).
@@ -844,6 +855,14 @@ Caminho protegido (`.env*`, `.ssh`, credencial, chave) nunca chega cru à sessã
 - a projeção é gravada com outro nome, `_farol_redigido_/_<caminho achatado>.redigido`, para não
   casar com regra de `deny` de leitura de `.env` que a sessão herde;
 - o resto do que é protegido não chega.
+
+Nome de pasta ou de arquivo que começa com `credential` ou `secret` só protege o que não é
+código-fonte (`deploy/credentials.json`, `secrets.yaml`, `secrets/db`). O arquivo de código
+(`src/credentials/credential.service.ts`) é fonte comum desde 24/12/2026: num PR que mexia em
+`src/credentials/`, 12 arquivos ficavam fora da leitura e a revisão nunca fechava. O segredo
+escrito num arquivo de código é barrado pelo conteúdo só nos formatos que a máscara reconhece;
+por isso o arquivo cujo nome inteiro é o do depósito (`secrets.ts`, `credentials.py`) continua
+protegido. A lista de extensões de código é fechada (`lib/review-source/contract.js`).
 
 O que a sessão não leu por isso vira ressalva com o caminho do arquivo
 (`lib/engine/ambiente-nao-lido.js`), e a política da conta decide.
