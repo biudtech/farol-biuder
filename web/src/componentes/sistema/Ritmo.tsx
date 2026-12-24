@@ -1,9 +1,10 @@
 'use client';
 
 // O assunto Ritmo: de quanto em quanto tempo o motor olha o GitHub, se a rodada nova
-// continua a conversa da anterior, e se a contestação do autor é analisada sozinha
+// continua a conversa da anterior, se a contestação do autor é analisada sozinha e se as travas
+// de economia de token seguram a revisão (24/12/2026)
 // (src/sistema/ritmo.ts). O salvar manda a POST /api/settings só as chaves que a pessoa alterou
-// nesta edição, e a resposta é conferida. Nenhuma das três muda o que o motor publica.
+// nesta edição, e a resposta é conferida. Só a economia de token muda quando a revisão sai.
 import { NativeSelect, Switch } from '@biudtech/ui';
 import { useEffect, useId } from 'react';
 import { ui } from '@/componentes/ui';
@@ -11,7 +12,7 @@ import type { ConfigDoSistema } from '@/contratos/sistema';
 import type { Acao } from '@/radar/acoes';
 import { refazerCampos } from '@/sistema/rascunho';
 import {
-  EFEITO_DA_CONTESTACAO, EFEITO_DA_RETOMADA, EFEITO_DO_INTERVALO, INTERVALOS, conflitosDoRitmo, corpoDoRitmo, intervaloValido, marcaDoRitmo, ritmoDe, textoDoIntervalo,
+  EFEITO_DA_CONTESTACAO, EFEITO_DA_ECONOMIA, EFEITO_DA_RETOMADA, EFEITO_DO_INTERVALO, INTERVALOS, conflitosDoRitmo, corpoDoRitmo, intervaloValido, marcaDoRitmo, ritmoDe, textoDoIntervalo,
   type Ritmo as Chaves,
 } from '@/sistema/ritmo';
 import type { ControleDeAcoes } from '../radar/useAcoes';
@@ -44,6 +45,7 @@ function EditorDoRitmo({ chaves, controle, impedimento, aoMudar, ultimo }: Props
   const idDoIntervalo = useId();
   const idDaRetomada = useId();
   const idDaContestacao = useId();
+  const idDaEconomia = useId();
   useEffect(() => {
     aoMudar(alterado);
     return () => aoMudar(false);
@@ -65,6 +67,7 @@ function EditorDoRitmo({ chaves, controle, impedimento, aoMudar, ultimo }: Props
         </LinhaDeAjuste>
         <Opcao id={idDaRetomada} rotulo="Retomar a sessão anterior" efeito={EFEITO_DA_RETOMADA} marcado={rascunho.reReviewResume} aoMudar={(valor) => editar({ ...rascunho, reReviewResume: valor })} />
         <Opcao id={idDaContestacao} rotulo="Analisar contestações" efeito={EFEITO_DA_CONTESTACAO} marcado={rascunho.autoPushback} aoMudar={(valor) => editar({ ...rascunho, autoPushback: valor })} />
+        <Opcao id={idDaEconomia} rotulo="Economia de token" efeito={EFEITO_DA_ECONOMIA} marcado={rascunho.economiaDeToken} aoMudar={(valor) => editar({ ...rascunho, economiaDeToken: valor })} />
       </Grupo>
 
       <PeDoFormulario

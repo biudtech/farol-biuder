@@ -207,6 +207,7 @@ no padrão.
 | `globalParallelReviews` | `0` (0 a 16; 0 = sem teto total) | API ou arquivo; Sistema avisa quando está ligado |
 | `reReviewResume` | `true` (retoma a sessão na segunda rodada) | Sistema, Ritmo da revisão; API ou arquivo |
 | `reviewFast` | `false` (modo rápido da revisão) | Sistema, Claude ("Modo rápido"); API ou arquivo |
+| `economiaDeToken` | `false` (não segura revisão por economia; só `true` liga) | Sistema, Ritmo da revisão; API ou arquivo |
 | `autoPushback` | `true` | Sistema, Ritmo da revisão; API ou arquivo |
 | `debugSpawns` | `false` | API ou arquivo |
 | `reviewSingleOutput` | `false` | arquivo |
@@ -225,7 +226,7 @@ no padrão.
 Desde 16/11/2026, quando a tela antiga saiu, seis chaves que ela editava ficaram só pela API ou
 pelo arquivo; desde 19/11/2026 o Sistema voltou a editar `intervalSeconds`, `reReviewResume`,
 `reviewFast` e `autoPushback`, e só `globalParallelReviews` e `debugSpawns` continuam fora da
-tela. Um exemplo pela API:
+tela. Desde 24/12/2026 o Sistema edita também `economiaDeToken`. Um exemplo pela API:
 
 ```sh
 # FAROL e CAB: veja "Chamar a API sem tela"
@@ -244,9 +245,41 @@ chave geral antiga, ou política que não estava com os quatro campos por extens
 saem nessa gravação (`aoCarregar`, `lib/engine/contas-config.js`). O tema
 do front fica no navegador.
 
+**Economia de token** (`economiaDeToken`, pedido do dono de 24/12/2026). Em período de adaptação
+o Farol não segura revisão de PR pedido à conta por motivo de economia: revisa mesmo assim. A
+chave nasce desligada, e só o booleano `true` liga (valor torto vale como desligada). Ligada,
+valem as quatro travas abaixo, como valiam até essa data; desligada, as quatro caem
+(`lib/engine/economia-de-token.js`):
+
+| trava | com a economia ligada | com a economia desligada |
+|---|---|---|
+| Espera do conflito com a base (`lib/engine/espera-conflito.js`) | PR em conflito não abre sessão automática até o conflito sair | o PR em conflito é revisado como qualquer outro; a marca gravada antes não segura nem aparece no Radar |
+| Conflito que só a sessão declarou (`lib/engine/desfecho-da-revisao.js`) | vira pendência sem parecer público, até chegar commit novo | quem abriu o PR recebe, já na primeira rodada, um COMMENT neutro dizendo que o PR está em conflito com a base; sem rodada extra no mesmo commit |
+| Rascunho (`travaDoRound`, `lib/engine/review.js`) | PR em rascunho não recebe rodada automática depois da primeira revisão | o rascunho recebe a rodada de commit novo e as rodadas extras |
+| Espera longa (`relogioDoRound`, `lib/engine/review.js`) | depois de três rodadas presas seguidas, a espera de head quieto sobe para 30 minutos | fica só a espera de head quieto de 5 minutos |
+
+O custo de deixar desligada é sessão: uma revisão por PR em conflito e por commit quieto em
+rascunho. O pedido de mudanças sustentado só pelo conflito continua sem sair nos dois estados
+(bloqueio só de estado não reprova). Com a economia desligada, o conflito que a sessão declarou
+e o GitHub confirma (`mergeable` igual a `CONFLICTING`; com `UNKNOWN` ou leitura que falha segue o desfecho sem mesa geral) é desfecho definitivo: o motor
+posta um COMMENT neutro, que não aprova nem pede mudanças, dizendo que o PR está em conflito com
+a base e que a revisão do código vem no commit que resolver o conflito. Sai na
+primeira rodada, sem as rodadas extras do desfecho sem mesa (elas leriam o mesmo conflito). A
+pendência do conflito gravada antes (por uma versão anterior, ou com a chave ligada) recebe o
+mesmo COMMENT na varredura seguinte, sem sessão nova; com a chave ligada ela segue esperando o
+commit novo. Nos dois estados continuam valendo, sem ler a chave: a
+espera de head quieto de 5 minutos, o dedup e a âncora por head, a marca do pedido de revisão
+repetido, o pedido de revisão retirado, a regra manual e o `autoReview` desligado, o
+estacionamento, o limite do plano, o PR próprio, o PR fechado e os tetos de rodadas. Mudar a
+chave por `POST /api/settings` dispara um ciclo na hora, sem esperar o intervalo; se houver uma
+checagem em curso, o ciclo roda assim que ela termina (`test/economia-de-token.test.js`).
+
 Lidas só do arquivo e fora da tabela (`CHAVES_SO_DE_ARQUIVO`): `instanciaIsoladaPosta` e
-`aguardarMergeavelParaRevisar` (ligada salvo `false` explícito: PR em conflito com a base
-não abre sessão automática, `lib/engine/espera-conflito.js`).
+`aguardarMergeavelParaRevisar` (PR em conflito com a base não abre sessão automática,
+`lib/engine/espera-conflito.js`). Desde 24/12/2026 a espera do conflito só vale com
+`economiaDeToken` ligada; com ela ligada, `aguardarMergeavelParaRevisar: false` segue desligando
+só a espera do conflito antes da sessão: a nota do conflito que o desfecho da revisão marca
+continua indo ao Radar.
 
 **O revisor nunca espera o CI** (regra do dono de 17/11/2026). O estado do CI obrigatório não
 segura, não adia e não barra a revisão nem a decisão: chega à revisão como informação, e o card

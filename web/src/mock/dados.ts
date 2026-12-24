@@ -377,6 +377,7 @@ export interface ConfigCrua {
   intervalSeconds: number;
   reReviewResume: boolean;
   autoPushback: boolean;
+  economiaDeToken: boolean;
   globalParallelReviews: number;
   // a chave entre aspas: src/sistema/acoes.test.ts reprova fonte que monte corpo de perfis, e isto
   // é fixture, não corpo para o motor
@@ -483,6 +484,7 @@ export function configInicial(cenario: Cenario): ConfigCrua {
     intervalSeconds: 300,
     reReviewResume: true,
     autoPushback: true,
+    economiaDeToken: false,
     globalParallelReviews: 3,
     'claudeProfiles': [
       { id: 'assinatura-principal', label: 'Assinatura principal', kind: 'dir' },
@@ -628,6 +630,15 @@ export interface Mundo {
   tentativas: TentativaCrua[];
   // os PRs que a simulação ainda pode puxar para análise, na ordem
   proximos: PrFicticio[];
+  // a chave do PR da fila que está em conflito com a base, ou null: só vira `esperaConflito` com
+  // a economia de token ligada
+  emConflito: string | null;
+}
+
+// 24/12/2026: o motor só segura o PR em conflito com a base com a economia de token ligada
+// (lib/engine/economia-de-token.js). Desligada, que é o padrão, `esperaConflito` vai vazio.
+export function esperaConflitoDoMock(economia: boolean, chave: string | null, agora: number): SnapshotCru['esperaConflito'] {
+  return economia && chave ? { [chave]: { desde: agora - HORA_MS, base: 'main' } } : {};
 }
 
 export const PREFIXO_DA_SESSAO = 'rev-';
@@ -667,6 +678,7 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
   const esperando = [3, 4, 5, 6, 7, 8].map(prFicticio);
   const deFora = vazio || erro ? [] : deForaDoCheio(agora);
   const comFila = !vazio && !erro;
+  const emConflito = comFila ? esperando[2]!.key : null;
   const queue = comFila
     ? [...emAnalise, ...esperando].map((p, i) => itemDaFila(p, agora - (i + 1) * 17 * MINUTO_MS))
       .concat(deFora.filter((d) => ['estacionado', 'regra_manual', 'auto_desligado', 'ignorado'].includes(d.motivo)).map((d, i) => itemDaFila(prFicticio(60 + [0, 4, 5, 6][i]!), agora - (i + 3) * HORA_MS)))
@@ -728,7 +740,7 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
     buscasPausadas: erro ? [{ conta: CONTA, ate: agora + 25 * MINUTO_MS }] : [],
     queue,
     inicioAutomatico: Object.fromEntries(queue.map((q, i) => [q.key, i !== 5])),
-    esperaConflito: comFila ? { [esperando[2]!.key]: { desde: agora - HORA_MS, base: 'main' } } : {},
+    esperaConflito: esperaConflitoDoMock(config.economiaDeToken, emConflito, agora),
     parked,
     deFora,
     emRetentativa: comFila ? { [esperando[3]!.key]: { tentativas: 2, aPartirDe: agora + 20 * MINUTO_MS } } : {},
@@ -762,6 +774,7 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
     time: vazio ? [] : time(hist, agora),
     tentativas,
     proximos: comFila ? [...esperando.slice(0, 5), vaga, ...[11, 12, 13, 14, 15, 16, 17, 18].map((i) => prFicticio(i + 100))] : [],
+    emConflito,
   };
 }
 

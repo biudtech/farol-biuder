@@ -61,6 +61,14 @@ describe('lerConfigDoSistema', () => {
     expect(registrar).not.toHaveBeenCalled();
   });
 
+  // 24/12/2026: a chave das travas de economia. Só o booleano é lido; motor antigo não a manda.
+  it('a economia de token é lida como booleano, e ausente ou de forma errada fica ausente', () => {
+    expect(lerConfigDoSistema({ economiaDeToken: true }, vi.fn())).toEqual({ economiaDeToken: true });
+    expect(lerConfigDoSistema({ economiaDeToken: false }, vi.fn())).toEqual({ economiaDeToken: false });
+    expect(lerConfigDoSistema({ economiaDeToken: 'true' }, vi.fn())).toEqual({});
+    expect(lerConfigDoSistema({ economiaDeToken: 1 }, vi.fn())).toEqual({});
+  });
+
   it('chave ausente ou de forma errada fica ausente, e config que não é objeto vira vazia', () => {
     expect(lerConfigDoSistema({ parallelReviews: '2', reviewModel: 3, claudeProfiles: 'x' }, vi.fn())).toEqual({});
     expect(lerConfigDoSistema(null, vi.fn())).toEqual({});

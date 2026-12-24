@@ -97,6 +97,14 @@ describe('fixtures do snapshot', () => {
     expect(snapshot.decisions.resolved.slice(0, 6).map((r) => r.action)).toEqual(expect.arrayContaining(['approve', 'request_changes', 'comment']));
   });
 
+  // 24/12/2026: o motor só segura o PR em conflito com a base com a economia de token ligada.
+  // Desligada, que é o padrão, o snapshot do mock não pode trazer `esperaConflito` preenchido.
+  it.each(CENARIOS)('cenário %s: com a economia de token desligada, nenhum PR espera por conflito', (cenario) => {
+    const { snapshot } = mundo(cenario, Date.now());
+    expect(snapshot.config.economiaDeToken).toBe(false);
+    expect(snapshot.esperaConflito).toEqual({});
+  });
+
   it('o erro traz o motor com erro, a primeira checagem falhada, as buscas pausadas e o limite do plano', () => {
     const { snapshot } = mundo('erro', Date.now());
     expect(snapshot.status).toBe('error');
@@ -224,6 +232,41 @@ describe('rotas', () => {
     expect(inicio.ok && inicio.dados.ok).toBe(true);
     expect((await c.post('/api/claude/login-web/code', { loginId: 'x', code: 'abcdef' }, lerFimDoLogin))).toEqual({ ok: true, dados: { ok: true } });
     expect((await c.post('/api/claude/login-web/cancel', {}, lerCancelamentoDoLogin))).toEqual({ ok: true, dados: { ok: true } });
+  });
+
+  // 24/12/2026: POST /api/settings com a economia de token muda `esperaConflito` em seguida,
+  // como o motor: ligada, o PR em conflito da fila passa a esperar; desligada, nenhum espera.
+  it('POST /api/settings com economiaDeToken liga e desliga a espera do conflito', async () => {
+    const m = mock('cheio');
+    const c = cliente(m);
+    const { emConflito } = mundo('cheio', Date.now());
+    expect(emConflito).not.toBeNull();
+    expect(m.motor.snapshot().esperaConflito).toEqual({});
+
+    const ligada = await c.post('/api/settings', { economiaDeToken: true }, lerRespostaDeAcao);
+    expect(ligada.ok && ligada.dados.ok).toBe(true);
+    expect(m.motor.snapshot().config.economiaDeToken).toBe(true);
+    expect(Object.keys(m.motor.snapshot().esperaConflito)).toEqual([emConflito]);
+    expect(m.motor.snapshot().queue.some((q) => q.key === emConflito)).toBe(true);
+    const avisos: string[] = [];
+    expect(Object.keys(LEITORES.esperaConflito(structuredClone(m.motor.snapshot().esperaConflito), (a) => avisos.push(a)) as object)).toEqual([emConflito]);
+    expect(avisos).toEqual([]);
+
+    // outra preferência não mexe na espera
+    await c.post('/api/settings', { intervalSeconds: 600 }, lerRespostaDeAcao);
+    expect(Object.keys(m.motor.snapshot().esperaConflito)).toEqual([emConflito]);
+
+    const desligada = await c.post('/api/settings', { economiaDeToken: false }, lerRespostaDeAcao);
+    expect(desligada.ok && desligada.dados.ok).toBe(true);
+    expect(m.motor.snapshot().esperaConflito).toEqual({});
+  });
+
+  it('cenário vazio: ligar a economia de token não inventa PR em conflito', async () => {
+    const m = mock('vazio');
+    const c = cliente(m);
+    await c.post('/api/settings', { economiaDeToken: true }, lerRespostaDeAcao);
+    expect(m.motor.snapshot().config.economiaDeToken).toBe(true);
+    expect(m.motor.snapshot().esperaConflito).toEqual({});
   });
 
   it('a autenticação: status, pareamento e o 401 fora do pareamento', async () => {

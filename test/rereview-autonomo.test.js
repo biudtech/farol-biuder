@@ -138,12 +138,27 @@ test('pendência stale_head fora do panorama carrega o account pra fila poder re
 // gravado na pendência (recordDecision passou a preservá-lo).
 test('pendência stale_head com pr.isDraft true NÃO relança (G10 draft)', () => {
   const e = engineBase();
+  e.config = { economiaDeToken: true }; // o rascunho só segura com a economia de token ligada (24/12/2026)
   e.panorama = [];
   e.decisions.pending.push({
     key: 'outra/org#9', blockedKind: 'stale_head', blockedHead: H2, createdAt: QUIETO,
     pr: { repo: 'outra/org', number: 9, url: 'u9', title: 't', author: 'dev', isDraft: true },
   });
   assert.equal(e.reReviewTargets(semInflight, AGORA).length, 0);
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): o rascunho não segura o round.
+test('economia desligada: pendência stale_head de PR em rascunho relança', () => {
+  for (const config of [undefined, {}, { economiaDeToken: false }]) {
+    const e = engineBase();
+    if (config) e.config = config;
+    e.panorama = [];
+    e.decisions.pending.push({
+      key: 'outra/org#9', blockedKind: 'stale_head', blockedHead: H2, createdAt: QUIETO,
+      pr: { repo: 'outra/org', number: 9, url: 'u9', title: 't', author: 'dev', isDraft: true },
+    });
+    assert.equal(e.reReviewTargets(semInflight, AGORA).length, 1, JSON.stringify(config));
+  }
 });
 
 test('pendência stale_head com isDraft false/ausente relança (pendência antiga sem o campo degrada pro comportamento atual)', () => {

@@ -1161,7 +1161,7 @@ do `@media` do CSS), e `/sistema/<assunto>` mostra só o assunto, com o link Vol
 | Padrões do time | `Padroes.tsx` | `accounts[].padroesRevisao` (lido em `padroes`, com o trecho em formato de credencial trocado) | o texto inteiro, por `POST /api/accounts/edit` com `campos.padroesRevisao` |
 | Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` e `modelos.emUso` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
 | Jira | `Jira.tsx`, `CredencialDoJira.tsx` | `jiraSites` e, dos últimos cards lidos, `decisions.resolved` do snapshot | Testar (`POST /api/jira/test`) e Trocar credencial (`POST /api/jira/credential`) |
-| Ritmo | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume` e `autoPushback`, por `POST /api/settings` |
+| Ritmo | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume`, `autoPushback` e `economiaDeToken`, por `POST /api/settings` |
 | Sessões | `Sessoes.tsx` | `POST /api/auth/sessions` | Sair (a sessão deste navegador) e Revogar (as outras), por `POST /api/auth/revoke` |
 
 **A tela não tem teto de gasto** (decisão de 16/11/2026): o revisor é autônomo e não trava por
@@ -1189,6 +1189,7 @@ O contrato, lido do motor:
   | `intervalSeconds` | o número de segundos | fora de 180 a 3600 vai para a ponta; o que não é número vira 300 | o ciclo de checagem; salvar faz o motor checar na hora |
   | `reReviewResume` | o booleano | só `false` desliga | a retomada da sessão na rodada nova, `lib/engine/review.js` |
   | `autoPushback` | o booleano | qualquer valor vira booleano | `scanPushbacks`, `lib/engine/pushback.js` |
+  | `economiaDeToken` | o booleano | só `true` liga | as travas de economia: a espera do conflito com a base (`lib/engine/espera-conflito.js`), o conflito declarado só pela sessão (`lib/engine/desfecho-da-revisao.js`), o rascunho e a espera longa do round (`lib/engine/review.js`); salvar faz o motor checar na hora |
   | `claudeProfileId` e `claudeProfiles` | o padrão e a lista INTEIRA, só do Subir na ordem | perfil incompleto sai da lista | `candidatosDaConta`, `lib/engine/perfil-claude.js` |
   | `people` | o mapa INTEIRO (tela Time) | valor fora da taxonomia é descartado | `personProfileBlock`, `lib/engine/review-prompt.js` |
   | `jiraSites` | a lista INTEIRA (o front não manda) | site inválido ou repetido sai da lista | `lib/engine/jira.js` |
@@ -1197,6 +1198,18 @@ O contrato, lido do motor:
   as lê nem mostra): voltam em
   `ignoradas`. `aguardarCiParaAprovar` e `aguardarCiParaRevisar` saíram do motor em 17/11/2026 (o
   revisor nunca espera o CI) e também voltam em `ignoradas`.
+- **Economia de token** (24/12/2026, pedido do dono): o Switch do assunto Ritmo edita
+  `economiaDeToken`, desligada por padrão. Desligada, o Farol não segura revisão por economia:
+  revisa o PR em conflito com a base e relança a rodada de commit novo também no rascunho, e gasta
+  mais token. Ligada, o PR em conflito espera o autor resolver, o rascunho não recebe rodada nova
+  depois da primeira revisão e, depois de três rodadas atropeladas por commit novo, a espera sobe
+  para 30 minutos. A primeira revisão do rascunho sai nos dois estados, e a regra manual, o
+  automático desligado, o pedido retirado e o limite do plano valem nos dois. Salvar faz o motor
+  checar em seguida. A
+  chave é opcional na leitura (`ritmoDe`, `src/sistema/ritmo.ts`): o motor anterior a ela não a
+  manda, o assunto Ritmo abre do mesmo jeito e o Switch aparece desligado. Se esse motor receber
+  o pedido, a chave volta em `ignoradas` e a tela diz que ela não foi gravada. O Radar não
+  muda de texto.
 - **`reviewModel` aceita dois formatos** (`sanitizeModel`, `lib/parse.js`): um apelido do
   catálogo (`auto`, `best`, `opus`, `sonnet`, `fable`) ou um nome completo `claude-...`, só com
   letras minúsculas, dígitos e hífen. O seletor oferece só o catálogo que o motor manda, que

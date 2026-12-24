@@ -25,7 +25,8 @@ function engineBase() {
   Object.assign(e, {
     staleInfo: {}, headQuietoDesde: {}, reReviewLaunched: {}, decisions: { pending: [], resolved: [] },
     autoReviewParked: new Set(), parkedMotivos: {}, retryAfterNet: new Map(),
-    headlessQueue: [], activeReviews: new Map(), queue: [], config: {},
+    // a espera do conflito só vale com a economia de token ligada (24/12/2026)
+    headlessQueue: [], activeReviews: new Map(), queue: [], config: { economiaDeToken: true },
     accountForPr: () => 'revisora', autoReviewFor: () => true, tokenFor: () => 'tok',
     outrosRevisando: () => [], ghEnv: () => ({}), log: () => {},
     emit: () => {},
@@ -62,4 +63,16 @@ test('updatedAt novo e ainda CONFLICTING: a marca é regravada com o updatedAt n
   assert.equal(await seguraPorConflito(e, pr(U2), { agora: AGORA, ler: async () => 'CONFLICTING' }), true);
   assert.equal(e.esperaConflito[KEY].updatedAt, U2);
   assert.equal(explica(e, pr(U2)).motivo, 'conflito');
+});
+
+// Economia de token desligada (24/12/2026, pedido do dono): a marca gravada antes não segura o
+// round, e o gate assíncrono não segura nem regrava.
+test('economia desligada: a marca antiga não segura o round e o CONFLICTING não regrava', async () => {
+  const e = engineBase();
+  marcarConflito(e, KEY, H2, AGORA, U1);
+  e.config = {};
+  assert.equal(explica(e, pr(U1)).estado, 'relanca');
+  assert.equal(await seguraPorConflito(e, pr(U2), { agora: AGORA, ler: async () => 'CONFLICTING' }), false);
+  assert.equal(e.esperaConflito[KEY].updatedAt, U1, 'nada foi regravado');
+  assert.equal(explica(e, pr(U2)).estado, 'relanca');
 });

@@ -7,7 +7,7 @@
 //   padrões do time, pela mesma rota, só com `padroesRevisao`; uma regra por organização ou
 //   autor, pela mesma rota, com a operação pontual `regra-review`;
 // - a automação (modelo, esforço, paralelo, modo rápido) e o ritmo (intervalo, retomada,
-//   contestação) vão a POST /api/settings, cada um só com as chaves que a pessoa alterou;
+//   contestação, economia de token) vão a POST /api/settings, cada um só com as chaves que a pessoa alterou;
 // - Subir na ordem vai a POST /api/settings com o padrão e a lista de perfis remontada sem
 //   segredo (src/sistema/perfis.ts, o único lugar que monta `claudeProfiles`);
 // - Sair e Revogar vão a POST /api/auth/revoke.
@@ -44,7 +44,7 @@ export type AcaoDoSistema =
   // As chaves de automação que a pessoa alterou, e só elas. Nenhuma amplia o que o motor
   // publica: a espera do CI, cuja mudança ampliava, saiu da tela.
   | (Base & { tipo: 'automacao'; corpo: CorpoDaAutomacao })
-  // As chaves do ritmo que a pessoa alterou. Nenhuma muda o que o motor publica.
+  // As chaves do ritmo que a pessoa alterou. Só a economia de token muda quando a revisão sai.
   | (Base & { tipo: 'ritmo'; corpo: CorpoDoRitmo })
   // A ordem de uso dos perfis do Claude, com o perfil `perfil` (o id) um lugar acima.
   | (Base & { tipo: 'ordemDosPerfis'; perfil: string; corpo: CorpoDaOrdem })

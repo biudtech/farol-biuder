@@ -36,6 +36,17 @@ test('saneamento: os defaults que ligados só desligam com valor explícito', ()
   assert.equal(sanear('reviewFast', true, {}, {}), true);
 });
 
+// Economia de token (24/12/2026, pedido do dono): nasce desligada, é editável pela tela e só o
+// booleano true liga. Valor torto (texto, número) nunca liga uma trava que segura revisão.
+test('economiaDeToken: desligada por padrão, editável, e só true liga', () => {
+  assert.equal(defaults(1).economiaDeToken, false);
+  assert.equal(EDITAVEIS.has('economiaDeToken'), true);
+  assert.equal(sanear('economiaDeToken', undefined, {}, {}), false);
+  assert.equal(sanear('economiaDeToken', true, {}, {}), true);
+  assert.equal(sanear('economiaDeToken', false, {}, {}), false);
+  for (const torto of ['true', 1, 'sim', {}, [], null]) assert.equal(sanear('economiaDeToken', torto, { economiaDeToken: true }, {}), false, JSON.stringify(torto));
+});
+
 test('saneamento: valor inválido mantém o anterior, não derruba pro padrão', () => {
   // semântica de sempre: a tela mostra o que o engine aceitou no próximo estado
   const fns = {

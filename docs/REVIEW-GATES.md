@@ -63,7 +63,7 @@ indicação):
 | Achado técnico fora das linhas do PR | `lib/technical-review/divida-fora-das-linhas.js` |
 | Pedido de mudanças apoiado em estado que não vale | `estado-desmentido.js` |
 | Estacionamento e destrava por estado novo | `review.js`, `destrava.js`, `pendencia-commit-novo.js`, `head-novo.js` |
-| Espera do conflito com a base | `espera-conflito.js` |
+| Espera do conflito com a base (só com a economia de token ligada) | `espera-conflito.js`, `economia-de-token.js` |
 | Vigia da sessão e pedido de revisão retirado | `vigia-sessao.js`, `pedido-de-revisao.js` |
 | Label própria órfã e limpeza de labels | `label-propria-orfa.js`, `labels-a-tirar.js`, `relogio-da-label.js` |
 | Cancelamento da revisão | `cancelamento-revisao.js` |
@@ -322,14 +322,16 @@ só de estado do PR) não espera ninguém:
    antes da primeira e de 60 antes da segunda. A marca `semMesa` vai gravada na pendência; quem
    relança é o round automático, pela marca `stale_head` no mesmo head, como a busca da prova.
    Commit novo zera a conta. A rodada pedida que não roda em seis horas (`TETO_DA_RODADA_MS`, o
-   round segurado por rascunho, conflito ou falta de token) conta como esgotada;
+   round segurado por falta de token ou, com a economia de token ligada, por rascunho ou
+   conflito) conta como esgotada;
    Há também um teto CONJUNTO de sessões extras por PR e head (`TETO_CONJUNTO`, o mesmo das 6
    tentativas da busca da prova), somando as rodadas extras daqui e as da busca da prova e gravado
    no `decisions.json` (`sessoesExtras`): com motivos alternados, as duas recuperações não se
    relançam sem fim. O relançamento respeita o estacionamento por cancelamento e por label
    retirada: esses dois encerram sem postar e sem relançar;
 2. esgotado o limite, ou quando outra rodada não muda nada (diff acima do limite do GitHub, texto
-   recusado), o motor posta um COMMENT neutro, montado só por ele (`comentarioNeutro`): o que foi
+   recusado e, desde 24/12/2026, o PR em conflito com a base com a economia de token desligada,
+   que o COMMENT cita como causa), o motor posta um COMMENT neutro, montado só por ele (`comentarioNeutro`): o que foi
    revisado (o commit e quantos arquivos) e o que não deu para concluir, numa frase do motor, nunca
    texto do modelo. O COMMENT não aprova nem reprova: nunca sai APPROVE nem REQUEST_CHANGES sem
    admissibilidade. Ele passa pelo `postReview` como qualquer texto. Resolvido como
@@ -795,6 +797,7 @@ Depois de um review da conta, commit novo no PR abre rodada nova sem clique. Há
 As travas que seguram qualquer rodada automática estão em `travaDoRound`, e cada uma tem motivo
 nomeado para o card: PR em rascunho; revisão automática desligada para aquele PR (a conta, ou a
 regra por organização e autor); conta sem token; revisão estacionada; PR em conflito com a base.
+O rascunho e o conflito só seguram com a economia de token ligada (abaixo).
 
 Entre as travas e o relógio, `explicaReRound` ainda segura em três casos: retry pós-falha
 pendente para o PR (quem relança é o retry); pendência viva que não é `stale_head` (uma espera
@@ -803,12 +806,44 @@ relança no máximo uma vez.
 
 Depois disso vale o relógio: a rodada espera o head ficar quieto por
 `TEMPOS.HEAD_QUIETO_MS` (5 minutos), contra rajada de pushes, e depois de três rodadas presas
-seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos). Carimbo ausente espera um
+seguidas a espera passa a `TEMPOS.HEAD_QUIETO_LONGO_MS` (30 minutos), só com a economia de token
+ligada. Carimbo ausente espera um
 ciclo: falta de dado não dispara. O relógio conta de quando o motor viu o commit, não do push, e
 desde 23/12/2026 fica gravado em `head-quieto.json`: o reinício do motor não recomeça a espera.
 Com o aviso do GitHub configurado (`POST /api/webhook/github`,
 [`docs/CONFIGURATION.md`](CONFIGURATION.md#o-aviso-do-github)), o motor vê o commit na hora do
 push e roda o ciclo quando a espera vence, em vez de esperar o ciclo seguinte nas duas pontas.
+
+**Economia de token** (pedido do dono de 24/12/2026, `lib/engine/economia-de-token.js`). Em
+período de adaptação o Farol não segura revisão de PR pedido à conta por motivo de economia:
+revisa mesmo assim. A chave `economiaDeToken` nasce desligada e, desligada, caem só quatro
+travas: a espera do conflito com a base antes da sessão (`ligado`, `lib/engine/espera-conflito.js`:
+nada é lido nem marcado, e a marca antiga não segura a rodada, o Revisar tudo nem vai ao
+snapshot); o conflito que só a sessão declarou, que deixa de virar a pendência `conflito` sem
+parecer público (`esperaDeEstado`, `lib/engine/desfecho-da-revisao.js`); o rascunho em
+`travaDoRound`; e a espera longa das rodadas presas em `relogioDoRound`. Ligada, as quatro valem
+como antes.
+
+Com a economia desligada, o conflito que a sessão declarou e o GitHub confirma (`mergeable` igual a `CONFLICTING`; com `UNKNOWN` ou leitura que falha segue o desfecho sem mesa geral) é desfecho definitivo do desfecho sem mesa, com motivo próprio
+(`conflito_com_a_base`, em `DEFINITIVOS` de `lib/engine/desfecho-sem-mesa.js`): outra rodada no
+mesmo commit leria o mesmo conflito. Quem abriu o PR recebe, já na primeira rodada, um COMMENT
+neutro pelos portões de sempre, dizendo que o PR está em conflito com a base e que a revisão do código vem no commit que resolver o conflito; nenhuma rodada extra é armada nem
+contada. A pendência `conflito` que já estava gravada (de antes da chave, ou do tempo em que ela
+esteve ligada) é entregue pela varredura (`adotar`) com o mesmo motivo e recebe o mesmo COMMENT
+na varredura seguinte, sem sessão nova; com a chave ligada a varredura não toca nela. A nota do
+conflito no snapshot (`marcasParaFora`) só a economia esconde: `aguardarMergeavelParaRevisar:
+false` desliga a espera antes da sessão, e não a nota. Mudar a chave dispara um ciclo na hora; o
+pedido que chega com uma checagem em curso fica marcado e roda quando ela termina (`checkNow`,
+`server.js`).
+
+Nenhum portão de
+postagem lê a chave: o pedido de mudanças sustentado só pelo conflito continua sem sair, e o
+dedup por head, a âncora por head, a espera de head quieto de 5 minutos, o pedido de revisão
+retirado, a regra manual, o estacionamento, o limite do plano, o PR próprio, o PR fechado e os
+tetos de rodadas valem nos dois estados. Travado em `test/espera-conflito.test.js`,
+`test/espera-conflito-ciclo.test.js`, `test/decisao-sem-mesa.test.js`,
+`test/desfecho-sem-mesa.test.js`, `test/rereview-estado-novo.test.js`, `test/rereview.test.js`, `test/rereview-autonomo.test.js` e
+`test/economia-de-token.test.js`.
 
 A rodada relançada passa por tudo de novo: gate, dedup por head, política da conta.
 

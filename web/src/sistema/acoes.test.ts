@@ -61,7 +61,7 @@ describe('o pedido de cada ação do Sistema', () => {
     expect(pedidoDa(ordem())).toEqual({ rota: '/api/settings', corpo: { claudeProfileId: 'b', claudeProfiles: [{ id: 'b', label: 'B', kind: 'dir' }, { id: 'a', label: 'A', kind: 'apikey', baseUrl: '' }] } });
     // as chaves que a tela manda existem na tabela do motor e ele as aceita pela tela
     const tabela = raiz('lib/settings.js');
-    for (const chave of ['intervalSeconds', 'reReviewResume', 'autoPushback', 'reviewFast', 'claudeProfiles', 'claudeProfileId']) expect(tabela).toMatch(new RegExp(`key: '${chave}', def: [^,]+, ui: true`));
+    for (const chave of ['intervalSeconds', 'reReviewResume', 'autoPushback', 'economiaDeToken', 'reviewFast', 'claudeProfiles', 'claudeProfileId']) expect(tabela).toMatch(new RegExp(`key: '${chave}', def: [^,]+, ui: true`));
   });
 
   it('a revogação vai a auth/revoke com o id', () => {
