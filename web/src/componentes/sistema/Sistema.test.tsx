@@ -327,6 +327,9 @@ describe('Sistema: o menu e a rota', () => {
     await clicarEm(na(CLAUDE), /^Assinatura/);
     await clicarEm(na(CLAUDE), 'Refazer o login do perfil Assinatura');
     await assentar();
+    // o campo de nome do Adicionar perfil (28/12/2026) aberto junto: é texto comum, sem máscara
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    expect((na(CLAUDE).getByLabelText('Nome do perfil') as HTMLInputElement).type).toBe('text');
     const mascarados = camposMascarados().map((campo) => (campo.labels?.[0]?.textContent ?? ''));
     expect(mascarados.sort()).toEqual(['Código da página de login', 'Token de API do Atlassian']);
     // nenhum outro rótulo pede segredo. A única palavra da lista fora de campo digitável é a do
@@ -1218,6 +1221,151 @@ describe('Sistema: Claude', () => {
     await assentar();
     expect(na(CLAUDE).getByText(/O motor não tem perfil do Claude/)).toBeTruthy();
     expect(resumoDe(CLAUDE).textContent).toBe('Problema:Claudenenhum perfil');
+    // e dá para criar o primeiro daqui
+    expect(na(CLAUDE).getByRole('button', { name: 'Adicionar perfil' })).toBeTruthy();
+  });
+
+  // ---------- a conta em uso agora (28/12/2026) ----------
+  const emUso = () => na(CLAUDE).queryByRole('status', { name: 'Conta em uso agora' });
+  const comPerfis = (claudePerfis: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ ...BRUTO, ...extra, claudePerfis: { ...BRUTO.claudePerfis, ...claudePerfis } });
+
+  it('motor antigo, sem emUso: nenhuma frase de conta em uso e nenhum perfil marcado', async () => {
+    const t = montar();
+    await assentar();
+    expect(emUso()).toBeNull();
+    expect(secao(CLAUDE).textContent).not.toContain('Em uso agora');
+    expect(t.container.querySelector('[data-em-uso]')).toBeNull();
+  });
+
+  it('diz por qual conta as revisões saem e marca a linha dela com Em uso agora', async () => {
+    const t = montar({ bruto: comPerfis({ emUso: 'plano' }) });
+    await assentar();
+    expect(emUso()?.textContent).toBe('As revisões estão saindo pela conta Assinatura.');
+    expect(perfil('Assinatura').getByText('Em uso agora')).toBeTruthy();
+    expect(perfil('Chave').queryByText('Em uso agora')).toBeNull();
+    expect([...t.container.querySelectorAll('[data-em-uso="sim"]')]).toHaveLength(1);
+  });
+
+  it('com a troca, diz a conta que assumiu, a que está parada e até quando', async () => {
+    montar({ bruto: comPerfis({ emUso: 'api', limites: { plano: { ate: 1766000000000, estimado: false } } }) });
+    await assentar();
+    expect(emUso()?.textContent).toMatch(/^As revisões estão saindo pela conta Chave\.A conta Assinatura está no limite do plano até \d{2}\/\d{2}, \d{2}:\d{2} e volta sozinha\.$/);
+    expect(perfil('Chave').getByText('Em uso agora')).toBeTruthy();
+    expect(perfil('Assinatura').queryByText('Em uso agora')).toBeNull();
+    expect(perfil('Assinatura').getByText('No limite do plano')).toBeTruthy();
+  });
+
+  it('todas paradas, ou nenhuma utilizável: a frase diz, e ninguém leva a marca', async () => {
+    const t = montar({ bruto: comPerfis({ emUso: 'plano', limites: { plano: { ate: 1766000000000 }, api: { ate: 1766000900000 } } }) });
+    await assentar();
+    expect(emUso()?.textContent).toMatch(/^Todas as contas estão no limite do plano\. As revisões esperam e voltam sozinhas pela conta Assinatura em /);
+    expect(secao(CLAUDE).textContent).not.toContain('Em uso agora');
+    // a outra conta só sem login (o perfil recém-criado): não é "todas no limite", e a frase pede o login
+    await t.trocar(comPerfis({ emUso: 'api', limites: { api: { ate: 1766000000000 } } }, { doctor: SEM_LOGIN, config: { ...CONFIG, claudeProfileId: 'api' } }));
+    expect(emUso()?.textContent).toMatch(/^A conta Chave está no limite do plano até .*: as revisões esperam e voltam sozinhas por ela\.A conta Assinatura está sem login: faça o login dela para as revisões saírem por ela\.$/);
+    await t.trocar(comPerfis({ emUso: '' }));
+    expect(emUso()?.textContent).toBe('Nenhuma conta utilizável agora: as revisões não saem.');
+  });
+
+  // ---------- Adicionar perfil (28/12/2026) ----------
+  const SEM_LOGIN = { ...BRUTO.doctor, claudeAuth: [{ id: 'plano', label: 'Assinatura', ready: false, assinaturaMode: true }, BRUTO.doctor.claudeAuth[1]] };
+  const resultado = () => na(CLAUDE).getByRole('status', { name: 'Resultado do Adicionar perfil' }).textContent;
+
+  it('Adicionar perfil manda só o nome, e depois diz que o perfil entrou por último e pede o login', async () => {
+    const t = montar({ aoPostar: (rota) => (rota === '/api/claude/profile-add' ? corpo({ ok: true, ignoradas: [], id: 'perfil-0a1b2c3d', config: CONFIG }) : undefined) });
+    await assentar();
+    expect(na(CLAUDE).queryByLabelText('Nome do perfil')).toBeNull();
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    const campo = na(CLAUDE).getByLabelText('Nome do perfil') as HTMLInputElement;
+    expect(campo.maxLength).toBe(40);
+    expect(t.container.ownerDocument.activeElement).toBe(campo);
+    expect(na(CLAUDE).getByText(/Cria um perfil de assinatura, por último na ordem de uso/)).toBeTruthy();
+    mudar(campo, '  Conta   nova ');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    await assentar();
+    expect(t.envios()).toEqual([['/api/claude/profile-add', { label: 'Conta nova' }]]);
+    expect(resultado()).toBe('Perfil Conta nova criado, por último na ordem de uso. Abra o perfil na lista e faça o login: sem login ele não entra na troca.');
+    // o formulário fecha e o botão volta
+    expect(na(CLAUDE).queryByLabelText('Nome do perfil')).toBeNull();
+    expect(na(CLAUDE).getByRole('button', { name: 'Adicionar perfil' })).toBeTruthy();
+  });
+
+  it('nome vazio ou repetido não vira pedido; Cancelar fecha sem enviar', async () => {
+    const t = montar();
+    await assentar();
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    expect(resultado()).toBe('Erro: Dê um nome ao perfil.');
+    mudar(na(CLAUDE).getByLabelText('Nome do perfil'), 'assinatura');
+    expect(resultado()).toBe('');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    expect(resultado()).toBe('Erro: Já existe um perfil com esse nome.');
+    await clicarEm(na(CLAUDE), 'Cancelar');
+    expect(na(CLAUDE).queryByLabelText('Nome do perfil')).toBeNull();
+    expect(resultado()).toBe('');
+    expect(t.envios()).toEqual([]);
+  });
+
+  it('a recusa do motor e a falha de rede aparecem como erro, e o nome digitado fica', async () => {
+    let resposta: Resposta = corpo({ ok: false, code: 'limite_de_perfis', erro: 'o motor já tem 12 perfis' });
+    montar({ aoPostar: (rota) => (rota === '/api/claude/profile-add' ? resposta : undefined) });
+    await assentar();
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    mudar(na(CLAUDE).getByLabelText('Nome do perfil'), 'Outra');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    await assentar();
+    expect(resultado()).toBe('Erro: O motor já tem o máximo de perfis.');
+    resposta = REDE;
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    await assentar();
+    expect(resultado()).toMatch(/^Erro: /);
+    expect(resultado()).not.toContain('criado');
+    expect((na(CLAUDE).getByLabelText('Nome do perfil') as HTMLInputElement).value).toBe('Outra');
+  });
+
+  it('o erro de rede some ao digitar e ao cancelar, e a recusa devolve o foco ao campo', async () => {
+    const t = montar({ aoPostar: (rota) => (rota === '/api/claude/profile-add' ? REDE : undefined) });
+    await assentar();
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    const campo = () => na(CLAUDE).getByLabelText('Nome do perfil') as HTMLInputElement;
+    mudar(campo(), 'Outra');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    // com o pedido no ar o campo não é desabilitado (perderia o foco): fica só de leitura
+    expect(campo().disabled).toBe(false);
+    await assentar();
+    expect(resultado()).toMatch(/^Erro: /);
+    expect(t.container.ownerDocument.activeElement).toBe(campo());
+    mudar(campo(), 'Outra conta');
+    expect(resultado()).toBe('');
+    await clicarEm(na(CLAUDE), 'Adicionar');
+    await assentar();
+    expect(resultado()).toMatch(/^Erro: /);
+    await clicarEm(na(CLAUDE), 'Cancelar');
+    expect(resultado()).toBe('');
+    await clicarEm(na(CLAUDE), 'Adicionar perfil');
+    expect(resultado()).toBe('');
+  });
+
+  it('sem conexão o Adicionar perfil fica fechado e diz por quê', async () => {
+    montar({ conexao: 'reconectando' });
+    await assentar();
+    expect((na(CLAUDE).getByRole('button', { name: 'Adicionar perfil' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(na(CLAUDE).getByText(/^Adicionar perfil fechado: /)).toBeTruthy();
+  });
+
+  it('o perfil que ainda não tem login oferece Fazer login, e não Refazer', async () => {
+    montar({ bruto: { ...BRUTO, doctor: SEM_LOGIN } });
+    await assentar();
+    await abrir('Assinatura');
+    expect(perfil('Assinatura').getByRole('button', { name: 'Fazer o login do perfil Assinatura' }).textContent).toBe('Fazer login');
+    expect(perfil('Assinatura').queryByRole('button', { name: /Refazer/ })).toBeNull();
+  });
+
+  it('a conta da vez sem login: a frase avisa que nenhuma revisão sai, sem marcar a linha', async () => {
+    montar({ bruto: comPerfis({ emUso: 'plano' }, { doctor: SEM_LOGIN }) });
+    await assentar();
+    expect(emUso()?.textContent).toBe('A conta Assinatura é a da vez, mas está sem login: nenhuma revisão sai até o login ser feito.');
+    expect(secao(CLAUDE).textContent).not.toContain('Em uso agora');
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { aplicarEstadoInteiro } from '@/transporte/estado';
 import {
-  lerConfigDoSistema, lerContas, lerModelos, lerPerfisDoClaude, lerRevogacao, lerSaude,
+  lerConfigDoSistema, lerContas, lerModelos, lerPerfilAdicionado, lerPerfisDoClaude, lerRevogacao, lerSaude,
   lerSessoes, lerSitesDoJira, lerTesteDePerfil, lerTesteDoJira,
 } from './sistema';
 
@@ -230,6 +230,23 @@ describe('leitores do snapshot', () => {
       plano: { ate: 5, estimado: false, origem: 'uso', janela: 'Semana' },
     });
     expect(lerPerfisDoClaude(null, vi.fn())).toBeUndefined();
+  });
+
+  it('claudePerfis.emUso: o id da próxima sessão, vazio quando nenhum serve, ausente em motor antigo', () => {
+    expect(lerPerfisDoClaude({ problemas: [], uso: {}, emUso: 'plano' }, vi.fn())?.emUso).toBe('plano');
+    expect(lerPerfisDoClaude({ problemas: [], uso: {}, emUso: '' }, vi.fn())?.emUso).toBe('');
+    // motor antigo não manda a chave, e valor torto conta como ausente: a chave nem aparece
+    expect(lerPerfisDoClaude({ problemas: [], uso: {} }, vi.fn())).toEqual({ problemas: [], uso: {}, limites: {} });
+    expect(lerPerfisDoClaude({ problemas: [], uso: {}, emUso: 7 }, vi.fn())).toEqual({ problemas: [], uso: {}, limites: {} });
+  });
+
+  it('a resposta do Adicionar perfil: o aceite com o id, a recusa com o código e a frase, sem a config', () => {
+    expect(lerPerfilAdicionado({ ok: true, ignoradas: [], id: 'perfil-0a1b2c3d', config: { claudeProfiles: [{ id: 'k', apiKey: CHAVE_DA_ANTHROPIC }] } })).toEqual({ ok: true, id: 'perfil-0a1b2c3d' });
+    expect(lerPerfilAdicionado({ ok: true })).toEqual({ ok: true });
+    expect(lerPerfilAdicionado({ ok: false, code: 'nome_repetido', erro: 'já existe um perfil com esse nome' })).toEqual({ ok: false, code: 'nome_repetido', erro: 'já existe um perfil com esse nome' });
+    semNenhumSegredo(lerPerfilAdicionado({ ok: false, code: 'nao_gravado', erro: `falhou com ${TOKEN_DO_GITHUB}` }));
+    expect(lerPerfilAdicionado({ ok: 'sim' })).toBeNull();
+    expect(lerPerfilAdicionado([])).toBeNull();
   });
 
   it('jiraSites: o site sem id é descartado e contado', () => {

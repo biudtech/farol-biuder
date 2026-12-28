@@ -1159,7 +1159,7 @@ do `@media` do CSS), e `/sistema/<assunto>` mostra só o assunto, com o link Vol
 | Conta revisora | `ContaEPolitica.tsx` | `accounts` do snapshot; a política explicada em frase (`fraseDaPolitica`, `src/sistema/politica.ts`); as três regras fixas do motor, como texto | organizações e os quatro campos da política, por `POST /api/accounts/edit` |
 | Regras | `Regras.tsx` | `accounts[].reviewRules` (lido em `regras`, `src/contratos/sistema.ts`) | cria, troca o modo e remove uma regra por vez, por `POST /api/accounts/edit` com `tipo: "regra-review"` |
 | Padrões do time | `Padroes.tsx` | `accounts[].padroesRevisao` (lido em `padroes`, com o trecho em formato de credencial trocado) | o texto inteiro, por `POST /api/accounts/edit` com `campos.padroesRevisao` |
-| Claude | `PerfilDoClaude.tsx` (uma lista só: cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso` e `claudePerfis.limites`, `doctor.claudeAuth`, `modelos.claude` e `modelos.emUso` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Refazer login (`POST /api/claude/login-web/*`) |
+| Claude | `PerfilDoClaude.tsx` (uma lista só: o topo diz a conta em uso agora, e cada perfil mostra sem clique o uso do plano, a validade do login e o Subir na ordem), `AdicionarPerfil.tsx`, `LoginWeb.tsx` e `Automacao.tsx` (bloco Modelo e sessões) | `config.claudeProfiles` e `claudeProfileId`, `claudePerfis.uso`, `claudePerfis.limites` e `claudePerfis.emUso`, `doctor.claudeAuth`, `modelos.claude` e `modelos.emUso` | Subir na ordem (`claudeProfileId` e `claudeProfiles`), `parallelReviews`, `reviewModel`, `reviewEffort` e `reviewFast`, por `POST /api/settings`; Testar (`POST /api/claude/profile-test`); Adicionar perfil (`POST /api/claude/profile-add`); Fazer ou Refazer login (`POST /api/claude/login-web/*`) |
 | Jira | `Jira.tsx`, `CredencialDoJira.tsx` | `jiraSites` e, dos últimos cards lidos, `decisions.resolved` do snapshot | Testar (`POST /api/jira/test`) e Trocar credencial (`POST /api/jira/credential`) |
 | Ritmo | `Ritmo.tsx` | `config` do snapshot | `intervalSeconds`, `reReviewResume`, `autoPushback` e `economiaDeToken`, por `POST /api/settings` |
 | Sessões | `Sessoes.tsx` | `POST /api/auth/sessions` | Sair (a sessão deste navegador) e Revogar (as outras), por `POST /api/auth/revoke` |
@@ -1254,6 +1254,13 @@ O contrato, lido do motor:
   chave `doctor` ela lê só `claudeAuth` e `claudePerfilPronto`, para o assunto Claude.
   **`POST /api/claude/profile-test`** (`{ profileId }`) e **`POST /api/jira/test`**
   (`{ siteId }`) não gravam nada.
+- **Adicionar perfil** (28/12/2026): `POST /api/claude/profile-add` com `{ label }`, e só isso. O
+  motor gera o id, cria um perfil de assinatura (`kind: "dir"`) por último na ordem, não muda o
+  padrão nem os outros perfis e responde `{ ok: true, id, config }` ou `{ ok: false, code, erro }`
+  (`nome_vazio`, `nome_longo`, `nome_invalido`, `nome_repetido`, `limite_de_perfis`,
+  `nao_gravado`). A tela confere o nome antes (`recusaDoNome`, `src/sistema/perfis.ts`), lê da
+  resposta só o `ok` e a recusa (`lerPerfilAdicionado`) e espera a lista pelo snapshot. O perfil
+  nasce sem login: o botão dele diz "Fazer login" (`semLogin` do `LoginWeb`).
 - **O login da assinatura** (`lib/engine/login-web.js`): `POST /api/claude/login-web/start` com
   `{ profileId }` devolve `{ ok: true, loginId, url }` (o endereço da página de autorização da
   Anthropic) ou `{ ok: false, code, motivo, perfilAberto? }` (`sem-login` para perfil que não é de
@@ -1288,9 +1295,10 @@ Regras que valem para quem mexer nela:
     tela manda um motor de mentira que ecoa o token e confere que ele não está no DOM nem no
     store.
   São os dois únicos campos mascarados da tela, e nenhum outro rótulo pede segredo.
-- **Perfil por chave de API não tem Refazer login.** O login é só do perfil de assinatura
+- **Perfil por chave de API não tem Fazer nem Refazer login.** O login é só do perfil de assinatura
   (`kind: "dir"`); no de chave a tela diz, no lugar do botão, que a chave entra e muda só pela
-  API do motor. A tela não tem campo para a chave, não cria nem remove perfil.
+  API do motor. A tela não tem campo para a chave, não remove perfil e só cria perfil de
+  assinatura (Adicionar perfil, com um campo de nome que é texto comum).
 - **Subir na ordem é o único corpo com `claudeProfiles`** (`src/sistema/perfis.ts`). A ordem de
   uso é a do motor (`candidatosDaConta`): o padrão primeiro, depois a lista; a sessão usa o
   primeiro que não está no limite do plano. Subir troca o perfil com o de cima, e o primeiro vira
@@ -1372,7 +1380,7 @@ Regras que valem para quem mexer nela:
   resumo, e a página segura o fechar e o recarregar (`beforeunload`). Trocar de assunto não a
   perde; trocar de aba do Farol a descarta.
 - **Carregamentos por processo.** Salvar mostra "Salvando…"; Sair, "Saindo…"; Revogar,
-  "Revogando…"; Subir na ordem, "Subindo…"; Refazer login, "Abrindo o login…" e "Enviando o
+  "Revogando…"; Subir na ordem, "Subindo…"; Adicionar perfil, "Adicionando…"; Fazer ou Refazer login, "Abrindo o login…" e "Enviando o
   código…"; Trocar credencial, "Enviando…"; testar perfil e site, "Testando…".
 - **Acessibilidade.** Menu em `nav` com `aria-current="page"` no assunto aberto; cada assunto é
   uma região com o título `h2`, e os blocos de dentro, `h3`. O perfil do Claude abre num botão
@@ -1383,7 +1391,7 @@ Regras que valem para quem mexer nela:
   aceite vale a resposta do motor, não a lista: com `eraAtual: true` (ou o Sair) a tela chama
   `app.esquecerSessao('revogada')`, mesmo que a lista dissesse que a sessão era outra; sem ela,
   pede a lista de novo (`aoAceitar` de `useAcoes`).
-- **Só leitura.** Criar e remover perfil do Claude e a chave de API; o site do Jira (endereço,
+- **Só leitura.** Remover perfil do Claude, criar perfil de chave de API e a chave; o site do Jira (endereço,
   organizações e projetos); o login e o token do GitHub. As cinco chaves de rede não aparecem.
 
 ### Lacunas do contrato
@@ -1394,16 +1402,23 @@ Regras que valem para quem mexer nela:
   novo. O perfil do Claude tem essa trava (`recusaDoEndereco`); o Jira não. A correção é no
   motor, e sem ela editar o site por esta tela não é seguro: o "Editar site" do desenho não foi
   construído, e site novo entra pela API ou pelo arquivo.
-- **A chave de API e o perfil do Claude não têm tela.** Criar, trocar ou remover perfil e a chave
-  de API: `POST /api/settings` com `claudeProfiles` (a lista inteira; o de chave leva `apiKey`) e
+- **A chave de API e remover perfil do Claude não têm tela.** A tela só cria perfil de assinatura
+  (Adicionar perfil). Criar perfil de chave, trocar ou remover perfil e a chave de API: `POST /api/settings` com `claudeProfiles` (a lista inteira; o de chave leva `apiKey`) e
   `claudeProfileId`, por chamada direta à API (`docs/CONFIGURATION.md`). Tirar a credencial do
   Jira: `POST /api/jira/credential/remove` com `{ siteId }`, também só pela API.
 - **"Presente" não é "válido".** `tokenOk` e `doctor.ghAuth` dizem que o `gh` tem token, não
   que o GitHub o aceita. A chave de API só tem `temChave`. Validade de verdade só há para o login
   da assinatura (Testar e a validade lida pelo motor) e para a credencial do Jira (Testar a
   conexão).
-- **Qual perfil está em uso agora não vem no snapshot.** A troca no limite do plano é do motor
-  (`escolherPerfil`) e não sai para a tela: ela mostra a ordem de uso e o padrão. O que sai é o
+- **A conta em uso agora é a da próxima sessão** (28/12/2026). A troca no limite do plano e no
+  login recusado é do motor (`escolherPerfil`), que manda em `claudePerfis.emUso` o id do perfil
+  que a próxima sessão usa (`""` quando nenhum é utilizável; motor antigo não manda a chave, e a
+  tela fica sem a frase e sem a marca). `contaEmUso` (`src/sistema/painel-do-plano.ts`) monta a
+  frase do topo do grupo ("As revisões estão saindo pela conta X.") e, dos `limites` dos perfis
+  acima na ordem, por que eles estão parados e até quando; a linha do perfil ganha o chip "Em uso
+  agora". Com todos parados, ou com a conta da vez sem login, a frase diz isso e ninguém leva a
+  marca. Uma sessão já aberta pode estar em outro perfil, e o e-mail da conta não vem no
+  snapshot (só no Testar). Dos limites sai também o
   perfil no limite (`claudePerfis.limites`, `limitesParaTela`): a linha ganha o chip "No limite
   do plano" e, aberta, diz até quando; quando a fila parou pelo uso lido antes da sessão
   (`origem: "uso"`), diz também a janela que estava em 100%.

@@ -7,7 +7,7 @@
 //   tela não mostra mais a saúde do motor nem a rede (decisão do dono), e o diagnóstico fica na
 //   API do motor (GET /api/doctor e GET /api/diagnostics), que a tela não chama;
 // - das rotas: POST /api/auth/sessions e /api/auth/revoke (lib/local-auth/acesso.js),
-//   POST /api/claude/profile-test e /api/jira/test, e as
+//   POST /api/claude/profile-test, /api/claude/profile-add e /api/jira/test, e as
 //   respostas do login da assinatura (POST /api/claude/login-web/*, lib/engine/login-web.js) e
 //   da troca da credencial do Jira (POST /api/jira/credential).
 //
@@ -339,6 +339,9 @@ export interface PerfisDoClaude {
   uso: Record<string, UsoDoPlano>;
   // o leitor sempre devolve; opcional para quem monta o objeto à mão (os testes)
   limites?: Record<string, LimiteDoPerfil>;
+  // o id do perfil que a próxima sessão usa (resolveClaudeAuth, server.js); '' quando nenhum é
+  // utilizável. Motor antigo não manda a chave: a tela fica sem a frase da conta em uso.
+  emUso?: string;
 }
 
 const lerJanela: LeitorDeItem<JanelaDoPlano> = (v) => {
@@ -386,8 +389,18 @@ export const lerPerfisDoClaude: Leitor<PerfisDoClaude> = (valor) => {
     const lido = lerLimite(bruto);
     if (lido) limites.push([id, lido]);
   }
-  return { problemas: lerItens(valor.problemas, lerProblema)?.itens ?? [], uso: Object.fromEntries(uso), limites: Object.fromEntries(limites) };
+  return semAusentes({ problemas: lerItens(valor.problemas, lerProblema)?.itens ?? [], uso: Object.fromEntries(uso), limites: Object.fromEntries(limites), emUso: campo(valor.emUso, ehTexto) });
 };
+
+// A resposta de POST /api/claude/profile-add: `{ ok: true, id }` ou a recusa
+// `{ ok: false, code, erro }`. A config que vem junto não é lida: a lista chega pelo snapshot.
+export type PerfilAdicionado = { ok: true; id?: string } | { ok: false; code?: string; erro?: string };
+
+export function lerPerfilAdicionado(bruto: unknown): PerfilAdicionado | null {
+  if (!ehObjeto(bruto) || !ehBooleano(bruto.ok)) return null;
+  if (bruto.ok) return semAusentes({ ok: true as const, id: campo(bruto.id, ehTexto) });
+  return semAusentes({ ok: false as const, code: campo(bruto.code, ehTexto), erro: mensagemSegura(bruto.erro) || undefined });
+}
 
 // ---------- `jiraSites`: os sites do Jira ----------
 

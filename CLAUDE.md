@@ -124,7 +124,7 @@ Recebem o engine como contexto. Os que decidem postagem estão na seção do inv
 | Achados e rodadas | `review-findings.js`, `review-findings-contract.js`, `review-rounds.js`, `review-round-store.js`, `trecho-do-achado.js` (o trecho do diff de cada achado, lido no desfecho e gravado nas provas), `review-criteria.js`, `review-consistency.js`, `heranca-de-producao.js`, `estado-desmentido.js` |
 | Fila, sinais e labels | `checagem-em-curso.js` (a contagem das organizações do ciclo de monitoramento, a chave `checagem` do snapshot), `gh-queries.js`, `skip-review.js` (quem mais revisa o PR, só como informação, e o gate do automático, que hoje só pergunta pelo pedido de revisão), `segurado-por-gente.js` (o registro do PR segurado pelo pedido retirado), `de-fora.js` (a projeção `deFora` e `emRetentativa` do snapshot), `pedido-de-revisao.js`, `review-scope.js` (regras por organização e autor), `vigia-sessao.js`, `label-tardia.js`, `labels-a-tirar.js`, `label-propria-orfa.js`, `relogio-da-label.js`, `espera-conflito.js`, `economia-de-token.js` (a chave `economiaDeToken`, de 24/12/2026: desligada, que é o padrão, o motor não segura a revisão por conflito com a base, rascunho, espera de head quieto nem espera longa), `checks-exigidos.js`, `baseline.js`, `vistos-reconciliacao.js` |
 | Re-revisão e retomada | `rereview-stale.js`, `rereview-ancora.js`, `head-novo.js`, `destrava.js`, `pendencia-commit-novo.js`, `webhook-github.js` (o aviso do GitHub que adianta o ciclo), `review-retry.js`, `retry-da-revisao.js`, `retomada-duravel.js`, `retomada-varredura.js`, `cancelamento-revisao.js` |
-| Conta e Claude | `contas-config.js` (a política da conta e a edição por operação), `perfil-claude.js`, `pasta-do-perfil.js`, `perfil-assinatura.js`, `chave-do-perfil.js`, `login-web.js`, `uso-do-plano.js`, `uso-antes-da-sessao.js` (o `/usage` conferido antes da sessão automática: janela que barra o modelo em 100% registra o limite até o reset), `limite-plano.js` (o limite do plano por perfil e a troca de perfil no limite, `escolherPerfil`), `provedores.js`, `model-router.js`, `versao-claude.js` |
+| Conta e Claude | `contas-config.js` (a política da conta e a edição por operação), `perfil-claude.js`, `pasta-do-perfil.js`, `perfil-assinatura.js`, `chave-do-perfil.js`, `adicionar-perfil.js` (o perfil de assinatura criado pela tela, só acréscimo), `login-web.js`, `uso-do-plano.js`, `uso-antes-da-sessao.js` (o `/usage` conferido antes da sessão automática: janela que barra o modelo em 100% registra o limite até o reset), `limite-plano.js` (o limite do plano por perfil e a troca de perfil no limite, `escolherPerfil`), `provedores.js`, `model-router.js`, `versao-claude.js` |
 | Consumo | `usage.js` (fonte única do que a tela de consumo mostra), `usage-diario.js` (o diário de sessões no banco da telemetria, ou no `usage-sessions.json` quando o banco não abriu), `usage-diario-banco.js` (o lado do banco: o cache da atividade e da auditoria e a leitura que não lança), `telemetria-pendentes.js` (a fila do que o banco recusou), `telemetria-do-motor.js` (a leitura no construtor, a abertura e a importação do consumo e do histórico no `start()`, por `iniciarTelemetria`, e o fechamento), `usage-accounting.js` (a conta por modelo e o cursor das retomadas), `uso-parcial.js`, `usage-tentativas.js`, `usage-series.js`, `usage-activity.js`, `consumo-das-sessoes.js` (o autor e a decisão de cada sessão em `GET /api/usage`, e o CSV), `gatilho-da-sessao.js` (por que a sessão rodou), `usage-desfechos.js`, `snapshot-usage.js` (a projeção que vai no snapshot), `falhas.js`, `ocorrencias-da-revisao.js` (desde 24/11/2026, a revisão que terminou sem publicar e sem decisão: o registro durável com o motivo e a origem, uma linha INFO no `farol.log` quando o evento ainda não tinha linha própria, e a leitura que vai em `ocorrencias` de `GET /api/usage`; quem registra são `estado-antes-da-fila.js` (o PR fechado antes da fila), a recusa na boca, a conferência antes de abrir a sessão e o vigia, o `estacionar`, a queda da sessão e a retentativa que não volta). Só mede: não há teto de gasto, e o consumo não barra revisão (decisão de 16/11/2026, `test/sem-teto-de-gasto.test.js`) |
 | Histórico | `historico-decisoes.js` (o histórico das resolvidas atrás de uma interface só: no banco da telemetria ou no `resolved` do `decisions.json`, com o cache do recorte leve e a fila do que o banco recusou; todo leitor e escritor do histórico passa por aqui), `historico-na-subida.js` (a abertura, a importação, a cópia e a marca na subida, separadas do consumo), `busca-do-historico.js` (a definição da busca e dos filtros, que o SQL também usa), `snapshot-decisions.js` (as 30 resolvidas mais recentes que vão no snapshot), `historico-paginado.js` (a consulta paginada de `GET /api/decisions`), `detalhe-da-decisao.js` (o detalhe de `GET /api/decision`, com os checks do head, a execução, os critérios do card, os achados, as rodadas e o tamanho do PR), `historico-csv.js` (o recorte em CSV de `GET /api/decisions?formato=csv`), `criterios-do-card.js` (a conferência do campo opcional `criteriosDoCard` do envelope, que só informa a tela), `numeros-do-time.js` (os números de 30 dias por autor de `GET /api/team`) |
 | Resto | `jira.js` (compõe `lib/jira/`), `pushback.js` (contestação do autor), `padroes-do-time.js`, `diagnostico.js`, `saude-do-motor.js` (no ar desde, commit, disco e telemetria, no `doctor`), `limite-gh.js`, `orcamento-busca.js`, `saida-ordenada.js`, `guardas-da-sessao.js`, `estado-do-boot.js` (o que o boot ajusta no estado gravado) |
@@ -443,7 +443,7 @@ instalação nova e sobe, menos com `FAROL_INSTANCIA_HOSPEDADA=1`, que a imagem 
 liga: ali ausente é o volume que não montou, e o motor também não sobe
 (`lib/instancia-hospedada.js`, [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md#variáveis-de-ambiente)).
 
-Toda rota de `/api` está classificada em `lib/local-auth/inventario.js` (33 caminhos; quatro
+Toda rota de `/api` está classificada em `lib/local-auth/inventario.js` (34 caminhos; quatro
 públicos, cada um só no método dele: o pareamento, o status da autenticação, a saúde e o aviso
 do GitHub), e rota
 nova sem classe reprova em `test/local-auth-inventario.test.js`. O estado inteiro sai em `GET /api/state` e, por
@@ -494,7 +494,7 @@ As rotas, todas em `lib/http-server.js`:
 | Método | Rotas |
 |---|---|
 | `GET` | `/api/health`, `/api/auth/status`, `/api/state`, `/api/events` (SSE), `/api/decision`, `/api/decisions`, `/api/team`, `/api/usage`, `/api/log`, `/api/log/triage`, `/api/diagnostics`, `/api/doctor` |
-| `POST` | `/api/webhook/github`, `/api/auth/pair`, `/api/auth/sessions`, `/api/auth/revoke`, `/api/check`, `/api/review`, `/api/cancel`, `/api/decide`, `/api/ignore`, `/api/restore`, `/api/pushback`, `/api/settings`, `/api/accounts/edit`, `/api/team/remove`, `/api/claude/profile-test`, `/api/claude/login-web/start`, `/api/claude/login-web/code`, `/api/claude/login-web/cancel`, `/api/jira/credential`, `/api/jira/credential/remove`, `/api/jira/test` |
+| `POST` | `/api/webhook/github`, `/api/auth/pair`, `/api/auth/sessions`, `/api/auth/revoke`, `/api/check`, `/api/review`, `/api/cancel`, `/api/decide`, `/api/ignore`, `/api/restore`, `/api/pushback`, `/api/settings`, `/api/accounts/edit`, `/api/team/remove`, `/api/claude/profile-test`, `/api/claude/profile-add`, `/api/claude/login-web/start`, `/api/claude/login-web/code`, `/api/claude/login-web/cancel`, `/api/jira/credential`, `/api/jira/credential/remove`, `/api/jira/test` |
 
 `POST /api/decide` (o clique da mesa antiga) continua na rota, sem tela que a chame e sem
 pendência que espere por ela: tirá-la exigiria apagar os casos de clique dos testes de portão,
@@ -505,8 +505,11 @@ Nem toda rota tem tela. O front lê o estado pelo SSE e só chama `GET /api/stat
 também a `tools/diagnosticar-legados.js` e a quem consulta à mão) para reler `config.people` logo
 antes de gravar um perfil ou uma pessoa nova, para o corpo de `people` sair do mapa atual do motor e
 não apagar o que outra aba gravou. Não usa `GET /api/log`, `GET /api/log/triage` nem
-`POST /api/jira/credential/remove`, e não cria nem remove perfil do Claude: a chave de API entra
-por chamada direta à API (com o Bearer do pareamento e `x-farol: 1`). Desde 19/11/2026
+`POST /api/jira/credential/remove`. Do perfil do Claude, desde 28/12/2026 a tela cria o de
+assinatura (`POST /api/claude/profile-add`, que só acrescenta: do corpo sai o nome, e o id nasce
+no motor) e mostra qual perfil a próxima sessão usa (`claudePerfis.emUso` no snapshot); não remove
+perfil nem cria o de chave: a chave de API entra por chamada direta à API (com o Bearer do
+pareamento e `x-farol: 1`). Desde 19/11/2026
 (redesenho, lote 6, decisão 3 do desenho) o Sistema faz pela tela o login da assinatura (as três
 de `POST /api/claude/login-web/*`, só no perfil de assinatura) e a troca da credencial do Jira
 (`POST /api/jira/credential`): o token e o código ficam em campo mascarado fora do estado da
@@ -520,7 +523,7 @@ Das preferências de `POST /api/settings`, o front edita `parallelReviews`, `rev
 `economiaDeToken` (24/12/2026; mudar a chave dispara um ciclo na hora) e `people`, e
 manda `claudeProfileId` com `claudeProfiles` só no Subir na ordem dos perfis (a lista remontada
 sem chave nem pasta, que o motor repõe por `patchDaTela`). Só mudam pela API ou pelo arquivo:
-`jiraSites`, criar e remover perfil do Claude, `globalParallelReviews` e `debugSpawns`. `soundEnabled`, `theme` e `autostart`, da tela antiga, e
+`jiraSites`, criar perfil de chave de API e remover perfil do Claude, `globalParallelReviews` e `debugSpawns`. `soundEnabled`, `theme` e `autostart`, da tela antiga, e
 `aguardarCiParaAprovar` e `aguardarCiParaRevisar`, que saíram em 17/11/2026 (o revisor nunca
 espera o CI), não estão na tabela: voltam em `ignoradas`, e num `config.json` antigo são
 descartadas na carga (`test/preferencias-sem-leitor.test.js`).

@@ -1,6 +1,7 @@
 'use client';
 
-// Refazer login de um perfil de assinatura, pelo fluxo do motor (src/sistema/login-web.ts). O
+// Fazer login (perfil que ainda não tem) ou Refazer login de um perfil de assinatura, pelo fluxo
+// do motor (src/sistema/login-web.ts). O
 // código colado é credencial de uso único: o campo não é controlado pelo React (o valor não entra
 // em estado nenhum), é lido só na hora do envio e limpo antes de o pedido sair, dê certo ou não.
 // Depois do código o motor encerra o login de qualquer jeito: falhou, é começar de novo.
@@ -35,9 +36,11 @@ interface Props {
   impedimento: string | null;
   // como a tela chama o perfil de um id (o do login aberto pode ser de outro perfil)
   nomeDoPerfil?(id: string): string;
+  // o perfil ainda não tem login: o botão diz Fazer login no lugar de Refazer login
+  semLogin?: boolean;
 }
 
-export function LoginWeb({ cliente, profileId, nome, impedimento, nomeDoPerfil }: Props) {
+export function LoginWeb({ cliente, profileId, nome, impedimento, nomeDoPerfil, semLogin }: Props) {
   const [estado, setEstado] = useState<Estado>({ fase: 'parado' });
   const [mensagem, setMensagem] = useState<Mensagem | null>(null);
   const [perguntando, setPerguntando] = useState(false);
@@ -129,10 +132,10 @@ export function LoginWeb({ cliente, profileId, nome, impedimento, nomeDoPerfil }
             pequeno
             disabled={impedimento !== null || estado.fase === 'cancelando'}
             ocupado={estado.fase === 'abrindo' ? 'Abrindo o login…' : false}
-            aria-label={`Refazer o login do perfil ${nome}`}
+            aria-label={`${semLogin ? 'Fazer' : 'Refazer'} o login do perfil ${nome}`}
             onClick={() => { void abrir(); }}
           >
-            Refazer login
+            {semLogin ? 'Fazer login' : 'Refazer login'}
           </Botao>
           {outroLogin !== undefined && !perguntando ? (
             <Botao

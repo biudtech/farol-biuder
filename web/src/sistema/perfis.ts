@@ -7,7 +7,8 @@
 //
 // Subir na ordem troca o perfil de lugar com o de cima. O motor só conhece a ordem pela lista
 // inteira (`claudeProfiles`) e pelo padrão (`claudeProfileId`), e POST /api/settings troca a lista
-// inteira. Por isso este é o ÚNICO lugar da tela que monta `claudeProfiles`, e o corpo leva só
+// inteira. Por isso este é o ÚNICO lugar da tela que monta `claudeProfiles` (o Adicionar perfil
+// manda só `{ label }`, e quem acrescenta à lista é o motor), e o corpo leva só
 // `id`, `label`, `kind` e, no perfil de chave, `baseUrl`: nunca a chave (que a tela não tem) nem
 // a pasta. O motor repõe as duas que já guardava (patchDaTela, lib/engine/chave-do-perfil.js) e
 // recusa o salvar que mudaria o endereço de uma chave sem a chave de novo (recusaDoEndereco).
@@ -82,3 +83,36 @@ export function diferencaDaOrdem(corpo: CorpoDaOrdem, gravado: ConfigDoSistema):
 }
 
 export const nomeDoPerfil = (perfil: Pick<PerfilDoClaude, 'id' | 'label'>): string => perfil.label || perfil.id;
+
+// Adicionar perfil: a tela manda só o nome, e o motor cria um perfil de assinatura por último na
+// ordem (POST /api/claude/profile-add). As regras do nome espelham as do motor, para o pedido
+// que ele recusaria nem sair.
+export const ROTA_DE_ADICIONAR_PERFIL = '/api/claude/profile-add';
+export const TETO_DO_NOME_DO_PERFIL = 40;
+
+const FRASE_DA_RECUSA: Record<string, string> = {
+  nome_vazio: 'Dê um nome ao perfil.',
+  nome_longo: `O nome passa de ${TETO_DO_NOME_DO_PERFIL} caracteres.`,
+  nome_invalido: 'O nome tem caractere que o motor não aceita.',
+  nome_repetido: 'Já existe um perfil com esse nome.',
+  limite_de_perfis: 'O motor já tem o máximo de perfis.',
+  nao_gravado: 'O motor não gravou o perfil.',
+};
+
+export const nomeLimpo = (nome: string): string => nome.trim().replace(/\s+/g, ' ');
+
+// Por que o nome não serve, ou null quando serve.
+export function recusaDoNome(nome: string, config: ConfigDoSistema | undefined): string | null {
+  const limpo = nomeLimpo(nome);
+  const caixa = limpo.toLowerCase();
+  let code = '';
+  if (!limpo) code = 'nome_vazio';
+  else if (limpo.length > TETO_DO_NOME_DO_PERFIL) code = 'nome_longo';
+  else if ((config?.claudeProfiles ?? []).some((p) => nomeDoPerfil(p).toLowerCase() === caixa)) code = 'nome_repetido';
+  return code ? FRASE_DA_RECUSA[code] ?? null : null;
+}
+
+// A frase da recusa do motor: a do código, senão a que ele mandou.
+export function fraseDaRecusaDeAdicionar(code: string | undefined, erro: string | undefined): string {
+  return (code && Object.hasOwn(FRASE_DA_RECUSA, code) ? FRASE_DA_RECUSA[code] : erro) || 'O motor recusou o perfil e não disse o motivo.';
+}

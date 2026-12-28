@@ -4,13 +4,18 @@
 // (src/sistema/perfis.ts). Cada perfil mostra sem clique o uso do plano, a validade do login
 // (src/sistema/painel-do-plano.ts) e o Subir na ordem; o resto fica no detalhe,
 // cada um fechado numa linha com a posição, o nome, o tipo e o estado, e aberto num clique com o
-// uso do plano, a validade do login, qual é o padrão e as ações: Testar, Refazer login (só o de
-// assinatura, pelo fluxo login-web do motor) e Subir na ordem. O perfil por chave de API não tem
-// login: a chave entra e muda só pela API do motor, e a tela diz isso no lugar do botão.
+// uso do plano, a validade do login, qual é o padrão e as ações: Testar, Fazer ou Refazer login
+// (só o de assinatura, pelo fluxo login-web do motor) e Subir na ordem. O perfil por chave de API
+// não tem login: a chave entra e muda só pela API do motor, e a tela diz isso no lugar do botão.
+//
+// Pedido do dono de 28/12/2026: o topo do grupo diz por qual conta as revisões estão saindo
+// agora e por que as de cima estão paradas (contaEmUso, src/sistema/painel-do-plano.ts), a linha
+// dessa conta leva a marca "Em uso agora", e o pé do grupo cria perfil de assinatura
+// (AdicionarPerfil.tsx).
 //
 // Decisão de 16/11/2026: o revisor não trava por gasto. O motor não tem teto, e a tela não
-// mostra, não edita nem avisa teto. Esta tela não cria nem remove perfil, e não tem campo para
-// a chave de API.
+// mostra, não edita nem avisa teto. Esta tela não remove perfil, não cria perfil de chave de
+// API e não tem campo para a chave.
 import { Users } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Botao, Chip, SetaDeAbrir, ui, type Tom } from '@/componentes/ui';
@@ -18,11 +23,12 @@ import { lerTesteDePerfil, type CampoDoTeste, type ConfigDoSistema, type PerfilD
 import type { Acao } from '@/radar/acoes';
 import { dataHora } from '@/radar/formato';
 import { SO_PELA_API, entraPorLogin } from '@/sistema/login-web';
-import { linhasDoPainel, type LinhaDoPainel } from '@/sistema/painel-do-plano';
+import { contaEmUso, linhasDoPainel, type LinhaDoPainel } from '@/sistema/painel-do-plano';
 import { corpoDeSubir, idDoPadrao, impedimentoDaOrdem, nomeDoPerfil, ordemDeUso } from '@/sistema/perfis';
 import type { Cliente } from '@/transporte/cliente';
 import type { ControleDeAcoes } from '../radar/useAcoes';
 import { AcaoComPergunta } from './AcaoComPergunta';
+import { AdicionarPerfil } from './AdicionarPerfil';
 import { Explicacao, Grupo } from './Ajustes';
 import { Par } from './Formulario';
 import { LoginWeb } from './LoginWeb';
@@ -122,6 +128,8 @@ interface PropsDoPerfil {
   linha: LinhaDoPainel | undefined;
   posicao: number;
   padrao: boolean;
+  // é por este perfil que a próxima sessão sai
+  emUso: boolean;
   pronto: boolean | undefined;
   uso: UsoDoPlano | undefined;
   limite?: LimiteDoPerfil;
@@ -134,7 +142,7 @@ interface PropsDoPerfil {
   nomeDoOutro(id: string): string;
 }
 
-function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cliente, controle, subir, impedimentoDaOrdem: semOrdem, impedimento, nomeDoOutro }: PropsDoPerfil) {
+function LinhaDoPerfil({ perfil, linha, posicao, padrao, emUso, pronto, uso, limite, cliente, controle, subir, impedimentoDaOrdem: semOrdem, impedimento, nomeDoOutro }: PropsDoPerfil) {
   const [aberto, setAberto] = useState(false);
   const teste = useChamada<TesteDePerfil>();
   const idDoDetalhe = useId();
@@ -144,7 +152,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
   const parada = textoDoLimite(limite);
 
   return (
-    <li className={estilos.perfil} data-padrao={padrao ? 'sim' : undefined}>
+    <li className={estilos.perfil} data-padrao={padrao ? 'sim' : undefined} data-em-uso={emUso ? 'sim' : undefined}>
       <h3 className={estilos.cabecaDoPerfil}>
         <button type="button" className={estilos.abreOPerfil} aria-expanded={aberto} aria-controls={idDoDetalhe} onClick={() => setAberto((antes) => !antes)}>
           <span className={estilos.posicao} aria-hidden="true">{posicao}</span>
@@ -152,6 +160,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
             <span className={estilos.nome}>{nome}</span>
             <span className={ui.mini}>{TIPO[perfil.kind ?? ''] ?? 'Tipo que esta tela não conhece'}{padrao ? ' · perfil padrão' : ''}</span>
           </span>
+          {emUso ? <Chip pequeno tom="ok">Em uso agora</Chip> : null}
           <Chip pequeno tom={estado.tom}>{estado.texto}</Chip>
           <SetaDeAbrir />
         </button>
@@ -209,7 +218,7 @@ function LinhaDoPerfil({ perfil, linha, posicao, padrao, pronto, uso, limite, cl
         </div>
 
         {entraPorLogin(perfil.kind) ? (
-          <LoginWeb cliente={cliente} profileId={perfil.id} nome={nome} impedimento={impedimento} nomeDoPerfil={nomeDoOutro} />
+          <LoginWeb cliente={cliente} profileId={perfil.id} nome={nome} impedimento={impedimento} nomeDoPerfil={nomeDoOutro} semLogin={pronto === false} />
         ) : (
           <p className={ui.mini}>{SO_PELA_API}</p>
         )}
@@ -245,6 +254,7 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
   };
 
   const painel = linhasDoPainel(config, perfis);
+  const uso = contaEmUso(config, perfis, (id) => saude?.claudeAuth.find((p) => p.id === id)?.ready === false);
 
   return (
     <>
@@ -254,10 +264,16 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
         </p>
       ) : null}
       {!lista ? <p className={ui.nota}>Atenção: o motor não mandou a lista de perfis do Claude a esta tela.</p> : null}
-      {lista && !lista.length ? <p className={ui.vazio}>O motor não tem perfil do Claude: nenhuma sessão de revisão abre até um perfil ser criado no motor, pela API.</p> : null}
+      {lista && !lista.length ? <p className={ui.vazio}>O motor não tem perfil do Claude: nenhuma sessão de revisão abre até existir um perfil com login. Crie o primeiro em Adicionar perfil, logo abaixo.</p> : null}
       {lista?.length && !padrao ? <p className={ui.nota}>Nenhum perfil padrão: a sessão começa pelo primeiro utilizável.</p> : null}
-      {ordem.length ? (
-        <Grupo titulo="Perfis, na ordem de uso" icone={<Users aria-hidden="true" focusable="false" />} explicacao="O motor começa pelo primeiro perfil fora do limite do plano e, no limite, passa sozinho para o próximo. Criar ou remover perfil e trocar a chave de API são só pela API do motor.">
+      {lista ? (
+        <Grupo titulo="Perfis, na ordem de uso" icone={<Users aria-hidden="true" focusable="false" />} explicacao="O motor começa pelo primeiro perfil fora do limite do plano e, no limite ou com o login recusado, passa sozinho para o próximo; o topo diz por qual conta as revisões estão saindo agora. Adicionar perfil cria um perfil de assinatura, por último na ordem. Remover perfil, criar perfil de chave de API e trocar a chave são só pela API do motor.">
+        {uso ? (
+          <div className={estilos.contaEmUso} role="status" aria-label="Conta em uso agora">
+            {uso.frases.map((frase, i) => <p key={frase} className={i > 0 ? ui.mini : uso.tom === 'ruim' ? ui.erro : undefined}>{frase}</p>)}
+          </div>
+        ) : null}
+        {ordem.length ? (
         <ol className={estilos.perfis} aria-label="Perfis do Claude, na ordem de uso">
           {ordem.map((perfil, i) => (
             <LinhaDoPerfil
@@ -266,6 +282,7 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
               linha={painel.find((l) => l.id === perfil.id)}
               posicao={i + 1}
               padrao={padrao === perfil.id}
+              emUso={uso?.id === perfil.id}
               pronto={saude?.claudeAuth.find((p) => p.id === perfil.id)?.ready}
               uso={perfis && Object.hasOwn(perfis.uso, perfil.id) ? perfis.uso[perfil.id] : undefined}
               limite={perfis?.limites && Object.hasOwn(perfis.limites, perfil.id) ? perfis.limites[perfil.id] : undefined}
@@ -278,6 +295,8 @@ export function PerfilDoClaude({ cliente, config, perfis, saude, controle, imped
             />
           ))}
         </ol>
+        ) : null}
+        <AdicionarPerfil cliente={cliente} config={config} impedimento={impedimento} />
         </Grupo>
       ) : null}
     </>

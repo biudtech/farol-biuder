@@ -68,6 +68,7 @@ o front já usa, e `mock.test.ts` passa cada fixture por ele, sem descarte.
 | `POST /api/settings` | `{ ok: true, config, ignoradas? }` com a config gravada | `lerRespostaDeAcao` |
 | `POST /api/auth/sessions`, `/api/auth/revoke` | `sessoesPareadas()`; `{ ok, eraAtual }` ou `sessao_inexistente` | `lerSessoes`, `lerRevogacao` (`contratos/sistema.ts`) |
 | `POST /api/claude/profile-test` | os cinco campos do teste | `lerTesteDePerfil` |
+| `POST /api/claude/profile-add` | acrescenta o perfil de assinatura por último, sem login; recusa nome vazio e repetido | `lerPerfilAdicionado` |
 | `POST /api/claude/login-web/start`, `/code`, `/cancel` | login aberto, concluído e cancelado | `lerInicioDoLogin`, `lerFimDoLogin`, `lerCancelamentoDoLogin` |
 | `POST /api/jira/test`, `/api/jira/credential` | `{ ok: true, quem }`; `{ ok: true }` | `lerTesteDoJira`, `lerGravacaoDaCredencial` |
 
