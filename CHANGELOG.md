@@ -7,6 +7,16 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.14 (28/12/2026)
+
+O teto de revisões ao mesmo tempo sobe para 24.
+
+### Sistema
+
+- **Até 24 revisões ao mesmo tempo:** o campo "Revisões ao mesmo tempo" passa a aceitar de 1 a 24
+  (era até 16). O valor em uso não muda sozinho. Medido em 28/12 com 12 em paralelo: pico de 46%
+  de CPU e 14% de memória no servidor (#118).
+
 ## 3.2.13 (28/12/2026)
 
 A tela Sistema cria perfil do Claude e mostra qual conta está em uso.
