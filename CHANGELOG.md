@@ -7,6 +7,22 @@ existirem, e descreve só o que mudou para quem opera e mantém o motor.
 As versões 2.x abaixo são o histórico do aplicativo de mesa de onde este repositório saiu, mantidas
 como registro: muito do que elas descrevem não existe mais aqui.
 
+## 3.2.13 (28/12/2026)
+
+A tela Sistema cria perfil do Claude e mostra qual conta está em uso.
+
+### Sistema
+
+- **Adicionar perfil pela tela:** no assunto Claude, o botão "Adicionar perfil" cria um perfil de
+  assinatura com o nome dado. Ele entra por último na ordem de uso, o perfil padrão não muda e o
+  login é feito em seguida, na própria tela. Perfil de chave de API e remoção de perfil continuam
+  só pela API do motor (#116).
+- **Conta em uso agora:** a lista de perfis abre com a frase que diz por qual conta as revisões
+  estão saindo e, quando o motor trocou de perfil, o motivo: limite do plano, com a hora da volta,
+  ou login recusado. A linha do perfil ganha a marca "Em uso agora" (#116).
+- **Volta do limite sem esperar o ciclo:** quando o limite do plano vence, o motor avisa a tela na
+  hora, e a conta em uso volta a ser a de cima sem esperar a próxima checagem (#116).
+
 ## 3.2.12 (24/12/2026)
 
 Com a Economia de token desligada, o commit novo é revisado sem esperar.
