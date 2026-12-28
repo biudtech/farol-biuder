@@ -417,7 +417,7 @@ export interface TentativaCrua {
 export interface SnapshotCru {
   app: { name: string; version: string; platform: string };
   modelos: Modelos;
-  claudePerfis: { problemas: Array<{ profileId: string; code: string }>; uso: Record<string, UsoDoPlano>; limites: Record<string, LimiteDoPerfil> };
+  claudePerfis: { problemas: Array<{ profileId: string; code: string }>; uso: Record<string, UsoDoPlano>; limites: Record<string, LimiteDoPerfil>; emUso: string };
   agora: number;
   status: 'starting' | 'checking' | 'idle' | 'error';
   error: string | null;
@@ -721,6 +721,8 @@ export function mundo(cenario: Cenario, agora: number): Mundo {
         'chave-reserva': { lido: false, janelas: [] },
       },
       limites: erro ? { 'assinatura-principal': { ate: agora + 2 * HORA_MS, estimado: false, origem: 'uso', janela: 'Sessão (5 h)' } } : {},
+      // no cenário de erro a assinatura está no limite e a sessão sai pela chave de reserva
+      emUso: erro ? 'chave-reserva' : 'assinatura-principal',
     },
     agora,
     status: erro ? 'error' : 'idle',

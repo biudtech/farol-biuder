@@ -149,6 +149,7 @@ test('(d) e (e) as respostas de POST não trazem a chave', async () => {
     ['/api/settings', { reviewFast: true }],
     ['/api/claude/profile-test', { profileId: 'k1' }],
     ['/api/claude/profile-test', {}],
+    ['/api/claude/profile-add', {}],
     ['/api/accounts/edit', {}],
     ['/api/auth/sessions', {}],
     ['/api/jira/test', { siteId: 'nao-existe' }],
@@ -199,7 +200,7 @@ test('os outros segredos também não saem: GitHub, Jira, autenticação local e
   assert.equal(s.jiraSites.find((x) => x.id === 'site1').hasCredential, true, 'do Jira sai só a existência');
   for (const rota of todasAsRotas().filter((r) => r !== '/api/events')) limpo((await pedir('GET', rota)).corpo, `GET ${rota}`);
   const posts = [
-    ['/api/settings', { reviewFast: true }], ['/api/claude/profile-test', { profileId: 's1' }], ['/api/accounts/edit', {}],
+    ['/api/settings', { reviewFast: true }], ['/api/claude/profile-test', { profileId: 's1' }], ['/api/claude/profile-add', {}], ['/api/accounts/edit', {}],
     ['/api/auth/sessions', {}], ['/api/jira/test', { siteId: 'site1' }], ['/api/jira/credential', { siteId: 'site1' }],
     ['/api/auth/pair', { codigo: 'ERRADO0000', rotulo: 'x' }],
   ];

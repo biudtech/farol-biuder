@@ -468,9 +468,33 @@ fica no histórico do shell. O que cada parte dos exemplos faz, e o que não faz
 
 ### Criar, trocar e remover perfil
 
-A tela mostra os perfis e testa cada um, mas não cria, não edita e não remove (ela não tem
-campo para segredo). Isso se faz por `POST /api/settings` ou pelo `config.json` com o motor
-parado. `claudeProfiles` é sempre a **lista inteira**: o perfil que não vier na lista é removido.
+Desde 28/12/2026 a tela Sistema cria perfil de **assinatura** (o Adicionar perfil do assunto
+Claude), por `POST /api/claude/profile-add`. A rota só acrescenta: o corpo leva o nome e mais
+nada, o id nasce no motor, a pasta é a do próprio perfil, ele entra por último na ordem e o
+padrão não muda. Os perfis que já existem não passam pela tela, então não há como perdê-los. O
+login vem depois, pelo Fazer login do perfil.
+
+```sh
+curl -sS -X POST "$FAROL/api/claude/profile-add" -H @"$CAB" -H "x-farol: 1" -H "Content-Type: application/json" \
+  --data '{"label":"Segunda conta"}'
+```
+
+Aceite: `{ "ok": true, "ignoradas": [], "id": "perfil-1a2b3c4d", "config": { ... } }`, com a
+`config` como sai do motor (a mesma de `POST /api/settings`). Recusa, sem gravar nada:
+`{ "ok": false, "code": "...", "erro": "frase para ler" }`, com `code` em:
+
+| `code` | quando |
+|---|---|
+| `nome_vazio` | `label` ausente, que não é texto ou vazio |
+| `nome_longo` | mais de 40 caracteres, já aparado e com os espaços colapsados |
+| `nome_invalido` | caractere de controle (quebra de linha, tabulação) |
+| `nome_repetido` | igual ao nome de outro perfil (ou ao id do perfil sem nome), sem diferenciar maiúsculas |
+| `limite_de_perfis` | já há 12 perfis |
+| `nao_gravado` | o motor não conseguiu gravar o perfil |
+
+A tela continua sem editar, sem remover e sem criar perfil de chave de API (ela não tem campo
+para segredo). Isso se faz por `POST /api/settings` ou pelo `config.json` com o motor parado.
+Ali `claudeProfiles` é sempre a **lista inteira**: o perfil que não vier na lista é removido.
 
 ```sh
 # um perfil de assinatura (a pasta é do motor; o login vem depois, veja abaixo)
@@ -492,7 +516,15 @@ A resposta traz `ok`, as `ignoradas` e a `config` como sai do motor (o perfil de
 `temChave`). Perfil que o saneamento recusa (sem `id`, de chave sem chave, com chave ou
 endereço fora da forma) some da lista sem erro: confira `config.claudeProfiles` na resposta.
 Perfil de chave que já existe pode ir sem `apiKey`: o motor mantém a guardada. Remover é
-mandar a lista sem o perfil. `claudeProfileId` diz qual perfil as sessões usam.
+mandar a lista sem o perfil. `claudeProfileId` diz qual perfil vem primeiro na ordem de uso.
+
+Qual perfil a próxima sessão usa agora sai no snapshot, em `claudePerfis.emUso`: o id do perfil
+(o que a troca automática no limite do plano e no login recusado escolhe), ou `""` sem perfil
+utilizável. Quando não é o primeiro da ordem, o porquê está em `claudePerfis.limites`, pelo id do
+perfil de cima: `origem: "credencial"` é login recusado, e o resto é limite do plano, com a hora
+da volta em `ate`. `limites[emUso]` presente quer dizer que todos estão parados e `emUso` é o que
+volta mais cedo. A tela Sistema mostra isso numa frase no topo dos perfis e na marca "Em uso
+agora" da linha do perfil.
 
 ### A chave de API nunca sai do motor
 
@@ -511,7 +543,8 @@ mandar a lista sem o perfil. `claudeProfileId` diz qual perfil as sessões usam.
 ### Login da assinatura pela API
 
 O motor não tem terminal. Desde 19/11/2026 (redesenho, lote 6) a tela Sistema faz o login pelo
-botão Refazer login de cada perfil de assinatura (assunto Claude), com estas mesmas três rotas:
+botão Refazer login de cada perfil de assinatura (Fazer login, quando o perfil ainda não tem
+login; assunto Claude), com estas mesmas três rotas:
 o código vai num campo mascarado, só no corpo do POST, e é apagado do campo antes do envio. Sem a
 tela, o login se faz com as três chamadas à API, de qualquer máquina que alcance o motor, com o
 Bearer do pareamento e `x-farol: 1`:

@@ -452,6 +452,16 @@ export function criarMotorDeMentira(cenario: Cenario, agora: () => number = Date
           },
         });
       }
+      case '/api/claude/profile-add': {
+        const label = String(corpo.label ?? '').trim().replace(/\s+/g, ' ');
+        if (!label) return json({ ok: false, code: 'nome_vazio', erro: 'O nome do perfil está vazio.' });
+        if (s.config.claudeProfiles.some((p) => (p.label || p.id).toLowerCase() === label.toLowerCase())) return json({ ok: false, code: 'nome_repetido', erro: 'Já existe um perfil com esse nome.' });
+        const id = `perfil-${String(s.config.claudeProfiles.length + 1).padStart(8, '0')}`;
+        // a chave entre aspas, como em dados.ts: é fixture, não corpo para o motor
+        s.config = { ...s.config, 'claudeProfiles': [...s.config.claudeProfiles, { id, label, kind: 'dir' }] };
+        if (s.doctor) s.doctor = { ...s.doctor, claudeAuth: [...s.doctor.claudeAuth, { id, label, ready: false, assinaturaMode: true }] };
+        return json({ ok: true, ignoradas: [], id, config: s.config });
+      }
       case '/api/claude/login-web/start': return json({ ok: true, loginId: `login-${agora()}`, url: 'https://claude.ai/oauth/authorize?exemplo=mock' });
       case '/api/claude/login-web/code': return String(corpo.code ?? '').length >= 6 ? json({ ok: true }) : json({ ok: false, code: 'codigo-invalido', motivo: 'O código colado não foi aceito.' });
       case '/api/claude/login-web/cancel': return json({ ok: true });

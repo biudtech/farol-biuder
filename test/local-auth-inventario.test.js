@@ -49,11 +49,13 @@ test('nenhuma rota aparece em duas classes', () => {
 // Em 23/12/2026 entrou o aviso do GitHub, POST /api/webhook/github (pedido do dono), numa classe
 // pública própria, autenticada pela assinatura do corpo: as não públicas seguem 29, as públicas
 // foram de 3 a 4 e o total de 32 a 33.
-test('as classes da spec cobrem os 33 caminhos, e as públicas são só as duas de autenticação, a de saúde e a do aviso do GitHub', () => {
+// Em 28/12/2026 entrou o adicionar perfil pela tela, POST /api/claude/profile-add (pedido do dono),
+// na classe das demais, a mesma de /api/settings: as não públicas foram de 29 a 30 e o total de 33 a 34.
+test('as classes da spec cobrem os 34 caminhos, e as públicas são só as duas de autenticação, a de saúde e a do aviso do GitHub', () => {
   const publicas = ['autenticacao-publica', 'saude-publica', 'webhook-publico'];
   const naoPublicas = Object.entries(CLASSES).filter(([c]) => !publicas.includes(c)).flatMap(([, rotas]) => rotas);
-  assert.equal(naoPublicas.length, 29);
-  assert.equal(todasAsRotas().length, 33);
+  assert.equal(naoPublicas.length, 30);
+  assert.equal(todasAsRotas().length, 34);
   assert.equal(classeDaRota('/api/decisions'), 'leitura-sensivel');
   assert.deepEqual(CLASSES['autenticacao-publica'].slice().sort(), ['/api/auth/pair', '/api/auth/status']);
   assert.deepEqual(CLASSES['saude-publica'], ['/api/health']);

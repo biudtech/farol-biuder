@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lerConfigDoSistema } from '@/contratos/sistema';
-import { corpoDeSubir, diferencaDaOrdem, idDoPadrao, impedimentoDaOrdem, ordemDeUso } from './perfis';
+import { ROTA_DE_ADICIONAR_PERFIL, corpoDeSubir, diferencaDaOrdem, fraseDaRecusaDeAdicionar, idDoPadrao, impedimentoDaOrdem, nomeLimpo, ordemDeUso, recusaDoNome } from './perfis';
 
 const raiz = (arquivo: string): string => fs.readFileSync(path.resolve(import.meta.dirname, '../../..', arquivo), 'utf8');
 const CHAVE = ['sk', 'ant', 'api03', 'DDDDDDDDDDDDDDDDDDDD'].join('-');
@@ -59,5 +59,32 @@ describe('a ordem de uso dos perfis', () => {
     expect(diferencaDaOrdem(corpo, ler({ claudeProfileId: 'b', claudeProfiles: [B, A] }))).toBeNull();
     expect(diferencaDaOrdem(corpo, ler({ claudeProfileId: 'a', claudeProfiles: [A, B] }))).toBe('a ordem ficou a, b, e o pedido era b, a');
     expect(diferencaDaOrdem(corpo, ler({}))).toBeNull();
+  });
+});
+
+describe('o nome do perfil novo', () => {
+  const config = ler({ claudeProfileId: 'a', claudeProfiles: [A, B, C] });
+
+  it('a rota é a do motor, e o nome vai aparado e com os espaços colapsados', () => {
+    expect(ROTA_DE_ADICIONAR_PERFIL).toBe('/api/claude/profile-add');
+    expect(nomeLimpo('  Conta   do  time ')).toBe('Conta do time');
+  });
+
+  it('recusa antes do pedido o vazio, o longo e o repetido (sem diferenciar caixa, pelo nome ou pelo id)', () => {
+    expect(recusaDoNome('Terceiro', config)).toBeNull();
+    expect(recusaDoNome('x'.repeat(40), config)).toBeNull();
+    expect(recusaDoNome('   ', config)).toBe('Dê um nome ao perfil.');
+    expect(recusaDoNome('x'.repeat(41), config)).toBe('O nome passa de 40 caracteres.');
+    expect(recusaDoNome(' primeiro ', config)).toBe('Já existe um perfil com esse nome.');
+    // o perfil sem nome aparece pelo id, e o id também não se repete como nome
+    expect(recusaDoNome('C', config)).toBe('Já existe um perfil com esse nome.');
+    expect(recusaDoNome('Novo', undefined)).toBeNull();
+  });
+
+  it('a recusa do motor vira frase pelo código, com a frase dele de reserva', () => {
+    expect(fraseDaRecusaDeAdicionar('limite_de_perfis', 'x')).toBe('O motor já tem o máximo de perfis.');
+    expect(fraseDaRecusaDeAdicionar('nome_invalido', undefined)).toBe('O nome tem caractere que o motor não aceita.');
+    expect(fraseDaRecusaDeAdicionar('codigo_novo', 'a frase do motor')).toBe('a frase do motor');
+    expect(fraseDaRecusaDeAdicionar('toString', undefined)).toBe('O motor recusou o perfil e não disse o motivo.');
   });
 });

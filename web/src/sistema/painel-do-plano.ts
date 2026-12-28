@@ -12,7 +12,7 @@
 // "uso lido e sem validade" não é "ainda não leu": o Claude Code do motor respondeu sem ela, e
 // a tela diz isso em vez de prometer uma leitura que não vem.
 import type { Tom } from '@/componentes/ui';
-import type { ConfigDoSistema, LimiteDoPerfil, PerfisDoClaude, UsoDoPlano } from '@/contratos/sistema';
+import type { ConfigDoSistema, LimiteDoPerfil, PerfilDoClaude, PerfisDoClaude, UsoDoPlano } from '@/contratos/sistema';
 import { dataHora } from '@/radar/formato';
 import { idDoPadrao, nomeDoPerfil, ordemDeUso } from './perfis';
 
@@ -82,6 +82,48 @@ function motivoSemJanela(deChave: boolean, uso: UsoDoPlano | undefined): string 
 }
 
 const proprio = <T>(mapa: Record<string, T> | undefined, id: string): T | undefined => (mapa && Object.hasOwn(mapa, id) ? mapa[id] : undefined);
+
+// A conta em uso agora (pedido do dono de 28/12/2026): o perfil que a próxima sessão usa
+// (`claudePerfis.emUso`) e, quando não é o primeiro da ordem, por que os de cima estão parados
+// (`limites`). `id` é o perfil que leva a marca "Em uso agora": null quando nenhuma revisão sai.
+// Devolve null quando o motor não manda o campo (motor antigo): sem frase e sem marca.
+export interface ContaEmUso {
+  id: string | null;
+  frases: string[];
+  tom: Tom;
+}
+
+export function contaEmUso(config: ConfigDoSistema | undefined, perfis: PerfisDoClaude | undefined, semLogin: (id: string) => boolean, fuso?: string): ContaEmUso | null {
+  const ordem = ordemDeUso(config);
+  const emUso = perfis?.emUso;
+  if (emUso === undefined || !ordem.length) return null;
+  const i = ordem.findIndex((p) => p.id === emUso);
+  const atual = ordem[i];
+  if (!atual) return emUso ? null : { id: null, frases: ['Nenhuma conta utilizável agora: as revisões não saem.'], tom: 'ruim' };
+  const nome = nomeDoPerfil(atual);
+  const ate = (limite: LimiteDoPerfil): string => dataHora(limite.ate, fuso) || 'hora não informada';
+  const limite = proprio<LimiteDoPerfil>(perfis?.limites, emUso);
+  // por que uma conta que não é a da vez está parada: no limite, com o login recusado ou sem login
+  const parada = (perfil: PerfilDoClaude): string | null => {
+    const reg = proprio<LimiteDoPerfil>(perfis?.limites, perfil.id);
+    if (reg?.origem === 'credencial') return `A conta ${nomeDoPerfil(perfil)} teve o login recusado: refaça o login dela para ela voltar.`;
+    if (reg) return `A conta ${nomeDoPerfil(perfil)} está no limite do plano até ${ate(reg)}${reg.estimado ? ' (hora estimada)' : ''} e volta sozinha.`;
+    return perfil.kind !== 'apikey' && semLogin(perfil.id) ? `A conta ${nomeDoPerfil(perfil)} está sem login: faça o login dela para as revisões saírem por ela.` : null;
+  };
+  const paradas = (lista: PerfilDoClaude[]): string[] => lista.map(parada).filter((frase): frase is string => frase !== null);
+  if (limite) {
+    // a da vez também está parada: o motor pula a alternativa sem login e a de login recusado,
+    // então "todas no limite" só vale quando cada uma das outras tem limite do plano registrado
+    const outras = ordem.filter((p) => p !== atual);
+    if (limite.origem === 'credencial') return { id: null, frases: [`Nenhuma conta livre agora: a conta ${nome} teve o login recusado. Refaça o login dela.`, ...paradas(outras)], tom: 'ruim' };
+    const todasNoLimite = outras.length > 0 && outras.every((p) => { const reg = proprio<LimiteDoPerfil>(perfis?.limites, p.id); return !!reg && reg.origem !== 'credencial'; });
+    if (todasNoLimite) return { id: null, frases: [`Todas as contas estão no limite do plano. As revisões esperam e voltam sozinhas pela conta ${nome} em ${ate(limite)}.`], tom: 'ruim' };
+    return { id: null, frases: [`A conta ${nome} está no limite do plano até ${ate(limite)}: as revisões esperam e voltam sozinhas${outras.length ? ' por ela' : ''}.`, ...paradas(outras)], tom: 'ruim' };
+  }
+  const acima = paradas(ordem.slice(0, i));
+  if (atual.kind !== 'apikey' && semLogin(emUso)) return { id: null, frases: [`A conta ${nome} é a da vez, mas está sem login: nenhuma revisão sai até o login ser feito.`, ...acima], tom: 'ruim' };
+  return { id: emUso, frases: [`As revisões estão saindo pela conta ${nome}.`, ...acima], tom: i > 0 ? 'aviso' : 'ok' };
+}
 
 export function linhasDoPainel(config: ConfigDoSistema | undefined, perfis: PerfisDoClaude | undefined, fuso?: string): LinhaDoPainel[] {
   const padrao = idDoPadrao(config);

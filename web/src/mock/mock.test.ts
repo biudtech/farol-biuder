@@ -9,7 +9,7 @@ import { lerCsv, lerDetalheDaRevisao, lerPaginaDoHistorico, lerRevisao } from '@
 import { CABECALHOS_DO_CSV, lerCsvDoConsumo, lerRespostaDoConsumo } from '@/contratos/consumo';
 import { CHAVES_DO_SNAPSHOT, LEITORES } from '@/contratos/snapshot';
 import {
-  lerCancelamentoDoLogin, lerFimDoLogin, lerGravacaoDaCredencial, lerInicioDoLogin, lerRevogacao, lerSessoes, lerTesteDePerfil, lerTesteDoJira,
+  lerCancelamentoDoLogin, lerFimDoLogin, lerGravacaoDaCredencial, lerInicioDoLogin, lerPerfilAdicionado, lerRevogacao, lerSessoes, lerTesteDePerfil, lerTesteDoJira,
 } from '@/contratos/sistema';
 import { lerTime } from '@/contratos/time';
 import { criarApp, type App } from '@/estado/app';
@@ -232,6 +232,29 @@ describe('rotas', () => {
     expect(inicio.ok && inicio.dados.ok).toBe(true);
     expect((await c.post('/api/claude/login-web/code', { loginId: 'x', code: 'abcdef' }, lerFimDoLogin))).toEqual({ ok: true, dados: { ok: true } });
     expect((await c.post('/api/claude/login-web/cancel', {}, lerCancelamentoDoLogin))).toEqual({ ok: true, dados: { ok: true } });
+  });
+
+  // 28/12/2026: Adicionar perfil acrescenta por último, sem login, e não mexe no padrão.
+  it('POST /api/claude/profile-add acrescenta o perfil de assinatura por último e recusa nome vazio e repetido', async () => {
+    const m = mock('cheio');
+    const c = cliente(m);
+    const antes = m.motor.snapshot().config.claudeProfiles.map((p) => p.id);
+    const padrao = m.motor.snapshot().config.claudeProfileId;
+    expect(m.motor.snapshot().claudePerfis.emUso).toBe('assinatura-principal');
+    expect(mundo('erro', Date.now()).snapshot.claudePerfis.emUso).toBe('chave-reserva');
+
+    const criado = await c.post('/api/claude/profile-add', { label: '  Conta nova ' }, lerPerfilAdicionado);
+    const id = criado.ok && criado.dados.ok ? criado.dados.id ?? '' : '';
+    expect(id).toMatch(/^perfil-/);
+    const depois = m.motor.snapshot();
+    expect(depois.config.claudeProfiles.map((p) => p.id)).toEqual([...antes, id]);
+    expect(depois.config.claudeProfiles.at(-1)).toEqual({ id, label: 'Conta nova', kind: 'dir' });
+    expect(depois.config.claudeProfileId).toBe(padrao);
+    expect(depois.doctor?.claudeAuth.at(-1)).toEqual({ id, label: 'Conta nova', ready: false, assinaturaMode: true });
+
+    expect(await c.post('/api/claude/profile-add', { label: 'conta NOVA' }, lerPerfilAdicionado)).toMatchObject({ ok: true, dados: { ok: false, code: 'nome_repetido' } });
+    expect(await c.post('/api/claude/profile-add', {}, lerPerfilAdicionado)).toMatchObject({ ok: true, dados: { ok: false, code: 'nome_vazio' } });
+    expect(m.motor.snapshot().config.claudeProfiles).toHaveLength(antes.length + 1);
   });
 
   // 24/12/2026: POST /api/settings com a economia de token muda `esperaConflito` em seguida,
