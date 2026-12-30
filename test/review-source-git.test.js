@@ -391,3 +391,87 @@ test('falha da compactação não vira erro próprio: quem decide é o limite', 
   io.run = original;
   assert.ok((await primeiro.source.run(['cat-file', '-t', head], { cleanup: true })).includes('commit'));
 });
+
+// 29/12/2026, biud-frontend: a máquina caiu no meio de um update-ref e cinco refs do motor sobraram
+// com zero byte. O fsck de toda preparação falhava e nenhum PR do repositório era analisado.
+const refNoDisco = (source, nome) => path.join(source.gitDir, ...nome.split('/'));
+async function quebrarRef(source, nome, conteudo = '') {
+  await fs.mkdir(path.dirname(refNoDisco(source, nome)), { recursive: true });
+  await fs.writeFile(refNoDisco(source, nome), conteudo);
+}
+const existe = arquivo => fs.access(arquivo).then(() => true, () => false);
+test('ref vazia de queda da máquina: a preparação seguinte remove a sobra e conclui', async t => {
+  const fx = await gitFixture(t), antigo = await fx.make('antes-da-queda');
+  await antigo.source.prepare();
+  const morta = 'refs/farol/consumers/lease-da-queda/head', anel = `refs/farol/known/recent/head/0000000000001-${'a'.repeat(40)}`;
+  await quebrarRef(antigo.source, morta); await quebrarRef(antigo.source, anel);
+  await assert.rejects(antigo.source.run(['fsck', '--full', '--no-reflogs'], { cleanup: true }), /objetos Git/);
+  const novo = await fx.make('depois-da-queda');
+  await novo.source.prepare();
+  assert.equal(await existe(refNoDisco(novo.source, morta)), false);
+  assert.equal(await existe(refNoDisco(novo.source, anel)), false);
+  const refs = await novo.source.run(['show-ref'], { cleanup: true });
+  for (const consumidor of [antigo, novo]) assert.ok(refs.includes(consumidor.source.ref('head')));
+  assert.ok(refs.includes('refs/farol/known/head'));
+  assert.equal((await fx.store.lease(novo.leaseId)).gitPrepared, true);
+});
+test('ref com bytes nulos ou lixo e .lock órfão saem; ref válida, simbólica e .lock recente ficam', async t => {
+  const fx = await gitFixture(t), consumidor = await fx.make('conteudo');
+  await consumidor.source.prepare();
+  const hash = (await fs.readFile(refNoDisco(consumidor.source, consumidor.source.ref('head')), 'utf8')).trim();
+  const nulos = 'refs/farol/consumers/nulos/base', lixo = 'refs/farol/consumers/lixo/base', misto = 'refs/farol/consumers/misto/base';
+  const simbolica = 'refs/farol/consumers/simbolica/head', travaRecente = 'refs/farol/consumers/viva/head.lock', travaOrfa = 'refs/farol/consumers/morta/head.lock';
+  await quebrarRef(consumidor.source, nulos, Buffer.alloc(41));
+  await quebrarRef(consumidor.source, lixo, 'nao e um hash\n');
+  await quebrarRef(consumidor.source, misto, `${hash}\0\0\0`);
+  await quebrarRef(consumidor.source, simbolica, `ref: ${consumidor.source.ref('head')}\n`);
+  await quebrarRef(consumidor.source, travaRecente, `${hash}\n`);
+  await quebrarRef(consumidor.source, travaOrfa);
+  const antiga = new Date(Date.now() - 24 * 3600 * 1000);
+  await fs.utimes(refNoDisco(consumidor.source, travaOrfa), antiga, antiga);
+  const outro = await fx.make('conteudo-seguinte');
+  await outro.source.prepare();
+  for (const nome of [nulos, lixo, misto, travaOrfa]) assert.equal(await existe(refNoDisco(outro.source, nome)), false, nome);
+  for (const nome of [simbolica, travaRecente]) assert.equal(await existe(refNoDisco(outro.source, nome)), true, nome);
+  assert.equal((await fs.readFile(refNoDisco(outro.source, consumidor.source.ref('head')), 'utf8')).trim(), hash);
+});
+test('worktree com HEAD vazio de queda da máquina perde o registro e a preparação conclui', async t => {
+  const fx = await gitFixture(t), material = await fx.make('worktree-quebrada'), outro = await fx.make('worktree-inteira');
+  await material.source.materialize(material.destination); await outro.source.materialize(outro.destination);
+  const registros = path.join(material.source.gitDir, 'worktrees');
+  await fs.writeFile(path.join(registros, path.basename(material.destination), 'HEAD'), '');
+  const novo = await fx.make('worktree-seguinte');
+  await novo.source.prepare();
+  assert.deepEqual(await fs.readdir(registros), [path.basename(outro.destination)]);
+  assert.equal(await fs.readFile(path.join(outro.destination, 'source.js'), 'utf8'), 'export const x = 2;\n');
+  await fs.rm(material.destination, { recursive: true, force: true });
+  await releaseMaterialReference(material.reference, material.destination, fx.options);
+  assert.equal((await fx.store.lease(material.leaseId)).state, 'released');
+});
+test('ref vazia com o cache acima do limite: compacta em vez de despejar o repositório', async t => {
+  const fx = await gitFixture(t); await commitGrande(fx);
+  const [head, base] = [fx.git(['rev-parse', 'HEAD']), fx.git(['rev-parse', 'HEAD~1'])];
+  fx.alvo({ head, base });
+  const primeiro = await fx.make('limite-antes');
+  await primeiro.source.materialize(primeiro.destination);
+  await liberar(fx, primeiro);
+  const inflado = await fragmentar(fx, primeiro.source, 12);
+  await quebrarRef(primeiro.source, 'refs/farol/consumers/lease-da-queda/head');
+  limitarEscopo(fx, Math.floor(inflado * 0.8));
+  const segundo = await fx.make('limite-depois');
+  await segundo.source.materialize(segundo.destination);
+  assert.equal(await packsDe(segundo.source), 1);
+  assert.equal(fx.fetches(), 1, 'a ref vazia não pode custar o despejo e um fetch novo');
+});
+test('liberar o consumidor cujas refs a queda esvaziou conclui em vez de falhar para sempre', async t => {
+  const fx = await gitFixture(t), material = await fx.make('liberar-quebrado'), outro = await fx.make('liberar-preservado');
+  await material.source.materialize(material.destination); await outro.source.materialize(outro.destination);
+  await fs.rm(material.destination, { recursive: true, force: true });
+  for (const lado of ['head', 'base', 'mergeBase']) await fs.writeFile(refNoDisco(material.source, material.source.ref(lado)), '');
+  await releaseMaterialReference(material.reference, material.destination, fx.options);
+  assert.equal((await fx.store.lease(material.leaseId)).state, 'released');
+  const refs = await outro.source.run(['show-ref'], { cleanup: true });
+  assert.ok(!refs.includes(material.source.ref('head')));
+  assert.ok(refs.includes(outro.source.ref('head')));
+  assert.equal(await fs.readFile(path.join(outro.destination, 'source.js'), 'utf8'), 'export const x = 2;\n');
+});

@@ -111,6 +111,15 @@ Além dos objetos, o cache Git do escopo guarda `refs/farol/known/head` e
 `maxBytes` o cache é compactado (`repack -a -d`) e, se não bastar, despejado inteiro, anel
 junto; o despejo é recusado enquanto houver consumidor Git ativo.
 
+Queda da máquina no meio da gravação de uma ref pode deixar o arquivo vazio ou só com bytes
+nulos, e o `fsck` de toda preparação passa a falhar no repositório inteiro (29/12/2026, no
+biud-frontend). Por isso o preparo e a liberação começam removendo, sob `refs/farol/`, a ref
+que não traz um hash nem uma ref simbólica e o `.lock` que passou do prazo de órfão, e o
+registro da worktree cujo `HEAD` está nesse estado (`lib/review-source/refs-quebradas.js`),
+com uma linha WARN no `farol.log` quando remove alguma. No preparo isso vem antes da conta
+do espaço: com ref quebrada o `repack` falha e a saída seria despejar o cache. Fora desses
+dois lugares nada é tocado.
+
 ## Manutenção dos materiais técnicos
 
 A manutenção de `~/.farol/workspace/state/technical-review`
